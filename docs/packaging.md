@@ -5,7 +5,7 @@
 Written for distribution maintainers. Everything a packager needs to
 decide whether corralctl fits their archive, and to build it without asking.
 
-Maintainer contact: <sebastian.rousseau@gmail.com> · issues at
+Maintainer contact: [GitHub private reporting](https://github.com/sebastienrousseau/corralctl/security/advisories/new) · issues at
 <https://github.com/sebastienrousseau/corralctl/issues>.
 
 ## What it is
