@@ -1,6 +1,6 @@
 //go:build ignore
 
-// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
 // complexity_check holds every function and file to the project's
@@ -376,7 +376,7 @@ func num(v float64) string {
 	return strconv.FormatFloat(v, 'f', -1, 64)
 }
 
-const baselineHeader = `# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+const baselineHeader = `# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 # SPDX-License-Identifier: GPL-3.0-only
 #
 # Functions and files over the complexity ceilings, at the value each had

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
 package mcp
@@ -236,7 +236,8 @@ func TestReadAndRestoreRejectsAMissingBody(t *testing.T) {
 
 func TestWarmerRefreshesOnlyWhileInUse(t *testing.T) {
 	base := t.TempDir()
-	makeFakeRepo(t, base, "Public", "go", "alpha", "https://github.com/acme/alpha.git", "")
+	repo := makeFakeRepo(t, base, "Public", "go", "alpha", "https://github.com/acme/alpha.git", "")
+	writeIn(t, repo, "a.go", "package a\n\nfunc Alpha() {}\n")
 	srv := newTestServer(t, base)
 
 	// Short enough to observe; the branch under test is the tick, not the
@@ -247,9 +248,21 @@ func TestWarmerRefreshesOnlyWhileInUse(t *testing.T) {
 	defer cancel()
 	done := srv.startSymbolWarmer(ctx)
 
+	// The ticker starts only after the first pass. Under load that pass
+	// can outlast a fixed sleep, leaving no idle tick before the query
+	// below, so wait until it has filled the cache and finished.
+	deadline := time.Now().Add(10 * time.Second)
+	for !firstWarmDone(srv) {
+		if time.Now().After(deadline) {
+			t.Fatal("the first warm pass never finished")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+
 	// Idle: ticks fire and are skipped. Nothing to assert beyond it not
 	// spinning into the scan, which the coverage of the skip branch records.
-	time.Sleep(80 * time.Millisecond)
+	// Many intervals long, so a busy scheduler still delivers an idle tick.
+	time.Sleep(300 * time.Millisecond)
 
 	// Active: the same tick now refreshes.
 	srv.noteSymbolQuery()
@@ -261,6 +274,13 @@ func TestWarmerRefreshesOnlyWhileInUse(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("warmer did not stop")
 	}
+}
+
+// firstWarmDone reports whether the warmer's first pass has populated the
+// cache and returned, which is when its ticker starts.
+func firstWarmDone(srv *Server) bool {
+	n, _ := srv.indexCache.stats()
+	return n > 0 && !srv.warming.Load()
 }
 
 func TestWarmSymbolsSkipsWhatIsAlreadyFresh(t *testing.T) {

@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 # SPDX-License-Identifier: GPL-3.0-only
 
 version: 2
@@ -162,7 +162,7 @@ nfpms:
   - id: corralctl-packages
     file_name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
     homepage: "https://github.com/sebastienrousseau/corralctl"
-    maintainer: "Sebastien Rousseau <sebastian.rousseau@gmail.com>"
+    maintainer: "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
     description: "Clone and organise repositories from GitHub, GitLab, Gitea, Forgejo, Codeberg and Bitbucket by visibility and language, then let your AI coding agent search across all of them at once, straight from disk."
     license: "GPL-3.0"
     formats:

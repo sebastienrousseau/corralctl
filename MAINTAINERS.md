@@ -9,7 +9,7 @@ succession or fork.
 
 | Role       | Name               | Contact                           | Time zone |
 |------------|--------------------|-----------------------------------|-----------|
-| Maintainer | Sebastien Rousseau | <sebastian.rousseau@gmail.com>    | Europe/London |
+| Maintainer | Sebastien Rousseau | <sebastienrousseau@users.noreply.github.com>    | Europe/London |
 |            |                    | GitHub: [@sebastienrousseau](https://github.com/sebastienrousseau) |               |
 
 Best-effort response windows:

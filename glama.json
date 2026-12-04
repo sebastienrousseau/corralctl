@@ -3,9 +3,9 @@
   "maintainers": [
     "sebastienrousseau"
   ],
-  "title": "corralctl",
+  "title": "corralctl: MCP server for code and symbol search across every local git clone",
   "display_name": "corralctl MCP",
-  "description": "Model Context Protocol server over a corralctl-organised workspace of git clones. Lets AI coding agents search code and symbols across every clone on disk, list repositories by forge, visibility and language, and read files, with zero network calls in the default read-only mode; an opt-in mode adds clone and sync tools that shell out to git.",
+  "description": "Model Context Protocol server over a corralctl-organised workspace of git clones. Lets AI coding agents search code and symbols across every clone on disk, list repositories by forge, visibility and language, and read files. Eleven read-only tools over stdio, HTTP or SSE, with zero network calls by default; --enable-mutations adds six audited write tools (clone, sync, adopt, worktrees) that shell out to git.",
   "version": "0.0.57",
   "repository": "https://github.com/sebastienrousseau/corralctl",
   "homepage": "https://doc.corrallib.com",

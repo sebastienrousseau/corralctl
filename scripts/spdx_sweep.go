@@ -1,6 +1,6 @@
 //go:build ignore
 
-// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
 // spdx_sweep adds, or verifies the presence of, per-file SPDX copyright and
@@ -38,7 +38,7 @@ import (
 )
 
 const (
-	copyrightText = "SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>"
+	copyrightText = "SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 	licenceText   = "SPDX-License-Identifier: GPL-3.0-only"
 )
 
