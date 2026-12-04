@@ -15,6 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `corralctl mcp` starts when its root does not exist. It used to exit
+  before the handshake with `root "$HOME/Code" is not accessible`, so a
+  client launched on a machine with no workspace yet (a registry's build
+  check, a fresh laptop) saw a dead process. Now `initialize` and
+  `tools/list` answer, and each tool call returns a tool error naming the
+  missing directory and how to set it (`--root`, `--base-dir`, or
+  `"base-dir"` in the config file's `"defaults"` block). Creating the
+  directory is enough; no restart. A root that exists but is a file, or
+  cannot be read, still stops the server at start-up, and nothing changes
+  when the root exists.
 - `ossf/scorecard-action` moves from v2.5.0 to v2.6.0. The hold in 0.0.56
   was for ossf/scorecard-action#1752, v2.6.0's image index referencing
   platform manifests that returned 404; the issue is closed and the

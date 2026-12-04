@@ -5,7 +5,9 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
 	"path/filepath"
@@ -69,6 +71,11 @@ Tools:
   corral_graph_dependencies - analyze cross-repo package dependencies
   corral_doctor             - audit workspace health and git status
   corral_discover_repos     - find unmanaged and untracked repositories
+
+The root is --root, then --base-dir, then $HOME/Code. It need not exist
+when the server starts: initialize and tools/list still answer, and each
+tool call returns an error naming the missing directory until it is
+created.
 
 corral_find_symbol is the one a single-repository code index cannot
 offer: it resolves a function, method, type, interface, constant or
@@ -292,6 +299,14 @@ func resolveMCPToken() (string, error) {
 // resolveMCPRoot picks the directory the server sandboxes itself to
 // (--root, then --base-dir, then the default) and checks that it is an
 // accessible directory.
+//
+// A root that does not exist yet is not an error: the server starts, says
+// so on stderr, and answers each tool call with what is missing (see
+// internal/mcp/root_check.go). A client launched before the workspace is
+// created then gets a handshake and an actionable tool error instead of a
+// process that exits. A path that exists but is not a directory, or cannot
+// be read, is still refused here: that is a mistake to fix, not a
+// workspace still to come.
 func resolveMCPRoot() (string, error) {
 	root := mcpRoot
 	if root == "" {
@@ -305,6 +320,11 @@ func resolveMCPRoot() (string, error) {
 		return "", fmt.Errorf("resolving root %q: %w", root, err)
 	}
 	info, err := statMCP(abs)
+	if errors.Is(err, fs.ErrNotExist) {
+		fmt.Fprintf(os.Stderr, "corral-mcp: root %s does not exist; every tool call will say so until it is created "+
+			"or --root/--base-dir names another directory\n", abs)
+		return abs, nil
+	}
 	if err != nil {
 		return "", fmt.Errorf("root %q is not accessible: %w", abs, err)
 	}

@@ -271,6 +271,7 @@ func NewServer(opts ServerOptions) (*Server, error) {
 	if s.opts.EnableDestructiveMutations && s.opts.EnableMutations {
 		s.registerDestructiveTools()
 	}
+	s.mcp.AddReceivingMiddleware(s.rootMiddleware())
 	s.mcp.AddReceivingMiddleware(s.unknownToolMiddleware())
 	// Added last so it wraps every middleware above: instrumentation has
 	// to see the trace a request names.

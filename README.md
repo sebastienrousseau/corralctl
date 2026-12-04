@@ -593,6 +593,14 @@ Notes on the args:
 corralctl mcp --root /custom/workspace
 ```
 
+The root does not have to exist when the server starts. Without it,
+`initialize` and `tools/list` still answer, and every tool call returns
+a tool error that names the missing directory and how to set it
+(`--root`, `--base-dir`, or `"base-dir"` in the config file's
+`"defaults"` block). Creating the directory is enough; the server picks
+it up on the next call without a restart. A root that exists but is a
+file, or cannot be read, still stops the server at start-up.
+
 ### Transports
 
 stdio is the default: the client launches `corralctl mcp` and owns the pipe.
