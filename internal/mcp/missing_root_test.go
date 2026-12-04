@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -29,7 +30,9 @@ func TestServerWithMissingRootListsToolsAndRefusesCalls(t *testing.T) {
 			t.Errorf("%s over a missing root did not return a tool error: %s", name, out)
 			continue
 		}
-		for _, want := range []string{root, "does not exist", "--base-dir"} {
+		// Quoted as the message quotes it: on Windows %q doubles every
+		// backslash, so the raw path would not match.
+		for _, want := range []string{strconv.Quote(root), "does not exist", "--base-dir"} {
 			if !strings.Contains(out, want) {
 				t.Errorf("%s error %q does not mention %q", name, out, want)
 			}
@@ -51,7 +54,7 @@ func TestMutationToolWithMissingRootIsRefused(t *testing.T) {
 	h := newHarness(t, ServerOptions{Root: root, EnableMutations: true, AuditLogPath: filepath.Join(t.TempDir(), "audit.log")})
 
 	out, isErr := h.callTool("corral_clone_repo", map[string]any{"url": "https://github.com/o/r.git"})
-	if !isErr || !strings.Contains(out, root) {
+	if !isErr || !strings.Contains(out, strconv.Quote(root)) {
 		t.Fatalf("corral_clone_repo over a missing root = %q (isErr %t)", out, isErr)
 	}
 }
