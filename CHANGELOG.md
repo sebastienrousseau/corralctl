@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   was for ossf/scorecard-action#1752, v2.6.0's image index referencing
   platform manifests that returned 404; the issue is closed and the
   index and both its manifests now resolve on ghcr.io.
+- Workflow actions move up (Dependabot #202): cargo-binstall 1.28.0,
+  codeql-action/upload-sarif 4.39.5, markdownlint-cli2-action 25.1.0,
+  sbom-action/download-syft 0.24.4 and cosign-installer 4.1.4.
+- The Glama score badge is the last badge in the README row, and
+  `glama.json` names what the server does in its title and its tool
+  count (eleven read-only, six more with `--enable-mutations`) in its
+  description.
 
 ### Added
 
