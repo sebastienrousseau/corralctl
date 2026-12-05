@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The required "Label PR" check reports again. GitHub now blocks
+  `pull_request_target` on public repositories by default, so the
+  labeler ended in `startup_failure` on every pull request since
+  2026-12-03 and the check never ran; it runs on `pull_request`, and is
+  skipped (which satisfies the check) for forks and Dependabot, whose
+  tokens cannot write labels.
+- The package reference on doc.corrallib.com keeps its heading order:
+  `#` headings inside doc comments were published as `<h1>` under an
+  `<h3>` package, which axe reports as heading-order; they are now one
+  level below the heading they sit under.
+- Every docs page logged a console error: the theme's `<meta>` policy
+  carried `frame-ancestors`, which browsers ignore there. It is sent as
+  a response header instead.
 - The AUR publish step now passes `GH_TOKEN` to `scripts/publish_aur.sh`.
   Its `gh release download` ran anonymously and shared the runner IP's
   rate limit, so the v0.0.57 publish failed with HTTP 403 and needed a
@@ -15,6 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- doc.corrallib.com is served by Cloudflare Workers static assets
+  (`docs-site/wrangler.jsonc`) instead of GitHub Pages. main deploys
+  production, a pushed `feat/**` branch a workers.dev preview, and a
+  pull request dry-runs both. A missing page now gets a `noindex` 404
+  page with a 404 status, and every page gets HSTS, `nosniff`,
+  `X-Frame-Options` and referrer and permissions policies. ssg moves to
+  0.0.77, installed from its release archive against a SHA-256 pinned
+  in `.github/ssg-sha256`.
 - `corralctl mcp` starts when its root does not exist. It used to exit
   before the handshake with `root "$HOME/Code" is not accessible`, so a
   client launched on a machine with no workspace yet (a registry's build
