@@ -15,11 +15,23 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"text/template"
 	"time"
 )
+
+// docHeading matches a Go doc comment heading, a line that starts "# ".
+var docHeading = regexp.MustCompile(`(?m)^# `)
+
+// subheadings demotes the headings in a doc comment to the given level,
+// one below the heading the comment sits under: h4 inside a package (an
+// h3), h5 inside a function, type or method (an h4). Left as h1 they broke
+// the heading order (axe heading-order) and the page outline.
+func subheadings(text string, level int) string {
+	return docHeading.ReplaceAllString(text, strings.Repeat("#", level)+" ")
+}
 
 // headingSlug mirrors the slug that scripts/anchor_headings.py derives from
 // a heading's text. The package index links to these, so the two must agree;
@@ -371,7 +383,7 @@ func main() {
 			var pkgDoc PkgDoc
 			pkgDoc.Name = name
 			pkgDoc.Path = p
-			pkgDoc.Doc = d.Doc
+			pkgDoc.Doc = subheadings(d.Doc, 4)
 			pkgDoc.Anchor = anchor("pkg", p)
 			pkgDoc.Slug = headingSlug(p)
 			pkgDoc.SourceURL = sourceRoot + "/" + p
@@ -390,7 +402,7 @@ func main() {
 				pkgDoc.Funcs = append(pkgDoc.Funcs, FuncDoc{
 					Name:   f.Name,
 					Decl:   formatFuncDecl(fset, f.Decl),
-					Doc:    f.Doc,
+					Doc:    subheadings(f.Doc, 5),
 					Anchor: anchor(p, f.Name),
 				})
 			}
@@ -399,7 +411,7 @@ func main() {
 			for _, t := range d.Types {
 				typeDoc := TypeDoc{
 					Name:   t.Name,
-					Doc:    t.Doc,
+					Doc:    subheadings(t.Doc, 5),
 					Decl:   formatDecl(fset, t.Decl),
 					Anchor: anchor(p, t.Name),
 				}
@@ -407,7 +419,7 @@ func main() {
 					typeDoc.Methods = append(typeDoc.Methods, FuncDoc{
 						Name:   m.Name,
 						Decl:   formatFuncDecl(fset, m.Decl),
-						Doc:    m.Doc,
+						Doc:    subheadings(m.Doc, 5),
 						Anchor: anchor(p, t.Name+"."+m.Name),
 					})
 				}
