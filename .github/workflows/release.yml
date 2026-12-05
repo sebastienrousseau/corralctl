@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 # SPDX-License-Identifier: GPL-3.0-only
 
 name: Release
@@ -93,10 +93,10 @@ jobs:
       # every archive and package, but before publishing anything.
       # Pinned by commit SHA to match how every other action here is pinned.
       - name: Install syft
-        uses: anchore/sbom-action/download-syft@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Run GoReleaser
         id: goreleaser
@@ -181,6 +181,42 @@ jobs:
           gh release upload "${GITHUB_REF_NAME}" \
             "${RUNNER_TEMP}/checksums.txt.intoto.jsonl" --clobber
 
+  notes:
+    name: Write the standard release notes
+    needs: release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    # Its own job, like every publisher below: it edits a release whose
+    # artefacts are already out, so a failure here must not skip the AUR,
+    # Homebrew and registry jobs. The notes are the ones ~/Code/AGENTS.md
+    # section 3 requires (Highlights, What's Changed, New Contributors,
+    # Checksums of every asset, Full Changelog); goreleaser writes its own
+    # layout, and every release up to 0.0.57 was corrected by hand.
+    continue-on-error: true
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          show-progress: false
+
+      - name: Compose and apply the notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          assets="${RUNNER_TEMP}/release-assets"
+          mkdir -p "${assets}"
+          gh release download "${GITHUB_REF_NAME}" --dir "${assets}"
+          python3 scripts/release_notes.py "${GITHUB_REF_NAME}" \
+            --assets "${assets}" > "${RUNNER_TEMP}/notes.md"
+          gh release edit "${GITHUB_REF_NAME}" \
+            --title "corralctl ${GITHUB_REF_NAME#v}" \
+            --notes-file "${RUNNER_TEMP}/notes.md"
+
   registry:
     name: Publish to the MCP registry
     needs: release
@@ -207,7 +243,7 @@ jobs:
           show-progress: false
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       # Publish the MCP registry entry.
       #
@@ -380,6 +416,10 @@ jobs:
       - name: Publish
         env:
           AUR_KEY: ${{ secrets.AUR_KEY }}
+          # publish_aur.sh downloads the release with `gh`; without a token
+          # the call is anonymous and shares the runner IP's 60-an-hour limit,
+          # which failed the v0.0.57 publish with HTTP 403.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           if [[ -z "${AUR_KEY}" ]]; then

@@ -9,7 +9,7 @@ succession or fork.
 
 | Role       | Name               | Contact                           | Time zone |
 |------------|--------------------|-----------------------------------|-----------|
-| Maintainer | Sebastien Rousseau | <sebastian.rousseau@gmail.com>    | Europe/London |
+| Maintainer | Sebastien Rousseau | <sebastienrousseau@users.noreply.github.com>    | Europe/London |
 |            |                    | GitHub: [@sebastienrousseau](https://github.com/sebastienrousseau) |               |
 
 Best-effort response windows:
@@ -66,8 +66,11 @@ or, after prolonged unavailability, to a community fork.
    - ghcr.io: change the OCI image path in `.goreleaser.yaml` (releases
      from the new owner will publish to a new namespace; the old
      namespace continues to hold prior releases).
-   - DNS for `doc.corrallib.com`: transfer at the registrar level or
-     update the CNAME target in the new maintainer's DNS.
+   - `doc.corrallib.com`: served by the `corralctl-docs` Cloudflare
+     Worker on the `corrallib.com` zone (`docs-site/wrangler.jsonc`).
+     Transfer the zone, or point the route at a Worker in the new
+     maintainer's Cloudflare account and set the repository's
+     `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
 6. **Publish a "governance change" release note** listing every
    updated identifier so downstream users can reason about the
    transition.

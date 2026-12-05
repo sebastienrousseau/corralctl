@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 # SPDX-License-Identifier: GPL-3.0-only
 
 set -euo pipefail
@@ -18,8 +18,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 #      not copy the stylesheet and scripts that sit beside them, so a site
 #      that skips this step builds cleanly and serves unstyled HTML.
 #
-# The CNAME is stamped last: ssg writes an empty one, and an empty CNAME
-# unbinds the custom domain.
+# The site is served by Cloudflare Workers static assets (wrangler.jsonc):
+# publish_404.py makes the 404 page the root 404.html and writes the host
+# files, and removes the CNAME ssg writes, which only GitHub Pages read.
 
 OUT="public"
 
@@ -44,6 +45,9 @@ cp -R docs-site/assets/. "${OUT}/assets/"
 cp -R docs-site/images/. "${OUT}/images/"
 cp -f docs-site/_layouts/favicon.ico "${OUT}/favicon.ico"
 
+echo "==> publishing the 404 page and host files"
+python3 scripts/publish_404.py "${OUT}"
+
 # ssg emits no heading ids, so every "On this page" link would point at
 # nothing. This adds them and fails the build on a dangling fragment.
 echo "==> anchoring headings"
@@ -56,8 +60,6 @@ python3 scripts/anchor_headings.py "${OUT}"
 echo "==> checking contrast"
 python3 scripts/contrast.py
 
-echo "doc.corrallib.com" > "${OUT}/CNAME"
-
 # A page that references a stylesheet which is not there builds green and
 # serves unstyled, which is how this was missed the first time.
 #
@@ -65,15 +67,13 @@ echo "doc.corrallib.com" > "${OUT}/CNAME"
 # docs-site/assets/favicon.ico and docs-site/_layouts/favicon.ico, and this
 # loop waved it through for months because the file existed. An empty asset
 # is exactly as broken as a missing one and harder to notice — the browser
-# just falls back to a blank page icon. Same reasoning as the CNAME check
-# below, which already used -s for the same reason.
+# just falls back to a blank page icon.
 missing=0
-for f in styles.css main.js theme-init.js favicon.ico assets/logo.svg; do
+for f in styles.css main.js theme-init.js favicon.ico assets/logo.svg 404.html _headers; do
   [[ -s "${OUT}/${f}" ]] || { echo "missing or empty ${OUT}/${f}" >&2; missing=1; }
 done
-[[ -s "${OUT}/CNAME" ]] || { echo "CNAME is empty" >&2; missing=1; }
 pages=$(find "${OUT}" -name index.html | wc -l | tr -d ' ')
 [[ "${pages}" -ge 5 ]] || { echo "expected at least 5 pages, found ${pages}" >&2; missing=1; }
 [[ "${missing}" -eq 0 ]] || exit 1
 
-echo "==> ${pages} pages, assets present, CNAME stamped"
+echo "==> ${pages} pages, assets present, 404 page published"

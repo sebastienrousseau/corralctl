@@ -1,40 +1,39 @@
-# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 # SPDX-License-Identifier: GPL-3.0-only
 
 name: Deploy Docs
 
-# Native GitHub Pages publishing via the official actions, replacing the
-# earlier peaceiris/actions-gh-pages approach. The site is served at
-# https://doc.corrallib.com (custom domain configured by the CNAME file
-# below + a doc → sebastienrousseau.github.io DNS record).
-#
-# Requires repository Settings → Pages → Source = "GitHub Actions" (not
-# "Deploy from a branch"). The legacy gh-pages branch can be deleted
-# once this workflow has run successfully at least once.
+# Builds https://doc.corrallib.com with ssg and serves it from Cloudflare
+# Workers static assets (docs-site/wrangler.jsonc). main deploys the
+# production Worker on doc.corrallib.com; a pushed feat/** branch deploys
+# the workers.dev preview; a pull request builds the site and dry-runs
+# both deploys. Needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+# secrets.
 
 on:
   push:
+    branches: [main, "feat/**"]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
-# Required permissions for actions/deploy-pages:
-#   pages: write  — to publish the artifact to the Pages environment
-#   id-token: write — OIDC token used by deploy-pages to authenticate
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Only one concurrent deploy at a time; cancel any in-flight run when a
-# newer push lands so the deployed version always tracks main.
+# One deploy per ref at a time; a newer push cancels the older run so the
+# deployed site always tracks the branch.
 concurrency:
-  group: pages
+  group: docs-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  WRANGLER_VERSION: "4.168.0"
 
 jobs:
   build:
-    name: Build docs site
+    name: Build and deploy docs site
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,6 +45,9 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.26.10'
+          # This job deploys, so it neither restores nor saves a cache that
+          # another workflow could have written (zizmor cache-poisoning).
+          cache: false
 
       # The site is built by ssg through the Lucid theme vendored at
       # docs-site/_layouts. The version is pinned in a file rather than here
@@ -70,38 +72,53 @@ jobs:
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
           echo "building against ssg ${version}"
 
-      - name: Install cargo-binstall
-        uses: cargo-bins/cargo-binstall@5885714d0a40a14b2535c6ffc051fd8e49aa9665 # v1.27.0
-
+      # The release archive, checked against the SHA-256 pinned beside the
+      # version in .github/ssg-sha256 (x86_64 musl), instead of a cargo
+      # build or binstall. Bump both lines together.
       - name: Install ssg
-        run: |
-          cargo binstall --no-confirm "ssg@${SSG_VERSION}"
-          ssg --version
         env:
           SSG_VERSION: ${{ steps.ssg_version.outputs.version }}
+        run: |
+          sha="$(tr -d '[:space:]' < .github/ssg-sha256)"
+          base="https://github.com/sebastienrousseau/static-site-generator/releases/download/v${SSG_VERSION}"
+          archive="ssg-v${SSG_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSL --proto '=https' -o "${RUNNER_TEMP}/${archive}" "${base}/${archive}"
+          cd "${RUNNER_TEMP}"
+          echo "${sha}  ${archive}" | sha256sum -c -
+          mkdir -p "${HOME}/.local/bin"
+          tar -xzf "${archive}" -C "${HOME}/.local/bin" ssg
+          echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
+          "${HOME}/.local/bin/ssg" --version
 
       # Generates the reference, builds through the theme, copies the theme's
-      # assets, gives headings ids and fails on a dangling fragment, and
-      # stamps the CNAME last because ssg writes an empty one.
+      # assets, publishes the 404 page and the host files, gives headings ids
+      # and fails on a dangling fragment.
       - name: Build the documentation site
         run: bash scripts/build-docs.sh
 
-      - name: Configure Pages
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Dry run (preview and production)
+        if: github.event_name == 'pull_request'
+        working-directory: docs-site
+        run: |
+          npx --yes "wrangler@${WRANGLER_VERSION}" deploy --dry-run --env=""
+          npx --yes "wrangler@${WRANGLER_VERSION}" deploy --dry-run --env=production
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - name: Deploy preview (workers.dev)
+        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/main'
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
-          path: ./public
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: ${{ env.WRANGLER_VERSION }}
+          workingDirectory: docs-site
+          command: deploy --env=""
 
-  deploy:
-    name: Deploy to GitHub Pages
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Deploy production (doc.corrallib.com)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: ${{ env.WRANGLER_VERSION }}
+          workingDirectory: docs-site
+          command: deploy --env=production

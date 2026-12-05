@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
 package cmd
@@ -239,22 +239,27 @@ func TestRunMCPTokenAndOriginsPropagate(t *testing.T) {
 	}
 }
 
-func TestRunMCPRejectsMissingRoot(t *testing.T) {
+// A missing root is not a reason to refuse to start: the server answers
+// initialize and tools/list, and each tool call says what is missing. A
+// client that launches it on a machine with no workspace yet (a registry
+// build, a fresh laptop) then gets an answer it can act on instead of a
+// process that exits before the handshake.
+func TestRunMCPStartsWithMissingRoot(t *testing.T) {
 	resetMCPFlags(t)
-	mcpRoot = "/definitely/not/a/directory/at/all"
+	missing := filepath.Join(t.TempDir(), "absent")
+	mcpRoot = missing
 
-	stub := &stubMCPServer{}
-	withStubServer(t, stub, nil)
+	stub := &stubMCPServer{root: missing}
+	captured := withStubServer(t, stub, nil)
 
-	err := runMCP(nil, nil)
-	if err == nil {
-		t.Fatal("expected error for missing root")
+	if err := runMCP(nil, nil); err != nil {
+		t.Fatalf("runMCP with a missing root = %v, want the server to start", err)
 	}
-	if !strings.Contains(err.Error(), "not accessible") {
-		t.Errorf("expected 'not accessible', got %v", err)
+	if stub.serveCallCount != 1 {
+		t.Errorf("ServeStdio called %d times, want 1", stub.serveCallCount)
 	}
-	if stub.serveCallCount != 0 {
-		t.Errorf("ServeStdio should not run when root is invalid; called %d times", stub.serveCallCount)
+	if captured.Root != missing {
+		t.Errorf("server root = %q, want %q", captured.Root, missing)
 	}
 }
 

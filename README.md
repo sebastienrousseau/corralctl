@@ -15,12 +15,12 @@
   <a href="https://pkg.go.dev/github.com/sebastienrousseau/corralctl"><img src="https://img.shields.io/badge/go.dev-reference-007d9c?style=for-the-badge&logo=go&logoColor=white" alt="Go Reference" /></a>
   <a href="https://golangci-lint.run/"><img src="https://img.shields.io/badge/lint-golangci--lint-00ADD8?style=for-the-badge&logo=go&logoColor=white" alt="golangci-lint" /></a>
   <a href="https://codecov.io/gh/sebastienrousseau/corralctl"><img src="https://img.shields.io/codecov/c/github/sebastienrousseau/corralctl?style=for-the-badge&logo=codecov" alt="Code Coverage" /></a>
-  <a href="https://glama.ai/mcp/servers/sebastienrousseau/corralctl"><img src="https://glama.ai/mcp/servers/sebastienrousseau/corralctl/badges/score.svg" alt="Glama MCP server score" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/sebastienrousseau/corralctl"><img src="https://img.shields.io/ossf-scorecard/github.com/sebastienrousseau/corralctl?style=for-the-badge&label=OpenSSF%20Scorecard&logo=openssf" alt="OpenSSF Scorecard" /></a>
   <a href="https://www.bestpractices.dev/projects/13455"><img src="https://img.shields.io/cii/level/13455?style=for-the-badge&label=OpenSSF%20Best%20Practices&logo=openssf" alt="OpenSSF Best Practices" /></a>
   <a href="https://doc.corrallib.com"><img src="https://img.shields.io/badge/docs-doc.corrallib.com-brightgreen?style=for-the-badge&logo=github" alt="Documentation" /></a>
   <a href="https://github.com/sebastienrousseau/corralctl/releases/latest"><img src="https://img.shields.io/github/v/release/sebastienrousseau/corralctl?style=for-the-badge" alt="Release Version" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge" alt="License" /></a>
+  <a href="https://glama.ai/mcp/servers/sebastienrousseau/corralctl"><img src="https://glama.ai/mcp/servers/sebastienrousseau/corralctl/badges/score.svg" alt="Glama MCP server score" height="28" /></a>
 </p>
 
 <p align="center">
@@ -223,6 +223,7 @@ and makes Finder searches and Smart Folders useful across ecosystems.
 | **Legacy Migration** | Automatically moves existing flat directory layouts into the new structure and cleans up empty folders. |
 | **Concurrency** | Processes clones and pulls concurrently with configurable worker limits (`--concurrency`). |
 | **Batch Commands** | Batch execute Git commands concurrently across all cloned repositories using `exec`. |
+| **Dependabot Triage** | `deps inventory` lists every open Dependabot pull request across an owner's repositories with its checks and merge state; `deps plan` tiers each one (fold as is, fix first, needs a person, close), spots bumps shared by three or more repositories, and applies known-bad-version overrides. `deps apply` folds the tier 1 updates into each repository's `feat/v<next>` release branch (merge commits carrying your `--signoff`), opens the release pull request as a draft if none is open, and closes the folded and superseded pull requests with a comment. A bump shared by several repositories goes to one canary first, and the rest follow once its checks pass. A later run merges a release pull request it opened once you have prepared the release on it and its checks pass; one carrying anything but Dependabot updates and that preparation is left to you. It is a dry run unless `--live`, and no Dependabot pull request is merged into `main` directly. |
 | **Zero Configuration** | No configuration files required — simple, sensible defaults that work out of the box. |
 
 ---
@@ -591,6 +592,14 @@ Notes on the args:
 ```bash
 corralctl mcp --root /custom/workspace
 ```
+
+The root does not have to exist when the server starts. Without it,
+`initialize` and `tools/list` still answer, and every tool call returns
+a tool error that names the missing directory and how to set it
+(`--root`, `--base-dir`, or `"base-dir"` in the config file's
+`"defaults"` block). Creating the directory is enough; the server picks
+it up on the next call without a restart. A root that exists but is a
+file, or cannot be read, still stops the server at start-up.
 
 ### Transports
 

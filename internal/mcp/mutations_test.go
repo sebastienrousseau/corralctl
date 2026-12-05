@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
 package mcp
@@ -888,9 +888,11 @@ func TestWorktreeDirtyRefusal(t *testing.T) {
 func TestWorktreeAuditAndFilesystemFailures(t *testing.T) {
 	boom := errors.New("disk boom")
 
-	// Unscannable root
+	// Unscannable root. The root exists, so the call gets past the server's
+	// root check and the handler's own scan is what fails.
 	t.Run("unscannable_root", func(t *testing.T) {
-		h, _ := mutationHarness(t, filepath.Join(t.TempDir(), "does-not-exist"), false)
+		stubSeam(t, &scanWorkspace, func(string) (*Index, error) { return nil, boom })
+		h, _ := mutationHarness(t, t.TempDir(), false)
 		for _, tool := range []string{"corral_create_worktree", "corral_release_worktree"} {
 			text, isErr := h.callTool(tool, map[string]any{"repo": "alpha", "branch": "feat"})
 			if !isErr {

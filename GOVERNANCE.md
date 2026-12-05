@@ -13,7 +13,7 @@ The **Maintainer** is the person with commit access to
 release cadence, and security of the project.
 
 **Current maintainer:** Sebastien Rousseau
-(<sebastian.rousseau@gmail.com>, GitHub: `@sebastienrousseau`).
+([GitHub private reporting](https://github.com/sebastienrousseau/corralctl/security/advisories/new), GitHub: `@sebastienrousseau`).
 
 Responsibilities:
 

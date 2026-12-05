@@ -73,6 +73,13 @@ never contacted.** The server reads the clones already on disk. That is the
 whole security posture, and it is worth stating plainly because it is the
 question an agent operator should ask first.
 
+The workspace root is `--root`, then `--base-dir`, then `$HOME/Code`. It
+does not have to exist when the server starts: `initialize` and
+`tools/list` still answer, and each tool call returns a tool error naming
+the missing directory and how to set it (`--root`, `--base-dir`, or
+`"base-dir"` in the config file's `"defaults"` block). Create the
+directory and the next call uses it, with no restart.
+
 ## Tools
 
 Read-only, available by default:

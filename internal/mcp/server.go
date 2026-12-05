@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
 package mcp
@@ -271,6 +271,7 @@ func NewServer(opts ServerOptions) (*Server, error) {
 	if s.opts.EnableDestructiveMutations && s.opts.EnableMutations {
 		s.registerDestructiveTools()
 	}
+	s.mcp.AddReceivingMiddleware(s.rootMiddleware())
 	s.mcp.AddReceivingMiddleware(s.unknownToolMiddleware())
 	// Added last so it wraps every middleware above: instrumentation has
 	// to see the trace a request names.
