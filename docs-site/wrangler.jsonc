@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: GPL-3.0-only
+
+// Serves the docs site that scripts/build-docs.sh builds into public/ from
+// Cloudflare Workers static assets. The top level deploys a preview to
+// workers.dev only; the production environment takes over doc.corrallib.com.
+{
+  "name": "corralctl-docs-preview",
+  "compatibility_date": "2026-11-30",
+  "main": "worker/not-found.js",
+  "assets": {
+    "directory": "../public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/404", "/404/"],
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": false,
+  "env": {
+    "production": {
+      "name": "corralctl-docs",
+      "workers_dev": false,
+      "routes": [
+        { "pattern": "doc.corrallib.com/*", "zone_name": "corrallib.com" }
+      ]
+    }
+  }
+}
