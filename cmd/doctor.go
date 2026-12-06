@@ -403,7 +403,7 @@ func init() {
 	doctorCmd.Flags().StringVar(&doctorOutput, "output", "text", "output format: text or json")
 	doctorCmd.Flags().StringVar(&doctorConfigFile, "config", "", "path to custom .corral.json configuration file")
 	doctorCmd.Flags().BoolVar(&doctorPruneWorktrees, "prune-worktrees", false, "automatically prune stale and temporary linked worktrees")
-	doctorCmd.Flags().BoolVar(&doctorRefreshTags, "refresh-tags", false, "refresh macOS Finder tags and folder color labels for all workspace repositories")
+	doctorCmd.Flags().BoolVar(&doctorRefreshTags, "refresh-tags", false, "refresh macOS Finder tags for all workspace repositories")
 	doctorCmd.Flags().StringVar(&doctorExclude, "exclude", "", "comma-separated repository names or path patterns to exclude from audit")
 	doctorCmd.Flags().DurationVar(&doctorTimeout, "timeout", 30*time.Second, "deadline per repository check (0 to disable)")
 	rootCmd.AddCommand(doctorCmd)

@@ -206,9 +206,9 @@ This converges your local directory structure into a structured mirror:
 └── Work/
 ```
 
-On macOS, corralctl also writes native Finder Tags to repository folders while
-preserving tags you added yourself. This keeps the physical hierarchy shallow
-and makes Finder searches and Smart Folders useful across ecosystems.
+On macOS, corralctl also tags the repository folders that need attention
+(`In-Flight`, `Needs Fix`…) with a colourless Finder tag, and keeps the tags
+and colours you set yourself.
 
 ---
 
@@ -217,7 +217,7 @@ and makes Finder searches and Smart Folders useful across ecosystems.
 | Feature | Description |
 | :--- | :--- |
 | **Apple-style Layout** | Sorts source repositories into `Public/`, `Private/`, and `Forks/`, using Finder-friendly ecosystem names such as `Go`, `Rust`, `Python`, and `Web`. |
-| **Finder Tags** | Applies native macOS lifecycle colors and searchable visibility, ecosystem, owner, fork, archive, template, and mirror metadata without replacing personal tags. |
+| **Finder Tags** | Marks the repositories that need attention (Needs Fix, In-Flight, Worktree, On Hold, Experiment, Dormant, New Repo) with one colourless Finder tag, leaving colours and personal tags to you. |
 | **Smart Syncing** | Compares remote `pushed_at` metadata to skip redundant network calls, speeding up syncs by 10x-50x. |
 | **Interactive Selection** | A fully featured Terminal UI (TUI) selector dashboard to search, preview, and select repositories to clone. |
 | **Legacy Migration** | Automatically moves existing flat directory layouts into the new structure and cleans up empty folders. |
@@ -323,60 +323,47 @@ Supported placeholders:
 
 ---
 
-## macOS Finder Color Labeling & Tags
+## macOS Finder Tags
 
 Finder tagging is enabled by default on macOS and can be disabled with
-`--finder-tags=false`. corralctl automatically categorises every repository folder
-using native macOS extended attributes (`com.apple.metadata:_kMDItemUserTags` and
-`com.apple.FinderInfo`), applying visual color dots and folder color labels:
+`--finder-tags=false`. corralctl writes at most one tag on a repository
+folder (`com.apple.metadata:_kMDItemUserTags`), and only when the repository
+needs a look. A clean, synced repository carries no tag.
 
-### High-Signal Operational Taxonomy
+| Tag | Applied when |
+| :--- | :--- |
+| `Needs Fix` | A sync failed, or the repository has a merge conflict or a diverged tracking branch. |
+| `In-Flight` | Uncommitted changes, unpushed commits, or stashes exist. |
+| `Worktree` | The repository has linked worktrees. |
+| `On Hold` | The remote repository is archived. |
+| `Experiment` | The repository is a fork, template, or mirror. |
+| `Dormant` | Clean, with no commits for over 60 days. |
+| `New Repo` | `corralctl adopt` found a local repository with no remote yet. |
 
-| Color | Tag Name | Meaning & Trigger Signal |
-| :--- | :--- | :--- |
-| 🔴 **Red** | `Needs Fix` | **Sync error or merge conflict**. Applied on merge conflicts, diverged tracking branches, or sync failures requiring manual intervention. |
-| 🟢 **Green** | `In-Flight` | **Active modifications in progress**. Applied when uncommitted changes, unpushed commits, or stashes exist. |
-| 🟣 **Purple** | `Worktree` / `Experiment` | **Linked worktrees & experimental clones**. Applied to active linked worktrees, upstream open-source forks, template repositories, and mirrors. |
-| 🔵 **Blue** | `Pristine` | **Clean, synced ground truth**. Applied when the repository is clean, pushed, and in sync with upstream. |
-| 🟡 **Yellow** | `On Hold` | **Archived repository**. Applied when the remote repository is archived and read-only. |
-| ⚪ **Grey** | `Dormant` | **Untouched reference repository**. Applied when clean and has received no commits for over 60 days. |
-| 🟠 **Orange** | `New Repo` | **Untracked local candidate**. Applied by `corralctl adopt` for unmanaged local repositories. |
+### No colours
 
-### Finder Folder Color Synchronization
+These tags carry no colour, and corralctl clears the folder colour label it set
+in earlier releases. Finder has seven colours; they are left to your own tags,
+so a colour means the same thing everywhere on the disk (for example Blue for
+Work, Green for Personal). A colour on one of your own tags on a repository
+folder is kept.
 
-corralctl synchronizes both Spotlight metadata (`_kMDItemUserTags`) and native
-macOS Finder directory labels (`com.apple.FinderInfo` byte 9 bits 1-3). This ensures
-Finder window list views, icon badges, and the Finder sidebar color filters reflect
-the exact operational state of each repository in real time.
+### Nothing the path already says
 
-You can audit and re-synchronize all workspace folder tags anytime with:
+Visibility, collection and ecosystem are the folder path
+(`~/Code/Public/Go/repo`), so they are not repeated as tags. Earlier releases
+wrote `GitHub`, `Visibility: …`, `Collection: …`, `Ecosystem: …`, `Owner: …`,
+`Archived`, `Fork`, `Template`, `Mirror`, `Active` and `Pristine`; the next sync
+or `corralctl doctor ~/Code --refresh-tags` removes them. Remove the names
+from Finder → Settings → Tags afterwards to clear them from the sidebar.
 
-```bash
-corralctl doctor ~/Code --refresh-tags
-```
+### Finding repositories
 
-### Searchable Metadata Tags
-
-In addition to color dots, corralctl writes plain text tags that macOS Finder and Spotlight index automatically:
-
-- `Ecosystem: <Language>`: Searchable by language bucket (e.g., `Ecosystem: Go`, `Ecosystem: Rust`, `Ecosystem: Python`, `Ecosystem: Web`).
-- `Visibility: <Visibility>`: `Visibility: Public` or `Visibility: Private`.
-- `Collection: <Collection>`: `Collection: Public`, `Collection: Private`, `Collection: Forks`, or `Collection: Work`.
-- `Owner: <Owner>`: Repository owner or organization namespace (e.g., `Owner: sebastienrousseau`).
-- Forge identifier: `GitHub`, `GitLab`, `Gitea`, `Forgejo`, `Codeberg`, or `Bitbucket`.
-- Repository characteristics: `Fork`, `Template`, `Mirror`, `Archived`.
-
-### Finder Searches & Smart Folders
-
-You can combine these tags in macOS Finder to organize and navigate your code:
-
-- **Finder Sidebar**: Click any color in Finder's sidebar (e.g., click **Green** to see in-flight projects, or click **Blue** to see pristine reference clones).
-- **Spotlight & Finder Search**: Press `Cmd+F` in Finder and search:
-  - `tag:"In-Flight"` - view active projects with uncommitted or unpushed work
-  - `tag:Pristine` - view verified clean clones
-  - `tag:"Needs Fix"` - find broken or conflicted repositories
-  - `tag:Go` or `tag:"Ecosystem: Go"` - filter across collections by language
-- **Smart Folders**: Save searches as persistent Smart Folders in your Finder sidebar.
+- Click a tag in the Finder sidebar, or press `Cmd+F` and search
+  `tag:"In-Flight"` or `tag:"Needs Fix"`.
+- To list one ecosystem, open its folder (`~/Code/Public/Rust`) or search by
+  path.
+- Save a search as a Smart Folder to keep it in the sidebar.
 
 ### Preservation of Personal Tags
 

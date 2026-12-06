@@ -5,65 +5,44 @@ package engine
 
 import (
 	"context"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/sebastienrousseau/corralctl/internal/git"
 	"github.com/sebastienrousseau/corralctl/internal/github"
 )
 
-const (
-	finderNone   = 0
-	finderGrey   = 1
-	finderGreen  = 2
-	finderPurple = 3
-	finderBlue   = 4
-	finderYellow = 5
-	finderRed    = 6
-	finderOrange = 7
-)
+// finderNone is the "no colour" index. corralctl writes every managed tag
+// without a colour: Finder has only seven, and they belong to the user's own
+// tags (an area scheme such as Work or Personal). A colour here would give
+// the same dot two meanings across the disk.
+const finderNone = 0
 
 var (
 	readFinderTags   = platformReadFinderTags
 	writeFinderTags  = platformWriteFinderTags
-	finderNow        = time.Now
 	inspectGitStatus = git.InspectRepoStatus
 )
 
-// ApplyCandidateFinderTags applies macOS Finder tags and color labels to a candidate
-// repository, flagging whether it is a new/untracked repository to be committed as a new repo.
-func ApplyCandidateFinderTags(path string, isNew bool, ecosystem string) error {
+// ApplyCandidateFinderTags tags a repository found by adopt: "New Repo" when
+// it has no remote yet, otherwise only stale managed tags are cleared.
+func ApplyCandidateFinderTags(path string, isNew bool) error {
 	existing, err := readFinderTags(path)
 	if err != nil {
 		return err
 	}
 	var managed []string
-	if ecosystem != "" {
-		managed = append(managed, finderTag("Ecosystem: "+ecosystem, 0))
-	}
 	if isNew {
-		managed = append(managed, finderTag("New Repo", finderOrange))
+		managed = append(managed, finderTag("New Repo", finderNone))
 	}
 	return writeFinderTags(path, mergeFinderTags(existing, managed))
 }
 
-// RefreshRepoFinderTags audits local git status and re-applies managed Finder tags
-// and folder colors for an existing repository on disk without running a network sync.
+// RefreshRepoFinderTags audits local git status and re-applies the managed
+// Finder tag for an existing repository on disk without a network sync.
 func RefreshRepoFinderTags(path string) error {
-	repo := github.Repo{}
-	if st, err := readCloneState(path); err == nil && !st.LastSyncedPushedAt.IsZero() {
-		repo.PushedAt = st.LastSyncedPushedAt
-	}
-	parts := strings.Split(filepath.Clean(path), string(filepath.Separator))
-	if len(parts) >= 3 {
-		repo.Language = parts[len(parts)-2]
-		repo.Visibility = parts[len(parts)-3]
-	}
-	result := RepoResult{Action: "SYNC", Message: "refreshed"}
-	return applyFinderTags(path, repo, result)
+	return applyFinderTags(path, github.Repo{}, RepoResult{Action: "SYNC", Message: "refreshed"})
 }
 
 func applyFinderTags(path string, repo github.Repo, result RepoResult) error {
@@ -71,59 +50,37 @@ func applyFinderTags(path string, repo github.Repo, result RepoResult) error {
 	if err != nil {
 		return err
 	}
-	return writeFinderTags(path, mergeFinderTags(existing, managedFinderTags(path, repo, result, finderNow())))
+	return writeFinderTags(path, mergeFinderTags(existing, managedFinderTags(path, repo, result)))
 }
 
-func managedFinderTags(path string, repo github.Repo, result RepoResult, now time.Time) []string {
-	tags := []string{
-		finderTag("GitHub", 0),
-		finderTag("Visibility: "+canonicalVisibility(repo.Visibility), 0),
-		finderTag("Collection: "+repositoryCollection(repo), 0),
-		finderTag("Ecosystem: "+repositoryBucket(repo), 0),
-	}
-	owner := repo.Owner
-	if owner == "" && strings.Contains(repo.FullName, "/") {
-		owner = strings.SplitN(repo.FullName, "/", 2)[0]
-	}
-	if owner != "" {
-		tags = append(tags, finderTag("Owner: "+owner, 0))
-	}
-
+// managedFinderTags is at most one tag: the state that needs attention.
+// A clean, synced repository gets none, and visibility, collection and
+// ecosystem are already the folder path (Public/Go/repo), so they are not
+// repeated as tags.
+func managedFinderTags(path string, repo github.Repo, result RepoResult) []string {
 	status, _ := inspectGitStatus(context.Background(), path)
-	labelName, labelColor := determineOperationalTag(status, repo, result)
-	tags = append(tags, finderTag(labelName, labelColor))
-
-	if repo.Archived {
-		tags = append(tags, finderTag("Archived", 0))
+	if name := determineOperationalTag(status, repo, result); name != "" {
+		return []string{finderTag(name, finderNone)}
 	}
-	if repo.Fork {
-		tags = append(tags, finderTag("Fork", 0))
-	}
-	if repo.IsTemplate {
-		tags = append(tags, finderTag("Template", 0))
-	}
-	if repo.IsMirror {
-		tags = append(tags, finderTag("Mirror", 0))
-	}
-	return tags
+	return nil
 }
 
-func determineOperationalTag(status git.RepoStatus, repo github.Repo, result RepoResult) (string, int) {
+func determineOperationalTag(status git.RepoStatus, repo github.Repo, result RepoResult) string {
 	switch {
 	case result.Action == "ERROR" || strings.HasPrefix(result.Action, "FAIL") || status.HasConflict || status.IsDiverged:
-		return "Needs Fix", finderRed
+		return "Needs Fix"
 	case status.IsDirty || status.HasUnpushed || status.HasStash:
-		return "In-Flight", finderGreen
+		return "In-Flight"
 	case status.HasWorktree:
-		return "Worktree", finderPurple
+		return "Worktree"
 	case repo.Archived:
-		return "On Hold", finderYellow
+		return "On Hold"
 	case repo.Fork || repo.IsTemplate || repo.IsMirror:
-		return "Experiment", finderPurple
+		return "Experiment"
 	case status.IsDormant:
-		return "Dormant", finderGrey
+		return "Dormant"
 	default:
-		return "Pristine", finderBlue
+		return ""
 	}
 }
 
@@ -167,6 +124,7 @@ func isManagedFinderTag(tag string) bool {
 	case "Active", "In-Flight", "Pristine", "Dormant", "Worktree", "On Hold", "Needs Fix", "Experiment", "New Repo", "GitHub", "Fork", "Archived", "Template", "Mirror":
 		return true
 	}
+	// Older releases also wrote these; they stay managed so a sync removes them.
 	return strings.HasPrefix(name, "Visibility: ") || strings.HasPrefix(name, "Collection: ") || strings.HasPrefix(name, "Ecosystem: ") || strings.HasPrefix(name, "Owner: ")
 }
 

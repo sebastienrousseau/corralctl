@@ -17,7 +17,6 @@ import (
 )
 
 func TestManagedFinderTagsLifecycle(t *testing.T) {
-	now := time.Date(2026, 8, 1, 12, 0, 0, 0, time.UTC)
 	oldInspect := inspectGitStatus
 	t.Cleanup(func() { inspectGitStatus = oldInspect })
 
@@ -28,20 +27,20 @@ func TestManagedFinderTagsLifecycle(t *testing.T) {
 		mockStatus git.RepoStatus
 		want       string
 	}{
-		{name: "error", result: RepoResult{Action: "ERROR"}, want: "Needs Fix\n6"},
-		{name: "failure prefix", result: RepoResult{Action: "FAIL-PULL"}, want: "Needs Fix\n6"},
-		{name: "conflict", mockStatus: git.RepoStatus{HasConflict: true}, want: "Needs Fix\n6"},
-		{name: "diverged", mockStatus: git.RepoStatus{IsDiverged: true}, want: "Needs Fix\n6"},
-		{name: "dirty", mockStatus: git.RepoStatus{IsDirty: true}, want: "In-Flight\n2"},
-		{name: "unpushed", mockStatus: git.RepoStatus{HasUnpushed: true}, want: "In-Flight\n2"},
-		{name: "stash", mockStatus: git.RepoStatus{HasStash: true}, want: "In-Flight\n2"},
-		{name: "worktree", mockStatus: git.RepoStatus{HasWorktree: true}, want: "Worktree\n3"},
-		{name: "archived", repo: github.Repo{Archived: true}, want: "On Hold\n5"},
-		{name: "fork", repo: github.Repo{Fork: true}, want: "Experiment\n3"},
-		{name: "template", repo: github.Repo{IsTemplate: true}, want: "Experiment\n3"},
-		{name: "mirror", repo: github.Repo{IsMirror: true}, want: "Experiment\n3"},
-		{name: "dormant", mockStatus: git.RepoStatus{IsDormant: true}, want: "Dormant\n1"},
-		{name: "pristine", want: "Pristine\n4"},
+		{name: "error", result: RepoResult{Action: "ERROR"}, want: "Needs Fix\n0"},
+		{name: "failure prefix", result: RepoResult{Action: "FAIL-PULL"}, want: "Needs Fix\n0"},
+		{name: "conflict", mockStatus: git.RepoStatus{HasConflict: true}, want: "Needs Fix\n0"},
+		{name: "diverged", mockStatus: git.RepoStatus{IsDiverged: true}, want: "Needs Fix\n0"},
+		{name: "dirty", mockStatus: git.RepoStatus{IsDirty: true}, want: "In-Flight\n0"},
+		{name: "unpushed", mockStatus: git.RepoStatus{HasUnpushed: true}, want: "In-Flight\n0"},
+		{name: "stash", mockStatus: git.RepoStatus{HasStash: true}, want: "In-Flight\n0"},
+		{name: "worktree", mockStatus: git.RepoStatus{HasWorktree: true}, want: "Worktree\n0"},
+		{name: "archived", repo: github.Repo{Archived: true}, want: "On Hold\n0"},
+		{name: "fork", repo: github.Repo{Fork: true}, want: "Experiment\n0"},
+		{name: "template", repo: github.Repo{IsTemplate: true}, want: "Experiment\n0"},
+		{name: "mirror", repo: github.Repo{IsMirror: true}, want: "Experiment\n0"},
+		{name: "dormant", mockStatus: git.RepoStatus{IsDormant: true}, want: "Dormant\n0"},
+		{name: "pristine (clean: no tag)", want: ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -51,24 +50,34 @@ func TestManagedFinderTagsLifecycle(t *testing.T) {
 			tt.repo.Name = "repo"
 			tt.repo.Language = "Go"
 			tt.repo.Visibility = "Public"
-			tags := managedFinderTags("repo", tt.repo, tt.result, now)
-			if tt.want != "" && !containsString(tags, tt.want) {
-				t.Fatalf("tags %v do not contain %q", tags, tt.want)
+			tags := managedFinderTags("repo", tt.repo, tt.result)
+			var want []string
+			if tt.want != "" {
+				want = []string{tt.want}
+			}
+			if !reflect.DeepEqual(tags, want) {
+				t.Fatalf("tags = %q, want %q", tags, want)
 			}
 		})
 	}
 }
 
-func TestManagedFinderTagsMetadata(t *testing.T) {
+func TestManagedFinderTagsOmitPathMetadataAndColour(t *testing.T) {
+	oldInspect := inspectGitStatus
+	t.Cleanup(func() { inspectGitStatus = oldInspect })
+	inspectGitStatus = func(context.Context, string) (git.RepoStatus, error) {
+		return git.RepoStatus{}, nil
+	}
 	repo := github.Repo{
 		Name: "site.github.io", FullName: "acme/site.github.io", Visibility: "Private",
 		Language: "JavaScript", Fork: true, Archived: true, IsTemplate: true, IsMirror: true,
 	}
-	tags := managedFinderTags("repo", repo, RepoResult{}, time.Now())
-	for _, want := range []string{"GitHub\n0", "Visibility: Private\n0", "Collection: Forks\n0", "Ecosystem: Web\n0", "Owner: acme\n0", "Archived\n0", "Fork\n0", "Template\n0", "Mirror\n0"} {
-		if !containsString(tags, want) {
-			t.Errorf("tags %v do not contain %q", tags, want)
-		}
+	tags := managedFinderTags("repo", repo, RepoResult{})
+	if want := []string{"On Hold\n0"}; !reflect.DeepEqual(tags, want) {
+		t.Fatalf("tags = %q, want %q", tags, want)
+	}
+	if c := extractFinderColor(tags); c != finderNone {
+		t.Fatalf("managed tags carry colour %d", c)
 	}
 }
 
@@ -111,22 +120,19 @@ func TestRefreshRepoFinderTags(t *testing.T) {
 	if err := RefreshRepoFinderTags(repoPath); err != nil {
 		t.Fatalf("RefreshRepoFinderTags failed: %v", err)
 	}
-	if !containsString(writtenTags, "Ecosystem: Go\n0") {
-		t.Errorf("expected Ecosystem: Go in written tags, got %v", writtenTags)
-	}
-	if !containsString(writtenTags, "Pristine\n4") {
-		t.Errorf("expected Pristine\n4 in written tags, got %v", writtenTags)
+	if len(writtenTags) != 0 {
+		t.Errorf("clean repository got tags %v, want none", writtenTags)
 	}
 }
 
 func TestMergeFinderTagsPreservesPersonalTags(t *testing.T) {
-	existing := []string{"Client\n4", "In-Flight\n2", "Ecosystem: Rust\n0", "Client\n4"}
-	managed := []string{"In-Flight\n2", "GitHub\n0"}
-	want := []string{"Client\n4", "GitHub\n0", "In-Flight\n2"}
+	existing := []string{"Client\n4", "In-Flight\n2", "Ecosystem: Rust\n0", "Pristine\n4", "Client\n4"}
+	managed := []string{"In-Flight\n0"}
+	want := []string{"Client\n4", "In-Flight\n0"}
 	if got := mergeFinderTags(existing, managed); !reflect.DeepEqual(got, want) {
 		t.Fatalf("mergeFinderTags() = %v, want %v", got, want)
 	}
-	for _, tag := range []string{"In-Flight\n2", "Pristine\n4", "Dormant\n1", "Worktree\n3", "On Hold\n5", "Needs Fix\n6", "Experiment\n3", "Fork\n0", "Archived\n0", "Template\n0", "Mirror\n0", "Visibility: Public\n0", "Collection: Public\n0", "Owner: acme\n0"} {
+	for _, tag := range []string{"In-Flight\n2", "Pristine\n4", "New Repo\n7", "Active\n2", "GitHub\n0", "Ecosystem: Go\n0", "Dormant\n1", "Worktree\n3", "On Hold\n5", "Needs Fix\n6", "Experiment\n3", "Fork\n0", "Archived\n0", "Template\n0", "Mirror\n0", "Visibility: Public\n0", "Collection: Public\n0", "Owner: acme\n0"} {
 		if !isManagedFinderTag(tag) {
 			t.Errorf("expected %q to be managed", tag)
 		}
@@ -143,10 +149,8 @@ func TestCanonicalVisibility(t *testing.T) {
 }
 
 func TestApplyFinderTags(t *testing.T) {
-	oldRead, oldWrite, oldNow := readFinderTags, writeFinderTags, finderNow
-	t.Cleanup(func() { readFinderTags, writeFinderTags, finderNow = oldRead, oldWrite, oldNow })
-	now := time.Date(2026, 8, 1, 12, 0, 0, 0, time.UTC)
-	finderNow = func() time.Time { return now }
+	oldRead, oldWrite := readFinderTags, writeFinderTags
+	t.Cleanup(func() { readFinderTags, writeFinderTags = oldRead, oldWrite })
 
 	readFinderTags = func(string) ([]string, error) { return nil, errors.New("read") }
 	if err := applyFinderTags("repo", github.Repo{}, RepoResult{}); err == nil {
@@ -196,7 +200,7 @@ func TestApplyCandidateFinderTags(t *testing.T) {
 
 	// Read error
 	readFinderTags = func(string) ([]string, error) { return nil, errors.New("read error") }
-	if err := ApplyCandidateFinderTags("repo", true, "Go"); err == nil {
+	if err := ApplyCandidateFinderTags("repo", true); err == nil {
 		t.Fatal("expected read error")
 	}
 
@@ -208,18 +212,15 @@ func TestApplyCandidateFinderTags(t *testing.T) {
 		return nil
 	}
 
-	if err := ApplyCandidateFinderTags("repo", true, "Go"); err != nil {
+	if err := ApplyCandidateFinderTags("repo", true); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if !containsString(writtenTags, "New Repo\n7") {
-		t.Errorf("written tags %v do not contain New Repo", writtenTags)
-	}
-	if !containsString(writtenTags, "Ecosystem: Go\n0") {
-		t.Errorf("written tags %v do not contain Ecosystem: Go", writtenTags)
+	if want := []string{"Client\n4", "New Repo\n0"}; !reflect.DeepEqual(writtenTags, want) {
+		t.Errorf("written tags = %q, want %q", writtenTags, want)
 	}
 
-	// Success with isNew false and empty ecosystem
-	if err := ApplyCandidateFinderTags("repo", false, ""); err != nil {
+	// Not new: no managed tag
+	if err := ApplyCandidateFinderTags("repo", false); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }

@@ -107,7 +107,7 @@ links local repositories to their new remote origin.`,
 		if adoptFinderTags {
 			for _, cand := range candidates {
 				isNew := isAdoptCandidateNew(cand, adoptOwner, adoptForge, adoptForgeURL)
-				_ = adoptApplyCandidateTags(cand.Path, isNew, cand.DetectedLang)
+				_ = adoptApplyCandidateTags(cand.Path, isNew)
 			}
 		}
 
@@ -117,7 +117,7 @@ links local repositories to their new remote origin.`,
 				isNew := isAdoptCandidateNew(cand, adoptOwner, adoptForge, adoptForgeURL)
 				if isNew {
 					taggedCount++
-					diag.Infof("Tagged in macOS Finder [Orange / New Repo]: %s (%s)", cand.Name, cand.Path)
+					diag.Infof("Tagged in macOS Finder [New Repo]: %s (%s)", cand.Name, cand.Path)
 				}
 			}
 			diag.Infof("Tagged %d repositories in macOS Finder", taggedCount)
