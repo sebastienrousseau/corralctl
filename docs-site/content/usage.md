@@ -268,7 +268,7 @@ unpushed commits, detached heads, disk budget, cache integrity, and stale linked
 # Run workspace health audit
 corralctl doctor
 
-# Refresh macOS Finder tags and folder color labels across all clones
+# Refresh macOS Finder tags across all clones
 corralctl doctor --refresh-tags
 
 # Automatically prune stale and ephemeral linked worktrees
@@ -290,7 +290,7 @@ and stale worktrees.
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `--refresh-tags` | off | Refresh macOS Finder tags and folder color labels for all workspace repositories |
+| `--refresh-tags` | off | Refresh macOS Finder tags for all workspace repositories |
 | `--prune-worktrees` | off | Automatically prune stale and temporary linked worktrees |
 | `--exclude` | | Comma-separated repository names or path patterns to exclude from audit |
 | `--timeout` | `30s` | Deadline per repository check (0 to disable) |
@@ -329,27 +329,29 @@ corralctl adopt ~/Projects --dry-run
 | `--protocol` | `https` | Git transfer protocol (`https`, `ssh`) |
 | `--interactive`, `-i` | off | Enable interactive Bubble Tea candidate selection wizard |
 | `--untracked-only` | `true` | Only inspect untracked repositories |
-| `--finder-tags` | on (macOS) | Apply managed macOS Finder Tags (e.g. Orange New Repo) |
+| `--finder-tags` | on (macOS) | Apply managed macOS Finder Tags (`New Repo`) |
 | `--tag-only` | off | Flag untracked repositories in macOS Finder without moving files |
 | `--dry-run` | off | Simulate operations without modifying local disk or remotes |
 | `--output` | `text` | Output format: `text`, `json`, or `ndjson` |
 
-## macOS Finder color tags and taxonomy
- 
-On macOS, corralctl automatically categorises repository folders using native Finder tags and color labels (`com.apple.metadata:_kMDItemUserTags` and `com.apple.FinderInfo`). This taxonomy visually signals repository state and makes Finder searches and Smart Folders intuitive across large collections:
+## macOS Finder tags
 
-| Color | Tag Name | Meaning & Trigger Signal |
-| --- | --- | --- |
-| 🔴 Red | `Needs Fix` | **Sync error or merge conflict**: Merge conflicts, diverged tracking branches, or sync failures requiring manual intervention. |
-| 🟢 Green | `In-Flight` | **Active modifications in progress**: Uncommitted working tree changes, unpushed commits, or stashes. |
-| 🟣 Purple | `Worktree` / `Experiment` | **Linked worktrees & experimental clones**: Active linked worktrees, upstream forks, templates, and mirrors. |
-| 🔵 Blue | `Pristine` | **Clean, synced ground truth**: Clean repository, fully pushed, in sync with upstream. |
-| 🟡 Yellow | `On Hold` | **Archived repository**: Upstream repository has been archived on the remote forge. |
-| ⚪ Grey | `Dormant` | **Untouched reference repository**: Clean repository with no commits for over 60 days. |
-| 🟠 Orange | `New Repo` | **Untracked or local repository**: Discovered by `corralctl adopt` without an origin remote or not yet published upstream. |
+On macOS, corralctl writes at most one Finder tag on a repository folder, and only when the repository needs a look. A clean, synced repository carries no tag. The tags have no colour: Finder's seven colours are left to your own tags, and corralctl clears the folder colour label earlier releases set.
+
+| Tag | Applied when |
+| --- | --- |
+| `Needs Fix` | A sync failed, or the repository has a merge conflict or a diverged tracking branch. |
+| `In-Flight` | Uncommitted changes, unpushed commits, or stashes exist. |
+| `Worktree` | The repository has linked worktrees. |
+| `On Hold` | The remote repository is archived. |
+| `Experiment` | The repository is a fork, template, or mirror. |
+| `Dormant` | Clean, with no commits for over 60 days. |
+| `New Repo` | `corralctl adopt` found a local repository with no remote yet. |
+
+Visibility, collection and ecosystem are the folder path (`~/Code/Public/Go/repo`), so they are not tags. The tags earlier releases wrote (`GitHub`, `Visibility: …`, `Collection: …`, `Ecosystem: …`, `Owner: …`, `Pristine` and others) are removed by the next sync or `corralctl doctor --refresh-tags`.
 
 ### Searching in Finder
 
-You can search by tag in macOS Finder or Spotlight using `tag:"In-Flight"`, `tag:Pristine`, `tag:"New Repo"`, `tag:"Needs Fix"`, or `tag:Go`, or click on any tag color in the Finder sidebar. Existing user-defined tags are always preserved.
+Search `tag:"In-Flight"`, `tag:"Needs Fix"` or `tag:"New Repo"` in Finder or Spotlight, or click the tag in the Finder sidebar. Your own tags, and their colours, are always kept.
 
 

@@ -351,7 +351,7 @@ func TestAdoptFinderTagsAndTagOnly(t *testing.T) {
 	}
 
 	tagged := make(map[string]bool)
-	adoptApplyCandidateTags = func(path string, isNew bool, ecosystem string) error {
+	adoptApplyCandidateTags = func(path string, isNew bool) error {
 		tagged[path] = isNew
 		return nil
 	}

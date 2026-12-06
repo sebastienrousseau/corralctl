@@ -28,6 +28,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Finder tags no longer clash with your own. A repository folder now gets
+  at most one tag, without a colour, and only when it needs attention
+  (`Needs Fix`, `In-Flight`, `Worktree`, `On Hold`, `Experiment`,
+  `Dormant`, `New Repo`); a clean repository gets none. Finder has seven
+  colours, and corralctl used all of them for repository state, so Blue
+  or Green on a repository meant something other than on the rest of the
+  disk. The `GitHub`, `Visibility:`, `Collection:`, `Ecosystem:`,
+  `Owner:`, `Archived`, `Fork`, `Template`, `Mirror`, `Active` and
+  `Pristine` tags repeated the folder path or the state tag, and filled
+  Finder's tag list with about twenty names. The next sync or
+  `corralctl doctor --refresh-tags` removes them and the colour labels
+  earlier releases set; tags and colours you added yourself are kept.
+  `engine.ApplyCandidateFinderTags` loses its `ecosystem` argument.
 - doc.corrallib.com is served by Cloudflare Workers static assets
   (`docs-site/wrangler.jsonc`) instead of GitHub Pages. main deploys
   production, a pushed `feat/**` branch a workers.dev preview, and a
