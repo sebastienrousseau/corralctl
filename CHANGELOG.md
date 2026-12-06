@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Homebrew cask publishes again. The tap's main branch requires
+  verified signatures, and the release job pushed an unsigned commit
+  and tried to merge before the tap's checks had run, so v0.0.58's tap
+  pull request was refused. The job now writes the cask with GraphQL
+  `createCommitOnBranch`, which GitHub signs, and waits for the tap's
+  checks before it merges.
+
 ## [0.0.58] - 2026-12-06
 
 ### Fixed
