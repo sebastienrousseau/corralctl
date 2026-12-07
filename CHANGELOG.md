@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The docs site's logo and favicon display again. They moved to
+  cloudcdn.pro in 0.0.59, but each page's own Content-Security-Policy
+  still allowed images from the site only (`img-src 'self' data:`), so
+  the browser blocked them. The policy now allows cloudcdn.pro and
+  nothing else, and the build fails when a page loads an image its
+  policy would block.
 - The Homebrew cask publishes again, for real this time. The release
   job passed its GraphQL query with `-f query=` alongside `--input`,
   and `gh` drops `-f` fields when `--input` is given, so GitHub received
