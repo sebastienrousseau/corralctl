@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   working; docs.corrallib.com used to redirect the other way. The
   README, `server.json`, `glama.json`, `CITATION.cff`, `SUPPORT.md` and
   the generated manpages point at the new host.
+- The docs site's favicon and social card come from cloudcdn.pro. The
+  card used to be a 160x160 image the pages declared as 1500x1000; it is
+  now a real 1500x1000 card. The build fails if a raster image lands in
+  the published tree again.
 
 ### Fixed
 
