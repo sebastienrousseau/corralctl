@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# Builds https://doc.corrallib.com.
+# Builds https://docs.corrallib.com.
 #
 # Three steps, in this order and for a reason:
 #
@@ -40,10 +40,13 @@ echo "==> copying theme assets"
 for asset in styles.css main.js theme-init.js; do
   cp -f "docs-site/_layouts/${asset}" "${OUT}/${asset}"
 done
-mkdir -p "${OUT}/assets" "${OUT}/images"
+mkdir -p "${OUT}/assets"
 cp -R docs-site/assets/. "${OUT}/assets/"
-cp -R docs-site/images/. "${OUT}/images/"
-cp -f docs-site/_layouts/favicon.ico "${OUT}/favicon.ico"
+
+# Images are served from cloudcdn.pro only, never from this site. ssg
+# hard-codes the plugin manifest's logo to /favicon.ico, so point it there.
+echo "==> pointing the plugin manifest at cloudcdn.pro"
+python3 scripts/cdn_logo_url.py "${OUT}/.well-known/ai-plugin.json"
 
 echo "==> publishing the 404 page and host files"
 python3 scripts/publish_404.py "${OUT}"
@@ -69,11 +72,14 @@ python3 scripts/contrast.py
 # is exactly as broken as a missing one and harder to notice — the browser
 # just falls back to a blank page icon.
 missing=0
-for f in styles.css main.js theme-init.js favicon.ico assets/logo.svg 404.html _headers; do
+for f in styles.css main.js theme-init.js assets/logo.svg 404.html _headers; do
   [[ -s "${OUT}/${f}" ]] || { echo "missing or empty ${OUT}/${f}" >&2; missing=1; }
 done
 pages=$(find "${OUT}" -name index.html | wc -l | tr -d ' ')
 [[ "${pages}" -ge 5 ]] || { echo "expected at least 5 pages, found ${pages}" >&2; missing=1; }
+# A raster image in the tree means one is served from this origin again.
+raster=$(find "${OUT}" -type f \( -iname '*.png' -o -iname '*.ico' -o -iname '*.jp*g' -o -iname '*.gif' -o -iname '*.webp' \))
+[[ -z "${raster}" ]] || { echo "images must come from cloudcdn.pro, found: ${raster}" >&2; missing=1; }
 [[ "${missing}" -eq 0 ]] || exit 1
 
 echo "==> ${pages} pages, assets present, 404 page published"

@@ -8,7 +8,7 @@
     "url": "https://github.com/sebastienrousseau/corralctl",
     "source": "github"
   },
-  "websiteUrl": "https://doc.corrallib.com",
+  "websiteUrl": "https://docs.corrallib.com",
   "packages": [
     {
       "registryType": "oci",

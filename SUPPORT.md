@@ -22,7 +22,7 @@ parseable.
 | You want | Read |
 |---|---|
 | Install, flags, usage | [README.md](README.md) |
-| The rendered manual | <https://doc.corrallib.com> |
+| The rendered manual | <https://docs.corrallib.com> |
 | Package reference | <https://pkg.go.dev/github.com/sebastienrousseau/corralctl> |
 | How it works internally | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Contributing and toolchain | [DEVELOPMENT.md](DEVELOPMENT.md) |
