@@ -367,20 +367,25 @@ jobs:
             exit 0
           fi
 
+          # A re-run finds the branch an earlier attempt created: build on it.
           base="$(gh api "repos/${tap}/git/ref/heads/main" --jq '.object.sha')"
-          gh api "repos/${tap}/git/refs" -f ref="refs/heads/${branch}" -f sha="${base}" >/dev/null
+          if ! gh api "repos/${tap}/git/refs" -f ref="refs/heads/${branch}" -f sha="${base}" >/dev/null 2>&1; then
+            base="$(gh api "repos/${tap}/git/ref/heads/${branch}" --jq '.object.sha')"
+          fi
+          # The query goes in the JSON body. With --input, gh sends stdin as
+          # the whole body and drops -f fields, so `-f query=` alongside it
+          # reached GitHub with no query and failed v0.0.59's cask.
           # shellcheck disable=SC2016 # $input is a GraphQL variable, not shell
-          gh api graphql \
-            -f query='mutation($input: CreateCommitOnBranchInput!) {
-              createCommitOnBranch(input: $input) { commit { oid } } }' \
-            --input - <<JSON >/dev/null
-          {"variables": {"input": {
-            "branch": {"repositoryNameWithOwner": "${tap}", "branchName": "${branch}"},
-            "message": {"headline": "corralctl ${VERSION}"},
-            "expectedHeadOid": "${base}",
-            "fileChanges": {"additions": [{"path": "Casks/corralctl.rb", "contents": "${new_b64}"}]}
-          }}}
-          JSON
+          jq -n \
+            --arg q 'mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }' \
+            --arg tap "${tap}" --arg branch "${branch}" --arg version "${VERSION}" \
+            --arg base "${base}" --arg contents "${new_b64}" \
+            '{query: $q, variables: {input: {
+              branch: {repositoryNameWithOwner: $tap, branchName: $branch},
+              message: {headline: ("corralctl " + $version)},
+              expectedHeadOid: $base,
+              fileChanges: {additions: [{path: "Casks/corralctl.rb", contents: $contents}]}
+            }}}' | gh api graphql --input - >/dev/null
 
           # A pull request because the tap requires one — enforce_admins is
           # on, so no token can push to main. It needs no review (0 required

@@ -181,27 +181,50 @@ def check_highlights(problems):
         print(f"  highlights  OK ({len(bullets)} for v{released})")
 
 
-def check_publisher_isolation(problems):
-    """No publisher may be able to fail the release, or each other."""
+def load_workflow(problems):
+    """The release workflow as data, or None after recording why not."""
     try:
         import yaml
     except ImportError:
         fail(problems, "PyYAML is not installed; the workflow cannot be checked")
-        return
+        return None
     try:
         with open(WORKFLOW, encoding="utf-8") as fh:
-            wf = yaml.safe_load(fh)
+            return yaml.safe_load(fh)
     except (OSError, yaml.YAMLError) as exc:
         fail(problems, f"{WORKFLOW}: {exc}")
-        return
+        return None
 
+
+def check_graphql_calls(wf, problems):
+    """A `gh api graphql` step must send its query in the --input body.
+
+    With --input, gh sends stdin as the whole request body and drops every
+    -f field, so `-f query=... --input -` reaches GitHub with no query:
+    "A query attribute must be specified". v0.0.59's Homebrew cask failed
+    that way, after the dry run and this preflight had both passed.
+    """
+    for name, job in (wf.get("jobs") or {}).items():
+        for step in job.get("steps") or []:
+            run = "\n".join(line for line in (step.get("run") or "").splitlines()
+                            if not line.lstrip().startswith("#"))
+            if ("gh api graphql" in run and "--input" in run
+                    and re.search(r"-[fF]\s+query=", run)):
+                fail(problems, f"job `{name}` step `{step.get('name', '?')}` passes "
+                               f"-f query= together with --input; gh drops the -f "
+                               f"field, so put the query in the JSON body")
+    print("  graphql     checked")
+
+
+def check_publisher_isolation(wf, problems):
+    """No publisher may be able to fail the release, or each other."""
     jobs = wf.get("jobs", {})
 
     release = jobs.get("release")
     if release is None:
         fail(problems, f"{WORKFLOW} has no release job")
     else:
-        body = yaml.safe_dump(release)
+        body = json.dumps(release)
         for needle in FORBIDDEN_IN_RELEASE:
             if needle in body:
                 fail(problems, f"the release job runs `{needle}`; a publish inside it "
@@ -236,7 +259,10 @@ def main() -> int:
         check_schema(manifest, problems, offline)
         check_versions(manifest, problems)
     check_highlights(problems)
-    check_publisher_isolation(problems)
+    wf = load_workflow(problems)
+    if wf is not None:
+        check_publisher_isolation(wf, problems)
+        check_graphql_calls(wf, problems)
 
     if problems:
         print("\nrelease preflight failed:", file=sys.stderr)

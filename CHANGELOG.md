@@ -6,6 +6,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Homebrew cask publishes again, for real this time. The release
+  job passed its GraphQL query with `-f query=` alongside `--input`,
+  and `gh` drops `-f` fields when `--input` is given, so GitHub received
+  no query and v0.0.59's cask job failed (the cask was published by
+  hand). The query now goes in the JSON body, a re-run reuses the tap
+  branch an earlier attempt created, and `make release-preflight` fails
+  on the old pattern.
+
+### Changed
+
+- The docs Worker no longer takes the doc.corrallib.com route. The
+  zone's redirect sends that host to docs.corrallib.com before any
+  Worker runs, so the route was never reached.
+
 ## [0.0.59] - 2026-12-07
 
 ### Changed
