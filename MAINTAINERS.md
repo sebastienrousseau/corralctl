@@ -34,7 +34,7 @@ account and update the linked configuration file.
 | 4 | Homebrew tap                       | `github.com/sebastienrousseau/homebrew-tap`              | macOS/Linux Homebrew installs               | `.goreleaser.yaml` (`brews:` block)         |
 | 5 | Arch User Repository (AUR)         | `aur.archlinux.org/packages/corralctl-bin`               | Arch Linux installs                         | `.goreleaser.yaml` (`aurs:` block)          |
 | 6 | MCP Registry                       | `io.github.sebastienrousseau/corralctl`                     | MCP server discovery                        | `server.json`                               |
-| 7 | Docs site                          | `doc.corrallib.com` (Cloudflare Pages)                   | Public documentation                        | separate repo; DNS via Cloudflare           |
+| 7 | Docs site                          | `docs.corrallib.com` (Cloudflare Workers)                | Public documentation                        | `docs-site/wrangler.jsonc`; DNS via Cloudflare |
 | 8 | Signing key (SSH ed25519)          | `SHA256:kIOPAavp1TCEauTr1tTIN3cv+tSs6F9m/4lZjuM9tqk`     | Signs release tags and commits              | `.github/workflows/release.yml`             |
 | 9 | Sigstore keyless signing           | Fulcio + Rekor (via GitHub OIDC)                         | Cosigns every release artefact              | `.goreleaser.yaml` (`sboms`/`signs` blocks) |
 | 10 | Dependabot / Scorecard            | GitHub-native, tied to the repo                          | Vulnerability alerts, OSSF score            | `.github/dependabot.yml`                    |
@@ -66,7 +66,7 @@ or, after prolonged unavailability, to a community fork.
    - ghcr.io: change the OCI image path in `.goreleaser.yaml` (releases
      from the new owner will publish to a new namespace; the old
      namespace continues to hold prior releases).
-   - `doc.corrallib.com`: served by the `corralctl-docs` Cloudflare
+   - `docs.corrallib.com`: served by the `corralctl-docs` Cloudflare
      Worker on the `corrallib.com` zone (`docs-site/wrangler.jsonc`).
      Transfer the zone, or point the route at a Worker in the new
      maintainer's Cloudflare account and set the repository's

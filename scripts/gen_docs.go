@@ -202,7 +202,7 @@ func seeAlso(b *strings.Builder, c, root *cobra.Command) {
 			strings.ReplaceAll(sub.CommandPath(), " ", "-"), manSection))
 	}
 	if len(refs) == 0 {
-		b.WriteString("https://doc.corrallib.com\n")
+		b.WriteString("https://docs.corrallib.com\n")
 		return
 	}
 	b.WriteString(strings.Join(refs, ", ") + "\n")

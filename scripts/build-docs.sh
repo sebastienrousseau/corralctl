@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# Builds https://doc.corrallib.com.
+# Builds https://docs.corrallib.com.
 #
 # Three steps, in this order and for a reason:
 #

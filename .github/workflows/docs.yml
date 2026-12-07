@@ -3,9 +3,9 @@
 
 name: Deploy Docs
 
-# Builds https://doc.corrallib.com with ssg and serves it from Cloudflare
+# Builds https://docs.corrallib.com with ssg and serves it from Cloudflare
 # Workers static assets (docs-site/wrangler.jsonc). main deploys the
-# production Worker on doc.corrallib.com; a pushed feat/** branch deploys
+# production Worker on docs.corrallib.com; a pushed feat/** branch deploys
 # the workers.dev preview; a pull request builds the site and dry-runs
 # both deploys. Needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
 # secrets.
@@ -113,7 +113,7 @@ jobs:
           workingDirectory: docs-site
           command: deploy --env=""
 
-      - name: Deploy production (doc.corrallib.com)
+      - name: Deploy production (docs.corrallib.com)
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:

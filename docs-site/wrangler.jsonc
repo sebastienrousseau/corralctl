@@ -3,7 +3,12 @@
 
 // Serves the docs site that scripts/build-docs.sh builds into public/ from
 // Cloudflare Workers static assets. The top level deploys a preview to
-// workers.dev only; the production environment takes over doc.corrallib.com.
+// workers.dev only; the production environment takes over docs.corrallib.com.
+//
+// doc.corrallib.com keeps a route for one release so the move has no gap:
+// once the zone's Single Redirect sends doc.corrallib.com to the same path
+// on docs.corrallib.com (redirects run before Workers), that route is never
+// reached and goes in the next release.
 {
   "name": "corralctl-docs-preview",
   "compatibility_date": "2026-11-30",
@@ -23,6 +28,7 @@
       "name": "corralctl-docs",
       "workers_dev": false,
       "routes": [
+        { "pattern": "docs.corrallib.com/*", "zone_name": "corrallib.com" },
         { "pattern": "doc.corrallib.com/*", "zone_name": "corrallib.com" }
       ]
     }

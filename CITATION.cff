@@ -10,7 +10,7 @@ authors:
     given-names: Sebastien
     email: sebastienrousseau@users.noreply.github.com
 repository-code: "https://github.com/sebastienrousseau/corralctl"
-url: "https://doc.corrallib.com"
+url: "https://docs.corrallib.com"
 abstract: >-
   corralctl clones and organises GitHub repositories into a structured local
   workspace, then exposes that workspace to AI coding agents over the Model

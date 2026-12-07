@@ -8,7 +8,7 @@
   "description": "Model Context Protocol server over a corralctl-organised workspace of git clones. Lets AI coding agents search code and symbols across every clone on disk, list repositories by forge, visibility and language, and read files. Eleven read-only tools over stdio, HTTP or SSE, with zero network calls by default; --enable-mutations adds six audited write tools (clone, sync, adopt, worktrees) that shell out to git.",
   "version": "0.0.58",
   "repository": "https://github.com/sebastienrousseau/corralctl",
-  "homepage": "https://doc.corrallib.com",
+  "homepage": "https://docs.corrallib.com",
   "license": "GPL-3.0-only",
   "language": "Go",
   "runtime": "docker",

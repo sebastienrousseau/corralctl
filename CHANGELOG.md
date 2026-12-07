@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The documentation moves to docs.corrallib.com. doc.corrallib.com
+  answers with a 301 to the same path there, so existing links keep
+  working; docs.corrallib.com used to redirect the other way. The
+  README, `server.json`, `glama.json`, `CITATION.cff`, `SUPPORT.md` and
+  the generated manpages point at the new host.
+
 ### Fixed
 
 - The Homebrew cask publishes again. The tap's main branch requires
