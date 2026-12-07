@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 
 <p align="center">
-  <img src=".github/logo.svg" alt="corralctl logo" width="128" />
+  <img src="https://cloudcdn.pro/corral/v1/logos/corral.svg" alt="corralctl logo" width="128" />
 </p>
 
 <h1 align="center"><a id="corral"></a>corralctl</h1>
