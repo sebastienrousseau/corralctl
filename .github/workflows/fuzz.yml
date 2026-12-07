@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # No actions/setup-go: GOTOOLCHAIN=auto honours go.mod's `go` directive,
       # and this keeps the job out of the critical path of a codeload rate-limit
       # on the action tarball, which failed it during "Set up job" on 2026-08-17.
