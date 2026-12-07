@@ -57,6 +57,11 @@ python3 scripts/anchor_headings.py "${OUT}"
 # so while scripts/contrast.py did not exist, which is the same class of
 # untrue claim as the zero-byte favicon: something a reader would rely on,
 # with nothing behind it. It exists now, and runs here.
+# Images come from cloudcdn.pro, so each page's own CSP must allow it: a
+# policy left at img-src 'self' built green and blocked every image.
+echo "==> checking images against each page's CSP"
+python3 scripts/check_img_csp.py "${OUT}"
+
 echo "==> checking contrast"
 python3 scripts/contrast.py
 
