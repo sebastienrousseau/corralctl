@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Java symbol search no longer reports calls as declarations. The Java
+  scanner read every line with a parenthesis as a method, so a call in a
+  method body (`return compute(x);`, `assertEquals(...)`) was indexed as
+  a declaration of what it called, and a class that had closed went on
+  owning the method bodies after it. Across the maintainer's workspace
+  that was 7,922 of 12,084 Java symbols; none of the 4,162 that remain
+  is new. A method is now recorded only when written directly in a type
+  body. Methods of anonymous classes, which have no type name to look
+  them up by, are no longer recorded either.
+
 ## [0.0.61] - 2026-12-08
 
 ### Added

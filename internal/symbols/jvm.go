@@ -108,7 +108,23 @@ func (s *javaScan) line(raw string, lineNo int) {
 	default:
 		s.declare(raw, javaModifiers(raw, indent), lineNo)
 	}
-	s.depth += braceDelta(raw)
+	s.closeScopes(braceDelta(raw))
+}
+
+// closeScopes applies a line's braces and forgets every type body that
+// closed, so a later method body at the same depth is not taken for one.
+// Only a closing brace forgets: a header whose "{" is on the next line
+// has recorded its body one deeper than the current depth.
+func (s *javaScan) closeScopes(delta int) {
+	s.depth += delta
+	if delta >= 0 {
+		return
+	}
+	for d := range s.classes {
+		if d > s.depth {
+			delete(s.classes, d)
+		}
+	}
 }
 
 // annotation skips an annotation, recording an @interface declaration.
@@ -213,27 +229,21 @@ func (s *javaScan) constant(raw string, lineNo int, exported bool) {
 	}
 }
 
-// method records the name before the line's first "(", unless an "="
-// precedes it: inside a type it is a method of that type, outside a
-// free function.
+// method records the name before the line's first "(" as a method of
+// the type whose body the line is directly in. A line elsewhere is a
+// statement in a method or initializer body, where every "(" is a call;
+// so is one with "{" or "=" before its "(".
 func (s *javaScan) method(raw string, lineNo int, exported bool) {
+	owner := s.classes[s.depth]
 	beforeParen := raw[:strings.IndexByte(raw, '(')]
-	if strings.IndexByte(beforeParen, '=') >= 0 {
+	if owner == "" || strings.ContainsAny(beforeParen, "{=") {
 		return
 	}
 	fields := strings.Fields(beforeParen)
-	if len(fields) == 0 {
+	if len(fields) == 0 || javaReservedWord(fields[len(fields)-1]) {
 		return
 	}
-	name := fields[len(fields)-1]
-	if javaReservedWord(name) {
-		return
-	}
-	kind, owner := KindFunc, s.classes[s.depth]
-	if owner != "" {
-		kind = KindMethod
-	}
-	s.add(name, kind, owner, lineNo, exported)
+	s.add(fields[len(fields)-1], KindMethod, owner, lineNo, exported)
 }
 
 // extractKotlin scans Kotlin source code for type, function, and property declarations.
