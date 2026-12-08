@@ -6,6 +6,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.63] - 2026-12-08
+
+### Fixed
+
+- A corrupt search index no longer crashes corralctl. `OpenIndex` sized
+  its path list from the file count in the cached index's header before
+  counting the paths, so one flipped byte asked for tens of gigabytes
+  and the process died with `fatal error: out of memory`. The count is
+  now bounded by the path block it describes, the open fails as a wrong
+  format, and the index is rebuilt.
+
+### Changed
+
+- No function is over a complexity ceiling any more. The last 99
+  (cyclomatic over 10, cognitive over 15, over 60 lines or Halstead
+  difficulty over 30) were split without changing behaviour: each was
+  compared with its old version over real repositories or generated
+  inputs, with no difference found. `scripts/complexity_baseline.tsv`
+  is now empty, so any new offender fails `make complexity-check`.
+
 ## [0.0.62] - 2026-12-08
 
 ### Added
@@ -3471,7 +3491,8 @@ cron-safety overhaul.
   100 % doc coverage.
 - All tests green under `-race -count=1`.
 
-[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.62...HEAD
+[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.63...HEAD
+[0.0.63]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.62...v0.0.63
 [0.0.62]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.61...v0.0.62
 [0.0.61]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.60...v0.0.61
 [0.0.60]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.59...v0.0.60
