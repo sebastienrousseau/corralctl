@@ -430,6 +430,24 @@ Every local branch and tag exists on the destination afterwards, and nothing
 else does. Branches are never forced: a destination that has moved on is
 refused and reported, not overwritten. Tags follow the local namespace.
 
+Two flags turn a parity push into a replica you can rely on:
+
+- `--exact` forces branches as well as tags, so a branch rewritten at the
+  source, or moved on the destination, ends up where the local clone has it.
+  Every overwritten ref is reported as `old...new`, and the destination's
+  default branch follows the local one. It is meant for a tree kept fresh
+  from the source forge (for instance, clones refreshed with
+  `git fetch --prune origin '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'`):
+  a clone with a branch behind its upstream is refused, because forcing it
+  would rewind the destination.
+- `--verify` lists every branch and tag on the destination after the push
+  and fails the repository on any difference — missing, different or extra
+  refs, each named — so exit 0 means parity was observed, not assumed.
+
+```bash
+corralctl sync ~/mirror --to gitea@https://git.example.com --exact --verify
+```
+
 "Local" means the clone's own branches (`refs/heads/*`), so a destination
 mirrors your clone, not its origin. A clone made by `corralctl clone` or
 `git clone` holds only the default branch locally; every other upstream
@@ -1110,8 +1128,10 @@ crossing a privilege boundary. Full detail in
   coupling.
 
 **Fuzzing.** Fuzz targets cover the parsing and path-resolution boundaries —
-layout evaluation, language normalisation, remote-URL parsing, and the
-sandbox check that must never let a path escape its root. They run on every
+layout evaluation, language normalisation, remote-URL parsing, remote
+identity, the clone-config reader that decides whether git may run in a
+clone, push output parsing, and the sandbox check that must never let a
+path escape its root. They run on every
 push for a fixed duration. corralctl is not enrolled in OSS-Fuzz.
 
 **Supply chain.** Releases are signed with keyless cosign, carry SLSA build

@@ -4,6 +4,7 @@
 package git
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"errors"
@@ -18,7 +19,8 @@ import (
 //
 // Everything else in this package pulls. The functions in this file push,
 // and they are the only ones that do, so the security model's claim that
-// corral never forces a branch can be checked by reading one file.
+// corral forces a branch only under `sync --exact` (PushMirrorExact) can
+// be checked by reading one file.
 
 // mirrorRefspecs is the whole of what a mirror pushes, in one round trip.
 //
@@ -32,6 +34,16 @@ import (
 // counterpart is deleted. That is what "mirror" means.
 var mirrorRefspecs = []string{
 	"refs/heads/*:refs/heads/*",
+	"+refs/tags/*:refs/tags/*",
+}
+
+// exactRefspecs force branches as well as tags: the destination becomes a
+// replica of the local clone, rewinding any branch that moved there.
+// Only `sync --exact` uses them, and it first refuses a clone with a
+// branch behind its upstream (StaleBranches), the case in which forcing
+// would rewind the destination to an older state.
+var exactRefspecs = []string{
+	"+refs/heads/*:refs/heads/*",
 	"+refs/tags/*:refs/tags/*",
 }
 
@@ -87,6 +99,100 @@ func PushMirror(ctx context.Context, targetDir, remote, pushURL string, cred *Pu
 	}
 	args := append([]string{"push", "--prune", "--no-verify", remote}, mirrorRefspecs...)
 	return runMirror(ctx, targetDir, env, "push to "+remote, args...)
+}
+
+// PushMirrorExact pushes like PushMirror but forces branches too, and
+// returns each forced update as "<ref> <old>...<new>", so a caller can
+// report every ref it overwrote.
+func PushMirrorExact(ctx context.Context, targetDir, remote, pushURL string, cred *PushCredential) ([]string, error) {
+	if err := validateRemoteName(remote); err != nil {
+		return nil, err
+	}
+	env, err := pushAuthEnv(pushURL, cred)
+	if err != nil {
+		return nil, err
+	}
+	args := append([]string{"push", "--porcelain", "--prune", "--no-verify", remote}, exactRefspecs...)
+	out, err := runMirrorOutput(ctx, targetDir, env, "push to "+remote, args...)
+	if err != nil {
+		return nil, err
+	}
+	return forcedUpdates(out), nil
+}
+
+// forcedUpdates reads `git push --porcelain` output: a line whose flag is
+// "+" is a forced update, "<flag>\t<from>:<to>\t<old>...<new>".
+func forcedUpdates(out string) []string {
+	var forced []string
+	for _, line := range strings.Split(out, "\n") {
+		fields := strings.Split(line, "\t")
+		if len(fields) < 3 || fields[0] != "+" {
+			continue
+		}
+		_, to, _ := strings.Cut(fields[1], ":")
+		to = strings.TrimSpace(to)
+		summary := strings.Fields(fields[2])
+		// A ref name cannot hold whitespace; a line that yields one is
+		// not a ref update.
+		if to == "" || strings.ContainsAny(to, " \t") || len(summary) == 0 {
+			continue
+		}
+		forced = append(forced, to+" "+summary[0])
+	}
+	return forced
+}
+
+// RemoteRefs lists the branches and tags at pushURL as ref -> object id,
+// asking with the credential scoped to that origin, as a push would.
+// Peeled tag entries are left out, matching LocalRefs.
+func RemoteRefs(ctx context.Context, targetDir, pushURL string, cred *PushCredential) (map[string]string, error) {
+	env, err := pushAuthEnv(pushURL, cred)
+	if err != nil {
+		return nil, err
+	}
+	out, err := runMirrorOutput(ctx, targetDir, env, "ls-remote", "ls-remote", "--refs", "--heads", "--tags", "--", pushURL)
+	if err != nil {
+		return nil, err
+	}
+	return parseRefLines(out), nil
+}
+
+// LocalRefs lists targetDir's branches and tags as ref -> object id: what
+// a mirror push sends.
+func LocalRefs(ctx context.Context, targetDir string) (map[string]string, error) {
+	out, err := runGitOutput(ctx, targetDir, "for-each-ref", "--format=%(objectname) %(refname)", "refs/heads", "refs/tags")
+	if err != nil {
+		return nil, err
+	}
+	return parseRefLines(out), nil
+}
+
+// parseRefLines reads "<id> <ref>" or "<id>\t<ref>" lines.
+func parseRefLines(out string) map[string]string {
+	refs := make(map[string]string)
+	for _, line := range strings.Split(out, "\n") {
+		if fields := strings.Fields(line); len(fields) == 2 {
+			refs[fields[1]] = fields[0]
+		}
+	}
+	return refs
+}
+
+// StaleBranches names the local branches that are behind their upstream.
+// Forcing such a branch onto a destination would rewind it.
+func StaleBranches(ctx context.Context, targetDir string) ([]string, error) {
+	out, err := runGitOutput(ctx, targetDir, "for-each-ref", "--format=%(refname:short)%09%(upstream:track)", "refs/heads")
+	if err != nil {
+		return nil, err
+	}
+	var stale []string
+	for _, line := range strings.Split(out, "\n") {
+		name, track, _ := strings.Cut(line, "\t")
+		if strings.Contains(track, "behind") {
+			stale = append(stale, name)
+		}
+	}
+	return stale, nil
 }
 
 // PushBranch pushes a branch to remote and configures upstream tracking.
@@ -178,15 +284,26 @@ func validateRemoteName(name string) error {
 // GitHub token to every invocation, and a push to another forge should
 // carry exactly one credential, the one meant for it.
 func runMirror(ctx context.Context, targetDir string, extra []configPair, what string, args ...string) error {
+	_, err := runMirrorOutput(ctx, targetDir, extra, what, args...)
+	return err
+}
+
+// runMirrorOutput is runMirror returning stdout, for the commands whose
+// answer is printed there (ls-remote, push --porcelain). A failure's
+// message carries stderr and stdout both, since porcelain push reports a
+// rejected ref on stdout.
+func runMirrorOutput(ctx context.Context, targetDir string, extra []configPair, what string, args ...string) (string, error) {
 	if err := checkLocalConfig(targetDir); err != nil {
-		return err
+		return "", err
 	}
 	fullArgs := append(hardened("-C", targetDir), args...)
 	cmd := exec.CommandContext(ctx, gitBinary, fullArgs...) // #nosec G204 -- fixed git binary and structured arguments
 	cmd.Env = withConfig(childEnv(), extra...)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("git %s failed: %w: %s", what, err, strings.TrimSpace(string(out)))
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		detail := strings.TrimSpace(strings.TrimSpace(stderr.String()) + "\n" + strings.TrimSpace(stdout.String()))
+		return "", fmt.Errorf("git %s failed: %w: %s", what, err, detail)
 	}
-	return nil
+	return stdout.String(), nil
 }

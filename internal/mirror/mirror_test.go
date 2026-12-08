@@ -53,7 +53,9 @@ func withSeams(t *testing.T) {
 	oldEmpty, oldOrigin, oldRemote, oldPush := isEmpty, originURL, ensureRemote, pushMirror
 	oldHas, oldDefault, oldRef := hasBranch, localDefault, pushRef
 	oldResolve, oldSSH := resolveOrigin, sshHostname
+	oldExact, oldStale, oldLocal, oldRemoteRefs := pushExact, staleOf, localRefs, remoteRefs
 	t.Cleanup(func() {
+		pushExact, staleOf, localRefs, remoteRefs = oldExact, oldStale, oldLocal, oldRemoteRefs
 		isEmpty, originURL, ensureRemote, pushMirror = oldEmpty, oldOrigin, oldRemote, oldPush
 		hasBranch, localDefault, pushRef = oldHas, oldDefault, oldRef
 		resolveOrigin, sshHostname = oldResolve, oldSSH
@@ -67,6 +69,13 @@ func withSeams(t *testing.T) {
 	hasBranch = func(context.Context, string, string) (bool, error) { return true, nil }
 	localDefault = func(context.Context, string) (string, error) { return "main", nil }
 	pushRef = func(context.Context, string, string, string, string, *git.PushCredential) error { return nil }
+	pushExact = func(context.Context, string, string, string, *git.PushCredential) ([]string, error) { return nil, nil }
+	staleOf = func(context.Context, string) ([]string, error) { return nil, nil }
+	refs := func() map[string]string { return map[string]string{"refs/heads/main": "a", "refs/tags/v1": "b"} }
+	localRefs = func(context.Context, string) (map[string]string, error) { return refs(), nil }
+	remoteRefs = func(context.Context, string, string, *git.PushCredential) (map[string]string, error) {
+		return refs(), nil
+	}
 }
 
 func okRemote() forge.Remote {

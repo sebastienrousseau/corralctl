@@ -42,7 +42,9 @@ It is:
   - `corralctl adopt`, and the MCP `corral_adopt_repo` tool behind
     `--enable-mutations`, create one repository and push the current
     branch to it.
-- **Never** a tool that force-pushes a branch.
+- **Never** a tool that force-pushes a branch, unless the user passes
+  `corralctl sync --exact`, which asks for a destination that is a replica
+  of the local clone (C6).
 
 ## 2. Trust boundaries
 
@@ -125,7 +127,7 @@ operation.
   `Index.SafeMutationPath` against the invariant that an accepted path always
   resolves inside the configured root, comparing whole path segments rather
   than string prefixes. Run continuously in CI (`.github/workflows/fuzz.yml`)
-  with the largest budget of the four fuzz targets.
+  with the largest budget of the seven fuzz targets.
 - `internal/safefs/safefs_test.go` asserts the symlink, non-regular-file,
   traversal and check-then-swap refusals; `symlink_test.go` in
   `internal/search`, `internal/symbols` and `internal/mcp` asserts that a
@@ -221,11 +223,17 @@ attempted on that repo.
 
 - `internal/engine/engine_empty_test.go` asserts SKIP + no pull.
 
-### C6. `corralctl sync` never rewrites a branch, and never pushes a clone onto its own forge
+### C6. `corralctl sync` rewrites a branch only under `--exact`, and never pushes a clone onto its own forge
 
 **Argument.** Every function that pushes lives in `internal/git/mirror.go`:
 `git.PushMirror`, `git.PushRef` and `git.PushBranch`, none of which passes a
-force flag; `git.EnsureRemote` beside them only configures the remote.
+force flag, and `git.PushMirrorExact`, which forces branches and is reached
+only from `sync --exact`; `git.EnsureRemote` beside them only configures
+the remote. `--exact` is opt-in per run. Before it pushes, it refuses a
+clone with any branch behind its upstream (`git.StaleBranches`), the case
+in which forcing would rewind the destination to an older state than the
+source holds, and it reports every ref it overwrote as `old...new`
+(`TestPushMirrorExactRewindsAndReports`, `TestExactRefusesAStaleClone`).
 `git.PushRef` pushes one branch ahead of the mirror push, when a destination's
 default branch is about to be pruned and must first be repointed at the local
 default (a forge rejects a push that deletes its default branch). The mirror

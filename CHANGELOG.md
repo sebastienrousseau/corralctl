@@ -6,6 +6,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `corralctl sync --exact` makes each destination a replica of the local
+  clone: branches are forced as well as tags, every overwritten ref is
+  reported as `old...new`, and the destination's default branch follows
+  the local one. A clone with a branch behind its upstream is refused,
+  since forcing it would rewind the destination.
+- `corralctl sync --verify` lists every branch and tag on the destination
+  after the push and fails the repository on any missing, different or
+  extra ref. Together they cover what the maintainer's nightly Gitea
+  mirror needed a separate script for (align, force, verify); its retry
+  loop is left to the scheduler.
+- Three fuzz targets, run in CI: remote identity (every spelling of one
+  repository's remote names the same identity), the clone-config reader
+  (nothing earlier in a file can hide a risky key) and push output parsing.
+  The last found a whitespace-only ref name being reported as a forced
+  update before `--exact` shipped.
+
 ### Fixed
 
 - `corralctl sync` stops dialling a destination it cannot reach. A Gitea
