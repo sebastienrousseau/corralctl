@@ -78,3 +78,55 @@ func TestKotlinNamelessTypeDeclaresNothing(t *testing.T) {
 		t.Fatalf("extractKotlin = %+v, %v; want nothing", got, err)
 	}
 }
+
+// TestTypeScriptLocalsAreNotDeclarations: const, let and var inside a
+// function or method body are locals; a closed class does not own a
+// later function body; a namespace body still declares.
+func TestTypeScriptLocalsAreNotDeclarations(t *testing.T) {
+	src := `export const LIMIT = 10;
+class A {
+  run(x: number) {
+    const local = x;
+  }
+}
+function after() {
+  let count = 0;
+  helper(count) {
+  }
+}
+export namespace Util {
+  export const inner = 1;
+}
+`
+	got, err := tsExtractor{}.Extract("a.ts", []byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := ".LIMIT .A A.run .after .Util .inner"
+	if keys := symbolKeys(got); keys != want {
+		t.Fatalf("symbols = %s\nwant      %s", keys, want)
+	}
+}
+
+// TestTypeScriptModuleBlocks: `declare module` and `module Name` open a
+// declaration named for the module, a quoted module name records none,
+// and CommonJS `module.exports` and a bare `module` are not module blocks.
+func TestTypeScriptModuleBlocks(t *testing.T) {
+	src := "declare module Shapes {\n}\nmodule \"pkg\" {\n}\nmodule.exports = {};\nmodule\nmodule (x)\n"
+	got, err := tsExtractor{}.Extract("m.d.ts", []byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if keys := symbolKeys(got); keys != ".Shapes" {
+		t.Fatalf("symbols = %s, want .Shapes", keys)
+	}
+}
+
+// TestTypeScriptTypeWithoutAlias: `type` not followed by `Name =` is not
+// an alias declaration.
+func TestTypeScriptTypeWithoutAlias(t *testing.T) {
+	got, err := tsExtractor{}.Extract("t.ts", []byte("type Pending;\ntype\n"))
+	if err != nil || len(got) != 0 {
+		t.Fatalf("Extract = %+v, %v; want nothing", got, err)
+	}
+}

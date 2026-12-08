@@ -43,111 +43,132 @@ type pyScope struct {
 
 // Extract implements Extractor.
 func (p pythonExtractor) Extract(path string, src []byte) ([]Symbol, error) {
-	lines := codeLines(src, pythonStyle)
-	isTest := pythonIsTest(path)
-
-	var (
-		out                 []Symbol
-		scopes              []pyScope
-		decoratorParenDepth int
-	)
-
-	add := func(name string, kind Kind, receiver string, line int) {
-		if name == "" || name == "_" {
-			return
-		}
-		out = append(out, Symbol{
-			Name:     name,
-			Kind:     kind,
-			File:     path,
-			Line:     line,
-			Receiver: receiver,
-			// Python has no access control, only the leading-underscore
-			// convention — which is the convention every Python programmer
-			// actually reads, so it is the right thing to report.
-			Exported: !strings.HasPrefix(name, "_"),
-			Language: p.Language(),
-			Test:     isTest,
-		})
+	s := &pyScan{path: path, lang: p.Language(), isTest: pythonIsTest(path)}
+	for n, raw := range codeLines(src, pythonStyle) {
+		s.line(raw, n+1)
 	}
+	return s.out, nil
+}
 
-	for n, raw := range lines {
-		indent := indentOf(raw)
-		if indent < 0 {
-			continue // blank, or blanked-out comment
-		}
+// pyScan is Extract's state from one line to the next.
+type pyScan struct {
+	path, lang          string
+	isTest              bool
+	out                 []Symbol
+	scopes              []pyScope
+	decoratorParenDepth int
+}
 
-		if decoratorParenDepth > 0 {
-			decoratorParenDepth = updateDepth(decoratorParenDepth, parenDelta(raw))
-			continue
-		}
-
-		// Close every scope this line has dedented out of.
-		for len(scopes) > 0 && indent <= scopes[len(scopes)-1].indent {
-			scopes = scopes[:len(scopes)-1]
-		}
-
-		i := indent
-		lineNo := n + 1
-
-		// A decorator line declares nothing itself; the declaration is
-		// below it, and will be seen on its own line.
-		if raw[i] == '@' {
-			if pd := parenDelta(raw[i:]); pd > 0 {
-				decoratorParenDepth = pd
-			}
-			continue
-		}
-
-		// `async def` is a def.
-		if end, ok := keywordAt(raw, i, "async"); ok {
-			i = skipSpace(raw, end)
-		}
-
-		switch {
-		case matchKeyword(raw, &i, "def"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			kind, receiver := KindFunc, ""
-			if len(scopes) > 0 && scopes[len(scopes)-1].class != "" {
-				kind, receiver = KindMethod, scopes[len(scopes)-1].class
-			}
-			add(name, kind, receiver, lineNo)
-			// A def opens a scope, but not a class one: a function defined
-			// inside a function is a closure, not a method.
-			scopes = append(scopes, pyScope{indent: indent})
-
-		case matchKeyword(raw, &i, "class"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			// A Protocol is Python's interface, and people look for it as
-			// one. Detected from the bases on the same line, which is
-			// where they are written.
-			kind := KindType
-			if pythonIsProtocol(raw) {
-				kind = KindInterface
-			}
-			add(name, kind, "", lineNo)
-			scopes = append(scopes, pyScope{indent: indent, class: name})
-
-		default:
-			// Module- and class-level assignments. Only at the top level or
-			// directly in a class body: a local inside a function is not
-			// something anyone looks up across a workspace, and including
-			// them would bury the ones that matter.
-			if len(scopes) > 0 && scopes[len(scopes)-1].class == "" {
-				continue
-			}
-			if name, ok := pythonAssignment(raw, indent); ok {
-				receiver := ""
-				if len(scopes) > 0 {
-					receiver = scopes[len(scopes)-1].class
-				}
-				add(name, pythonConstOrVar(name), receiver, lineNo)
-			}
-		}
+func (s *pyScan) add(name string, kind Kind, receiver string, line int) {
+	if name == "" || name == "_" {
+		return
 	}
-	return out, nil
+	s.out = append(s.out, Symbol{
+		Name:     name,
+		Kind:     kind,
+		File:     s.path,
+		Line:     line,
+		Receiver: receiver,
+		// Python has no access control, only the leading-underscore
+		// convention — which is the convention every Python programmer
+		// actually reads, so it is the right thing to report.
+		Exported: !strings.HasPrefix(name, "_"),
+		Language: s.lang,
+		Test:     s.isTest,
+	})
+}
+
+// line folds one source line into the scan.
+func (s *pyScan) line(raw string, lineNo int) {
+	indent := indentOf(raw)
+	switch {
+	case indent < 0: // blank, or blanked-out comment
+	case s.decoratorParenDepth > 0:
+		s.decoratorParenDepth = updateDepth(s.decoratorParenDepth, parenDelta(raw))
+	default:
+		s.dedent(indent)
+		s.statement(raw, indent, lineNo)
+	}
+}
+
+// dedent closes every scope a line at indent has left.
+func (s *pyScan) dedent(indent int) {
+	for len(s.scopes) > 0 && indent <= s.scopes[len(s.scopes)-1].indent {
+		s.scopes = s.scopes[:len(s.scopes)-1]
+	}
+}
+
+// enclosingClass is the class whose body the current line is directly
+// in, or "".
+func (s *pyScan) enclosingClass() string {
+	if len(s.scopes) == 0 {
+		return ""
+	}
+	return s.scopes[len(s.scopes)-1].class
+}
+
+// statement reads one logical line at indent.
+func (s *pyScan) statement(raw string, indent, lineNo int) {
+	i := indent
+	// A decorator line declares nothing itself; the declaration is below
+	// it, and will be seen on its own line.
+	if raw[i] == '@' {
+		if pd := parenDelta(raw[i:]); pd > 0 {
+			s.decoratorParenDepth = pd
+		}
+		return
+	}
+	// `async def` is a def.
+	if end, ok := keywordAt(raw, i, "async"); ok {
+		i = skipSpace(raw, end)
+	}
+	switch {
+	case matchKeyword(raw, &i, "def"):
+		s.def(raw, i, indent, lineNo)
+	case matchKeyword(raw, &i, "class"):
+		s.class(raw, i, indent, lineNo)
+	default:
+		s.assignment(raw, indent, lineNo)
+	}
+}
+
+// def records a function, or a method when directly in a class body. A
+// def opens a scope, but not a class one: a function defined inside a
+// function is a closure, not a method.
+func (s *pyScan) def(raw string, i, indent, lineNo int) {
+	name, _ := takeIdent(raw, skipSpace(raw, i))
+	if cls := s.enclosingClass(); cls != "" {
+		s.add(name, KindMethod, cls, lineNo)
+	} else {
+		s.add(name, KindFunc, "", lineNo)
+	}
+	s.scopes = append(s.scopes, pyScope{indent: indent})
+}
+
+// class records a class and opens its scope. A Protocol is Python's
+// interface, and people look for it as one; it is detected from the
+// bases on the same line, which is where they are written.
+func (s *pyScan) class(raw string, i, indent, lineNo int) {
+	name, _ := takeIdent(raw, skipSpace(raw, i))
+	kind := KindType
+	if pythonIsProtocol(raw) {
+		kind = KindInterface
+	}
+	s.add(name, kind, "", lineNo)
+	s.scopes = append(s.scopes, pyScope{indent: indent, class: name})
+}
+
+// assignment records a module- or class-level assignment. Only at the
+// top level or directly in a class body: a local inside a function is
+// not something anyone looks up across a workspace, and including them
+// would bury the ones that matter.
+func (s *pyScan) assignment(raw string, indent, lineNo int) {
+	if len(s.scopes) > 0 && s.enclosingClass() == "" {
+		return
+	}
+	if name, ok := pythonAssignment(raw, indent); ok {
+		s.add(name, pythonConstOrVar(name), s.enclosingClass(), lineNo)
+	}
 }
 
 // matchKeyword advances i past kw when the line has it there, reporting

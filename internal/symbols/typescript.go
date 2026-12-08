@@ -61,140 +61,200 @@ func (tsExtractor) languageFor(path string) string {
 
 // Extract implements Extractor.
 func (e tsExtractor) Extract(path string, src []byte) ([]Symbol, error) {
-	lines := codeLines(src, tsStyle)
-	lang := e.languageFor(path)
-	isTest := tsIsTest(path)
-
-	var out []Symbol
-	add := func(name string, kind Kind, receiver string, line int, exported bool) {
-		if name == "" || name == "_" {
-			return
-		}
-		out = append(out, Symbol{
-			Name:     name,
-			Kind:     kind,
-			File:     path,
-			Line:     line,
-			Receiver: receiver,
-			Exported: exported,
-			Language: lang,
-			Test:     isTest,
-		})
+	s := &tsScan{
+		path:    path,
+		lang:    e.languageFor(path),
+		isTest:  tsIsTest(path),
+		classes: map[int]string{},
 	}
-
-	// classes maps a brace depth to the class opened at it, so a method's
-	// receiver is whatever class encloses it. A map rather than a stack
-	// because braces close in the scanner without the class being popped
-	// explicitly; a depth that is left behind is simply never consulted.
-	classes := map[int]string{}
-	depth := 0
-	decoratorParenDepth := 0
-
-	for n, raw := range lines {
-		indent := indentOf(raw)
-		if indent < 0 {
-			depth += braceDelta(raw)
-			continue
-		}
-		if decoratorParenDepth > 0 {
-			decoratorParenDepth = updateDepth(decoratorParenDepth, parenDelta(raw))
-			depth += braceDelta(raw)
-			continue
-		}
-		lineNo := n + 1
-		i := indent
-
-		// A decorator line declares nothing itself; the declaration is below it.
-		if raw[i] == '@' {
-			if pd := parenDelta(raw[i:]); pd > 0 {
-				decoratorParenDepth = pd
-			}
-			depth += braceDelta(raw)
-			continue
-		}
-
-		// `export` and `export default` mark a module's visible surface.
-		// A class member has no export keyword: it is public unless it
-		// says otherwise, so visibility is tracked separately and the two
-		// are reconciled at the point of use.
-		exported := false
-		if end, ok := keywordAt(raw, i, "export"); ok {
-			exported = true
-			i = skipSpace(raw, end)
-			if end, ok := keywordAt(raw, i, "default"); ok {
-				i = skipSpace(raw, end)
-			}
-		}
-		// Modifiers that change nothing about what is being declared. The
-		// loop runs over the list rather than once, because they combine:
-		// `public static async foo()` is four words before the name.
-		memberPublic := true
-		for _, mod := range []string{"declare", "abstract", "async", "static", "readonly", "public", "private", "protected", "override"} {
-			if end, ok := keywordAt(raw, i, mod); ok {
-				i = skipSpace(raw, end)
-				if mod == "private" || mod == "protected" {
-					memberPublic = false
-				}
-			}
-		}
-
-		switch {
-		case matchKeyword(raw, &i, "class"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			add(name, KindType, "", lineNo, exported)
-			// The body opens at the brace on this line, so the class owns
-			// the depth *after* this line's opening brace.
-			classes[depth+1] = name
-
-		case matchKeyword(raw, &i, "interface"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			add(name, KindInterface, "", lineNo, exported)
-
-		case matchKeyword(raw, &i, "enum"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			add(name, KindType, "", lineNo, exported)
-
-		case matchKeyword(raw, &i, "type"):
-			// `type X = ...` only. A variable named `type` is legal, and
-			// `type` alone is not a declaration.
-			j := skipSpace(raw, i)
-			name, after := takeIdent(raw, j)
-			if name != "" && tsIsAliasDecl(raw, after) {
-				add(name, KindType, "", lineNo, exported)
-			}
-
-		case matchKeyword(raw, &i, "function"):
-			i = skipSpace(raw, i)
-			// `function*` is a generator.
-			if i < len(raw) && raw[i] == '*' {
-				i = skipSpace(raw, i+1)
-			}
-			name, _ := takeIdent(raw, i)
-			add(name, KindFunc, "", lineNo, exported)
-
-		default:
-			if name, kind, ok := tsBinding(raw, i); ok {
-				add(name, kind, "", lineNo, exported)
-				break
-			}
-			// A method: an identifier followed by a parameter list, inside
-			// a class body. Checked last because it is the loosest pattern
-			// here and would otherwise shadow the keyword cases.
-			if cls, inClass := classes[depth]; inClass {
-				if name, ok := tsMethod(raw, i); ok {
-					// A class member is public by default, which is what
-					// "part of the visible surface" means for a method.
-					add(name, KindMethod, cls, lineNo, memberPublic)
-				}
-			}
-		}
-
-		depth += braceDelta(raw)
+	for n, raw := range codeLines(src, tsStyle) {
+		s.line(raw, n+1)
 	}
-	return out, nil
+	return s.out, nil
+}
+
+// tsScan is Extract's state from one line to the next.
+type tsScan struct {
+	path, lang string
+	isTest     bool
+	out        []Symbol
+	// classes maps the brace depth of a class body to the class, so a
+	// method's receiver is the class whose body it is directly in.
+	classes             map[int]string
+	depth               int
+	decoratorParenDepth int
+}
+
+func (s *tsScan) add(name string, kind Kind, receiver string, line int, exported bool) {
+	if name == "" || name == "_" {
+		return
+	}
+	s.out = append(s.out, Symbol{
+		Name:     name,
+		Kind:     kind,
+		File:     s.path,
+		Line:     line,
+		Receiver: receiver,
+		Exported: exported,
+		Language: s.lang,
+		Test:     s.isTest,
+	})
+}
+
+// line folds one source line into the scan.
+func (s *tsScan) line(raw string, lineNo int) {
+	indent := indentOf(raw)
+	switch {
+	case indent < 0:
+	case s.decoratorParenDepth > 0:
+		s.decoratorParenDepth = updateDepth(s.decoratorParenDepth, parenDelta(raw))
+	case raw[indent] == '@':
+		// A decorator declares nothing itself; the declaration is below it.
+		if pd := parenDelta(raw[indent:]); pd > 0 {
+			s.decoratorParenDepth = pd
+		}
+	default:
+		s.statement(raw, indent, lineNo)
+	}
+	s.closeScopes(braceDelta(raw))
+}
+
+// tsMods is what a line's leading keywords say: whether it is exported
+// from its module, and whether, as a class member, it is public.
+type tsMods struct {
+	at                     int
+	exported, memberPublic bool
+}
+
+// tsModifierWords change nothing about what is declared. They combine,
+// so each is tried once in order: `public static async foo()`.
+var tsModifierWords = []string{"declare", "abstract", "async", "static", "readonly", "public", "private", "protected", "override"}
+
+// tsModifiers reads `export`, `export default` and the modifiers. A class
+// member has no export keyword: it is public unless it says otherwise.
+func tsModifiers(raw string, i int) tsMods {
+	m := tsMods{at: i, memberPublic: true}
+	if end, ok := keywordAt(raw, m.at, "export"); ok {
+		m.exported = true
+		m.at = skipSpace(raw, end)
+		if end, ok := keywordAt(raw, m.at, "default"); ok {
+			m.at = skipSpace(raw, end)
+		}
+	}
+	for _, mod := range tsModifierWords {
+		if end, ok := keywordAt(raw, m.at, mod); ok {
+			m.at = skipSpace(raw, end)
+			m.memberPublic = m.memberPublic && mod != "private" && mod != "protected"
+		}
+	}
+	return m
+}
+
+// statement reads a line that may declare something. A module-level
+// declaration is one that is exported or starts in the first column; an
+// indented one is inside a function, block or namespace, and local to it
+// unless exported. Indentation decides rather than brace depth, because
+// the brace count drifts on JavaScript it cannot fully read (template
+// literals, regular expressions, JSX), and a drifted count would drop
+// every declaration after the drift. A class body declares methods.
+func (s *tsScan) statement(raw string, indent, lineNo int) {
+	m := tsModifiers(raw, indent)
+	// A method: an identifier followed by a parameter list, directly in a
+	// class body, indented or not (minified bundles are not). A class
+	// member is public by default.
+	if cls := s.classes[s.depth]; cls != "" {
+		if name, ok := tsMethod(raw, m.at); ok {
+			s.add(name, KindMethod, cls, lineNo, m.memberPublic)
+		}
+		return
+	}
+	if m.exported || indent == 0 {
+		s.declare(raw, m, lineNo)
+	}
+}
+
+// declare records a module- or namespace-level declaration.
+func (s *tsScan) declare(raw string, m tsMods, lineNo int) {
+	i := m.at
+	switch {
+	case matchKeyword(raw, &i, "class"):
+		// The body opens at the brace on this line, so the class owns
+		// the depth after it.
+		name := tsNameAfter(raw, i)
+		s.add(name, KindType, "", lineNo, m.exported)
+		s.classes[s.depth+1] = name
+	case matchKeyword(raw, &i, "interface"):
+		s.add(tsNameAfter(raw, i), KindInterface, "", lineNo, m.exported)
+	case matchKeyword(raw, &i, "enum"):
+		s.add(tsNameAfter(raw, i), KindType, "", lineNo, m.exported)
+	case matchKeyword(raw, &i, "namespace"), tsModuleBlock(raw, &i):
+		s.add(tsNameAfter(raw, i), KindType, "", lineNo, m.exported)
+	case matchKeyword(raw, &i, "type"):
+		s.add(tsAliasName(raw, i), KindType, "", lineNo, m.exported)
+	case matchKeyword(raw, &i, "function"):
+		s.add(tsFunctionName(raw, i), KindFunc, "", lineNo, m.exported)
+	default:
+		if name, kind, ok := tsBinding(raw, i); ok {
+			s.add(name, kind, "", lineNo, m.exported)
+		}
+	}
+}
+
+// tsModuleBlock matches `module Name {` or `module "name" {`, advancing i
+// past the keyword. It requires the space and the name, so the CommonJS
+// `module.exports = ...` is not taken for one.
+func tsModuleBlock(raw string, i *int) bool {
+	end, ok := keywordAt(raw, *i, "module")
+	if !ok || end >= len(raw) || raw[end] != ' ' {
+		return false
+	}
+	j := skipSpace(raw, end)
+	if name, _ := takeIdent(raw, j); name == "" && (j >= len(raw) || (raw[j] != '"' && raw[j] != '\'' && raw[j] != ' ')) {
+		return false
+	}
+	*i = end
+	return true
+}
+
+// tsAliasName names a `type X = ...` alias, or returns "": a variable
+// named `type` is legal, and `type` alone is not a declaration.
+func tsAliasName(raw string, i int) string {
+	name, after := takeIdent(raw, skipSpace(raw, i))
+	if name == "" || !tsIsAliasDecl(raw, after) {
+		return ""
+	}
+	return name
+}
+
+// tsFunctionName names a function declaration; `function*` is a
+// generator.
+func tsFunctionName(raw string, i int) string {
+	i = skipSpace(raw, i)
+	if i < len(raw) && raw[i] == '*' {
+		i = skipSpace(raw, i+1)
+	}
+	name, _ := takeIdent(raw, i)
+	return name
+}
+
+// tsNameAfter is the identifier after the space following a keyword.
+func tsNameAfter(raw string, i int) string {
+	name, _ := takeIdent(raw, skipSpace(raw, i))
+	return name
+}
+
+// closeScopes applies a line's braces and forgets every class body that
+// closed, so a later function body at the same depth is not taken for one.
+func (s *tsScan) closeScopes(delta int) {
+	s.depth += delta
+	if delta >= 0 {
+		return
+	}
+	for d := range s.classes {
+		if d > s.depth {
+			delete(s.classes, d)
+		}
+	}
 }
 
 // tsIsAliasDecl reports whether what follows a `type X` is an alias

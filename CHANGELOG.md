@@ -27,6 +27,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   1,583. Kotlin extension functions are named for themselves and belong
   to the type they extend: `fun String.shout()` is `String.shout`, where
   it was indexed as a function called `String`.
+- TypeScript and JavaScript symbol search no longer reports locals as
+  declarations. Every `const`, `let`, `var` and nested `function`
+  inside a function body was indexed as if declared at module level:
+  React hooks, callbacks and helpers made up 179,079 of the 233,148
+  symbols in the maintainer's workspace (9,436 files). A declaration is
+  now recorded when it is exported or starts in the first column; brace
+  depth does not decide, because it drifts on JavaScript the scanner
+  cannot fully read, and none of the dropped lines is exported or
+  unindented. A class that has closed no longer owns calls written
+  after it, `namespace` and `module` blocks are recorded, and a class
+  method called `type` is a method rather than a type alias.
 
 ## [0.0.61] - 2026-12-08
 

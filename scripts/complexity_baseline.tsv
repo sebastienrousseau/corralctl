@@ -55,9 +55,7 @@ cognitive	25	internal/search/walk.go	searchPaths
 cognitive	25	internal/symbols/ctags.go	ParseCtagsTags
 cognitive	31	internal/symbols/golang.go	(goExtractor).Extract
 cognitive	17	internal/symbols/proto.go	extractProto
-cognitive	38	internal/symbols/python.go	(pythonExtractor).Extract
 cognitive	49	internal/symbols/scan.go	blankNonCode
-cognitive	48	internal/symbols/typescript.go	(tsExtractor).Extract
 cognitive	20	internal/symbols/walk.go	ExtractRepoCached
 cognitive	29	internal/symbols/walk.go	discover
 cognitive	40	internal/tui/graph_browser.go	(GraphBrowserModel).View
@@ -146,9 +144,7 @@ cyclomatic	15	internal/symbols/ctags.go	ParseCtagsTags
 cyclomatic	13	internal/symbols/golang.go	(goExtractor).Extract
 cyclomatic	14	internal/symbols/jvm.go	jvmIsTest
 cyclomatic	11	internal/symbols/proto.go	extractProto
-cyclomatic	20	internal/symbols/python.go	(pythonExtractor).Extract
 cyclomatic	28	internal/symbols/scan.go	blankNonCode
-cyclomatic	26	internal/symbols/typescript.go	(tsExtractor).Extract
 cyclomatic	14	internal/symbols/walk.go	ExtractRepoCached
 cyclomatic	16	internal/symbols/walk.go	discover
 cyclomatic	13	internal/tui/adopt_wizard.go	(*AdoptWizardModel).Update
@@ -186,9 +182,7 @@ func-lines	74	internal/search/candidates.go	(*Index).Candidates
 func-lines	92	internal/search/ondisk.go	OpenIndex
 func-lines	67	internal/search/ondisk.go	WriteIndex
 func-lines	62	internal/symbols/proto.go	extractProto
-func-lines	80	internal/symbols/python.go	(pythonExtractor).Extract
 func-lines	73	internal/symbols/scan.go	blankNonCode
-func-lines	102	internal/symbols/typescript.go	(tsExtractor).Extract
 func-lines	61	internal/symbols/walk.go	ExtractRepoCached
 func-lines	77	internal/tui/graph_browser.go	(GraphBrowserModel).View
 func-lines	65	internal/tui/selector_view.go	(*selectorModel).View
@@ -216,10 +210,8 @@ halstead	35.6	internal/search/trigram.go	(*Index).freeze
 halstead	34.6	internal/search/trigram.go	BuildIndex
 halstead	32.6	internal/search/walk.go	searchPaths
 halstead	34.6	internal/symbols/proto.go	extractProto
-halstead	47.5	internal/symbols/python.go	(pythonExtractor).Extract
 halstead	36.5	internal/symbols/rust.go	rustImplTarget
 halstead	65.5	internal/symbols/scan.go	blankNonCode
-halstead	48.5	internal/symbols/typescript.go	(tsExtractor).Extract
 halstead	36.1	internal/symbols/walk.go	ExtractRepoCached
 halstead	36.1	internal/tui/selector.go	(*selectorModel).handleKey
 halstead	34.5	internal/tui/selector_view.go	(*selectorModel).View
