@@ -220,6 +220,7 @@ enqueue:
 type resolved struct {
 	Destination
 	login string
+	brk   *breaker
 }
 
 // resolveDestinations asks each destination who the credential belongs
@@ -238,7 +239,7 @@ func resolveDestinations(ctx context.Context, opts Options, c *counters) []resol
 		if d.Owner == "" {
 			d.Owner = login
 		}
-		out = append(out, resolved{Destination: d, login: login})
+		out = append(out, resolved{Destination: d, login: login, brk: &breaker{}})
 	}
 	return out
 }
@@ -274,21 +275,34 @@ func processOne(ctx context.Context, r Repo, dests []resolved, opts Options, c *
 	hosts := originHosts(ctx, r.Path)
 
 	for _, d := range dests {
-		if originOn(hosts, d.Host) {
-			c.emit(Result{Repo: r.Name, Destination: d.Name, Action: ActionSkip,
-				Message: "origin is on " + canonicalHost(d.Host) + "; a repository is not mirrored onto its own forge"})
-			continue
-		}
-		if opts.DryRun {
-			c.emit(Result{Repo: r.Name, Destination: d.Name, Action: ActionDryRun,
-				Message: fmt.Sprintf("would ensure %s/%s (%s) and push every local branch and tag", d.Owner, r.Name, visibilityWord(r.Private))})
-			continue
-		}
-		opCtx, cancel := context.WithTimeout(ctx, opts.Timeout)
-		res := mirrorOne(opCtx, r, d)
-		cancel()
-		c.emit(res)
+		mirrorTo(ctx, r, d, hosts, opts, c)
 	}
+}
+
+// mirrorTo decides and, unless a guard says otherwise, runs one
+// repository on one destination.
+func mirrorTo(ctx context.Context, r Repo, d resolved, hosts []string, opts Options, c *counters) {
+	if originOn(hosts, d.Host) {
+		c.emit(Result{Repo: r.Name, Destination: d.Name, Action: ActionSkip,
+			Message: "origin is on " + canonicalHost(d.Host) + "; a repository is not mirrored onto its own forge"})
+		return
+	}
+	if opts.DryRun {
+		c.emit(Result{Repo: r.Name, Destination: d.Name, Action: ActionDryRun,
+			Message: fmt.Sprintf("would ensure %s/%s (%s) and push every local branch and tag", d.Owner, r.Name, visibilityWord(r.Private))})
+		return
+	}
+	if cause, open := d.brk.tripped(); open {
+		c.emit(notAttempted(r, d, cause))
+		return
+	}
+	opCtx, cancel := context.WithTimeout(ctx, opts.Timeout)
+	res := mirrorOne(opCtx, r, d)
+	cancel()
+	if cause := d.brk.record(res); cause != "" {
+		c.emit(Result{Destination: d.Name, Action: ActionError, Message: tripMessage(d, cause)})
+	}
+	c.emit(res)
 }
 
 // visibilityWord is how a dry run names the visibility it would create.

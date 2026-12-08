@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `corralctl sync` stops dialling a destination it cannot reach. A Gitea
+  that kept advertising SSH port 22 after its host moved SSH to 2222 cost
+  307 identical "Connection refused" errors over eleven minutes. After five
+  consecutive connection failures to one destination the run now reports
+  the cause once, with a hint to use `--protocol https` over SSH, and marks
+  that destination's remaining repositories *not attempted*. Any successful
+  push resets the count, and an error about one repository (the wrong
+  visibility, say) does not count. The exit code is still non-zero.
+
 ### Security
 
 - corralctl no longer runs a program named in a clone's own git config.

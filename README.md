@@ -474,6 +474,14 @@ clone whose origin *is* a destination, and pruning against your own upstream
 is not a mirror. And a destination that already holds a same-named
 repository with the other visibility is an error, never a silent reuse.
 
+A destination that cannot be reached stops being dialled. The credential is
+checked once before any push; after five consecutive connection failures
+(refused, unreachable, unresolvable, an unknown host key) the run reports the
+cause once for that destination and marks its remaining repositories *not
+attempted*, rather than repeating one error for every repository. A forge
+that advertises an SSH port its host no longer listens on is the usual
+cause; `--protocol https` sidesteps it.
+
 Results go to stdout in `--output text`, `json` or `ndjson`; the exit code is
 non-zero if any repository failed, so a cron job can alert on it. This
 replaces the standalone `corral-sync` tool, whose `gitlab` and `gitea` remote
