@@ -17,6 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is new. A method is now recorded only when written directly in a type
   body. Methods of anonymous classes, which have no type name to look
   them up by, are no longer recorded either.
+- Kotlin and Swift symbol search no longer reports local variables as
+  declarations. A `val`, `var` or `let` inside a function body was
+  indexed as a top-level constant, or credited to a type that had
+  already closed (a local in a function after `struct S` became `S.y`).
+  Only the file's top level and a type's own body are read for
+  declarations now. On every Kotlin source on the maintainer's disk,
+  3,749 symbols became 2,346; on the workspace's Swift, 2,609 became
+  1,583. Kotlin extension functions are named for themselves and belong
+  to the type they extend: `fun String.shout()` is `String.shout`, where
+  it was indexed as a function called `String`.
 
 ## [0.0.61] - 2026-12-08
 

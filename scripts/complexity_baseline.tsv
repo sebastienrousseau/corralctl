@@ -54,7 +54,6 @@ cognitive	32	internal/search/walk.go	discover
 cognitive	25	internal/search/walk.go	searchPaths
 cognitive	25	internal/symbols/ctags.go	ParseCtagsTags
 cognitive	31	internal/symbols/golang.go	(goExtractor).Extract
-cognitive	56	internal/symbols/jvm.go	extractKotlin
 cognitive	17	internal/symbols/proto.go	extractProto
 cognitive	38	internal/symbols/python.go	(pythonExtractor).Extract
 cognitive	49	internal/symbols/scan.go	blankNonCode
@@ -145,7 +144,6 @@ cyclomatic	13	internal/search/walk.go	searchPaths
 cyclomatic	11	internal/symbols/cpp.go	cppFunctionOrMethod
 cyclomatic	15	internal/symbols/ctags.go	ParseCtagsTags
 cyclomatic	13	internal/symbols/golang.go	(goExtractor).Extract
-cyclomatic	26	internal/symbols/jvm.go	extractKotlin
 cyclomatic	14	internal/symbols/jvm.go	jvmIsTest
 cyclomatic	11	internal/symbols/proto.go	extractProto
 cyclomatic	20	internal/symbols/python.go	(pythonExtractor).Extract
@@ -187,7 +185,6 @@ func-lines	139	internal/mcp/symbols.go	(*Server).handleFindSymbol
 func-lines	74	internal/search/candidates.go	(*Index).Candidates
 func-lines	92	internal/search/ondisk.go	OpenIndex
 func-lines	67	internal/search/ondisk.go	WriteIndex
-func-lines	112	internal/symbols/jvm.go	extractKotlin
 func-lines	62	internal/symbols/proto.go	extractProto
 func-lines	80	internal/symbols/python.go	(pythonExtractor).Extract
 func-lines	73	internal/symbols/scan.go	blankNonCode
@@ -218,7 +215,6 @@ halstead	35.6	internal/search/search.go	Compile
 halstead	35.6	internal/search/trigram.go	(*Index).freeze
 halstead	34.6	internal/search/trigram.go	BuildIndex
 halstead	32.6	internal/search/walk.go	searchPaths
-halstead	46.2	internal/symbols/jvm.go	extractKotlin
 halstead	34.6	internal/symbols/proto.go	extractProto
 halstead	47.5	internal/symbols/python.go	(pythonExtractor).Extract
 halstead	36.5	internal/symbols/rust.go	rustImplTarget

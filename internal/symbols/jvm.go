@@ -248,132 +248,198 @@ func (s *javaScan) method(raw string, lineNo int, exported bool) {
 
 // extractKotlin scans Kotlin source code for type, function, and property declarations.
 func extractKotlin(path string, src []byte, lang string) ([]Symbol, error) {
-	lines := codeLines(src, jvmStyle)
-	isTest := jvmIsTest(path)
-
-	var out []Symbol
-
-	add := func(name string, kind Kind, receiver string, line int, exported bool) {
-		out = append(out, Symbol{
-			Name:     name,
-			Kind:     kind,
-			File:     path,
-			Line:     line,
-			Receiver: receiver,
-			Exported: exported,
-			Language: lang,
-			Test:     isTest,
-		})
+	s := &kotlinScan{path: path, lang: lang, isTest: jvmIsTest(path), containers: map[int]string{}}
+	for n, raw := range codeLines(src, jvmStyle) {
+		s.line(raw, n+1)
 	}
+	return s.out, nil
+}
 
-	containers := map[int]string{}
-	depth := 0
+// kotlinScan is extractKotlin's state from one line to the next.
+type kotlinScan struct {
+	path, lang string
+	isTest     bool
+	out        []Symbol
+	// containers names the class, interface or object whose body opens
+	// at each brace depth.
+	containers map[int]string
+	depth      int
+}
 
-	for n, raw := range lines {
-		indent := indentOf(raw)
-		if indent < 0 {
-			depth += braceDelta(raw)
-			continue
-		}
-		lineNo := n + 1
-		i := indent
+func (s *kotlinScan) add(name string, kind Kind, receiver string, line int, exported bool) {
+	s.out = append(s.out, Symbol{
+		Name:     name,
+		Kind:     kind,
+		File:     s.path,
+		Line:     line,
+		Receiver: receiver,
+		Exported: exported,
+		Language: s.lang,
+		Test:     s.isTest,
+	})
+}
 
-		// Skip annotations
-		if raw[i] == '@' {
-			depth += braceDelta(raw)
-			continue
-		}
-
-		exported := true
-
-		// Parse Kotlin modifiers
-		for {
-			prev := i
-			if end, ok := keywordAt(raw, i, "private"); ok {
-				exported = false
-				i = skipSpace(raw, end)
-			} else if end, ok := keywordAt(raw, i, "internal"); ok {
-				exported = false
-				i = skipSpace(raw, end)
-			} else {
-				for _, mod := range []string{
-					"public", "protected", "open", "final", "abstract",
-					"override", "data", "sealed", "inline", "suspend",
-					"infix", "operator", "tailrec", "const", "lateinit",
-					"companion", "inner", "enum", "value",
-				} {
-					if end, ok := keywordAt(raw, i, mod); ok {
-						i = skipSpace(raw, end)
-						break
-					}
-				}
-			}
-			if i == prev {
-				break
-			}
-		}
-
-		switch {
-		case matchKeyword(raw, &i, "class"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				add(name, KindType, containers[depth], lineNo, exported)
-				containers[depth+1] = name
-			}
-
-		case matchKeyword(raw, &i, "interface"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				add(name, KindInterface, containers[depth], lineNo, exported)
-				containers[depth+1] = name
-			}
-
-		case matchKeyword(raw, &i, "object"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name == "" {
-				name = "Companion"
-			}
-			add(name, KindType, containers[depth], lineNo, exported)
-			containers[depth+1] = name
-
-		case matchKeyword(raw, &i, "fun"):
-			i = skipSpace(raw, i)
-			// Handle generic type params if any e.g. fun <T> foo()
-			if i < len(raw) && raw[i] == '<' {
-				if endAngle := strings.IndexByte(raw[i:], '>'); endAngle >= 0 {
-					i = skipSpace(raw, i+endAngle+1)
-				}
-			}
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				kind := KindFunc
-				parent := containers[depth]
-				if parent != "" {
-					kind = KindMethod
-				}
-				add(name, kind, parent, lineNo, exported)
-			}
-
-		case matchKeyword(raw, &i, "val"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				add(name, KindConst, containers[depth], lineNo, exported)
-			}
-
-		case matchKeyword(raw, &i, "var"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				add(name, KindVar, containers[depth], lineNo, exported)
-			}
-		}
-
-		depth += braceDelta(raw)
+// line folds one source line into the scan. Annotations declare nothing,
+// and neither does a line inside a function, initializer or lambda body:
+// only the file's top level and a type's own body hold declarations.
+func (s *kotlinScan) line(raw string, lineNo int) {
+	indent := indentOf(raw)
+	if indent >= 0 && raw[indent] != '@' && s.atDeclarationLevel() {
+		i, exported := kotlinModifiers(raw, indent)
+		s.declare(raw, i, lineNo, exported)
 	}
+	s.depth = closeContainers(s.containers, s.depth, braceDelta(raw))
+}
 
-	return out, nil
+// atDeclarationLevel reports whether the current depth is the file's top
+// level or directly inside a type body.
+func (s *kotlinScan) atDeclarationLevel() bool {
+	return s.depth == 0 || s.containers[s.depth] != ""
+}
+
+// closeContainers applies a line's braces to depth and forgets every
+// container body that closed, so a later function body at the same depth
+// is not taken for one. Only a closing brace forgets: a header whose "{"
+// is on the next line has recorded its body one deeper than depth.
+func closeContainers(containers map[int]string, depth, delta int) int {
+	depth += delta
+	if delta < 0 {
+		for d := range containers {
+			if d > depth {
+				delete(containers, d)
+			}
+		}
+	}
+	return depth
+}
+
+// kotlinHiding modifiers hide a declaration; kotlinOtherMods are skipped.
+var (
+	kotlinHiding    = []string{"private", "internal"}
+	kotlinOtherMods = []string{
+		"public", "protected", "open", "final", "abstract",
+		"override", "data", "sealed", "inline", "suspend",
+		"infix", "operator", "tailrec", "const", "lateinit",
+		"companion", "inner", "enum", "value",
+	}
+)
+
+// kotlinModifiers skips modifiers from i, one per step, until none
+// matches, and reports whether the declaration is visible.
+func kotlinModifiers(raw string, i int) (int, bool) {
+	exported := true
+	for {
+		next, hidden := kotlinModifier(raw, i)
+		if next == i {
+			return i, exported
+		}
+		i, exported = next, exported && !hidden
+	}
+}
+
+// kotlinModifier skips the first modifier that matches at i, if any, and
+// reports whether it hides the declaration.
+func kotlinModifier(raw string, i int) (int, bool) {
+	for _, mod := range kotlinHiding {
+		if end, ok := keywordAt(raw, i, mod); ok {
+			return skipSpace(raw, end), true
+		}
+	}
+	for _, mod := range kotlinOtherMods {
+		if end, ok := keywordAt(raw, i, mod); ok {
+			return skipSpace(raw, end), false
+		}
+	}
+	return i, false
+}
+
+// declare records what the keyword at i declares.
+func (s *kotlinScan) declare(raw string, i, lineNo int, exported bool) {
+	owner := s.containers[s.depth]
+	switch {
+	case matchKeyword(raw, &i, "class"):
+		s.openContainer(kotlinNameAfter(raw, i), KindType, lineNo, exported)
+	case matchKeyword(raw, &i, "interface"):
+		s.openContainer(kotlinNameAfter(raw, i), KindInterface, lineNo, exported)
+	case matchKeyword(raw, &i, "object"):
+		// A companion object is unnamed; Kotlin calls it Companion.
+		name := kotlinNameAfter(raw, i)
+		if name == "" {
+			name = "Companion"
+		}
+		s.openContainer(name, KindType, lineNo, exported)
+	case matchKeyword(raw, &i, "fun"):
+		s.function(raw, i, owner, lineNo, exported)
+	case matchKeyword(raw, &i, "val"):
+		s.property(kotlinNameAfter(raw, i), KindConst, owner, lineNo, exported)
+	case matchKeyword(raw, &i, "var"):
+		s.property(kotlinNameAfter(raw, i), KindVar, owner, lineNo, exported)
+	}
+}
+
+// openContainer records a type and the body it opens.
+func (s *kotlinScan) openContainer(name string, kind Kind, lineNo int, exported bool) {
+	if name == "" {
+		return
+	}
+	s.add(name, kind, s.containers[s.depth], lineNo, exported)
+	s.containers[s.depth+1] = name
+}
+
+// property records a val or var.
+func (s *kotlinScan) property(name string, kind Kind, owner string, lineNo int, exported bool) {
+	if name != "" {
+		s.add(name, kind, owner, lineNo, exported)
+	}
+}
+
+// function records a fun. An extension (`fun String.shout()`) is named
+// for itself and belongs to the type it extends; any other fun belongs
+// to the type whose body it is in, or to none at the top level.
+func (s *kotlinScan) function(raw string, i int, owner string, lineNo int, exported bool) {
+	receiver, name := kotlinFunName(raw, skipTypeParams(raw, skipSpace(raw, i)))
+	if receiver == "" {
+		receiver = owner
+	}
+	switch {
+	case name == "":
+	case receiver == "":
+		s.add(name, KindFunc, "", lineNo, exported)
+	default:
+		s.add(name, KindMethod, receiver, lineNo, exported)
+	}
+}
+
+// skipTypeParams skips a `<T>` list at i, as in `fun <T> foo()`.
+func skipTypeParams(raw string, i int) int {
+	if i < len(raw) && raw[i] == '<' {
+		if end := strings.IndexByte(raw[i:], '>'); end >= 0 {
+			return skipSpace(raw, i+end+1)
+		}
+	}
+	return i
+}
+
+// kotlinFunName splits what precedes a fun's "(" into the extended type,
+// reduced to its bare name, and the function's own name. A fun without
+// an extension receiver returns "" for the type.
+func kotlinFunName(raw string, i int) (receiver, name string) {
+	head := raw[i:]
+	if paren := strings.IndexByte(head, '('); paren >= 0 {
+		head = head[:paren]
+	}
+	dot := strings.LastIndexByte(head, '.')
+	if dot < 0 {
+		name, _ = takeIdent(raw, i)
+		return "", name
+	}
+	receiver, _ = takeIdent(head, 0)
+	name, _ = takeIdent(head, skipSpace(head, dot+1))
+	return receiver, name
+}
+
+// kotlinNameAfter is the identifier after the space following a keyword.
+func kotlinNameAfter(raw string, i int) string {
+	name, _ := takeIdent(raw, skipSpace(raw, i))
+	return name
 }
