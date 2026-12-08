@@ -72,34 +72,14 @@ func relocateIdentityMatch(result *RepoResult, job Job, targetDir string, dryRun
 		return targetDir, nil
 	}
 
-	needsMove := true
 	targetInfo, err := statPath(targetDir)
-	switch {
-	case err == nil:
-		existingInfo, existingErr := statPath(job.Existing)
-		if existingErr != nil {
-			result.Action = "ERROR"
-			result.Message = fmt.Sprintf("failed checking existing clone: %v", existingErr)
-			return targetDir, result
-		}
-		if !sameFile(existingInfo, targetInfo) {
-			result.Action = "ERROR"
-			result.Message = fmt.Sprintf("target collision: %s already exists while matching clone is at %s", targetDir, job.Existing)
-			return targetDir, result
-		}
-		// Case-insensitive filesystems can resolve Public and public to
-		// the same directory even though their cleaned strings differ.
-		targetDir = job.Existing
-		result.Target = targetDir
-		needsMove = false
-	case !errors.Is(err, os.ErrNotExist):
+	if err == nil {
+		return resolveTargetCollision(result, job, targetDir, targetInfo)
+	}
+	if !errors.Is(err, os.ErrNotExist) {
 		result.Action = "ERROR"
 		result.Message = fmt.Sprintf("failed checking target collision: %v", err)
 		return targetDir, result
-	}
-
-	if !needsMove {
-		return targetDir, nil
 	}
 	if dryRun {
 		result.Action = "DRY-RUN"
@@ -119,6 +99,28 @@ func relocateIdentityMatch(result *RepoResult, job Job, targetDir string, dryRun
 	}
 	result.Moved = true
 	return targetDir, nil
+}
+
+// resolveTargetCollision handles a target path that already exists. It is
+// accepted only when it is the identity-matched clone itself (a
+// case-insensitive filesystem resolving both spellings to one directory),
+// in which case no move is needed; anything else is a collision.
+func resolveTargetCollision(result *RepoResult, job Job, targetDir string, targetInfo os.FileInfo) (string, *RepoResult) {
+	existingInfo, existingErr := statPath(job.Existing)
+	if existingErr != nil {
+		result.Action = "ERROR"
+		result.Message = fmt.Sprintf("failed checking existing clone: %v", existingErr)
+		return targetDir, result
+	}
+	if !sameFile(existingInfo, targetInfo) {
+		result.Action = "ERROR"
+		result.Message = fmt.Sprintf("target collision: %s already exists while matching clone is at %s", targetDir, job.Existing)
+		return targetDir, result
+	}
+	// Case-insensitive filesystems can resolve Public and public to
+	// the same directory even though their cleaned strings differ.
+	result.Target = job.Existing
+	return job.Existing, nil
 }
 
 // processExistingClone handles a target that is already a git repository:

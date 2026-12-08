@@ -68,10 +68,8 @@ func HasUnpublishedWork(ctx context.Context, targetDir string) (bool, string) {
 	// something the user can act on ("stash entries are present") rather than
 	// an opaque commit tally. rev-list --all would otherwise absorb them, since
 	// refs/stash lives under refs/.
-	if _, err := runGitOutput(ctx, targetDir, "rev-parse", "--verify", "--quiet", "refs/stash"); err == nil {
-		return true, "stash entries are present"
-	} else if exitErr, ok := err.(*exec.ExitError); !ok || exitErr.ExitCode() != 1 {
-		return true, "unable to verify stash state: " + err.Error()
+	if stashed, detail := stashPresent(ctx, targetDir); stashed {
+		return true, detail
 	}
 
 	// Submodules keep their own object stores. A submodule whose gitlink is
@@ -94,7 +92,25 @@ func HasUnpublishedWork(ctx context.Context, targetDir string) (bool, string) {
 	if branchCount != "" && branchCount != "0" {
 		return true, branchCount + " commits reachable only from local refs or HEAD"
 	}
+	return tagsUnpublished(ctx, targetDir)
+}
 
+// stashPresent reports stash entries, failing closed: anything other than
+// rev-parse's clean "no such ref" exit is reported as unverifiable.
+func stashPresent(ctx context.Context, targetDir string) (bool, string) {
+	_, err := runGitOutput(ctx, targetDir, "rev-parse", "--verify", "--quiet", "refs/stash")
+	if err == nil {
+		return true, "stash entries are present"
+	}
+	if exitErr, ok := err.(*exec.ExitError); !ok || exitErr.ExitCode() != 1 {
+		return true, "unable to verify stash state: " + err.Error()
+	}
+	return false, ""
+}
+
+// tagsUnpublished reports a local tag that origin lacks or holds at a
+// different object, failing closed when either side cannot be listed.
+func tagsUnpublished(ctx context.Context, targetDir string) (bool, string) {
 	localTags, err := refMap(ctx, targetDir, "show-ref", "--tags")
 	if err != nil {
 		return true, "unable to inspect local tags: " + err.Error()

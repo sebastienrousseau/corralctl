@@ -32,61 +32,74 @@ func InspectRepoStatus(ctx context.Context, targetDir string) (RepoStatus, error
 	}
 
 	// 1. Uncommitted working-tree changes
-	if dirty, _ := HasLocalChanges(ctx, targetDir); dirty {
-		st.IsDirty = true
-	}
+	st.IsDirty, _ = HasLocalChanges(ctx, targetDir)
 
 	// 2. Unresolved merge/rebase conflicts
-	if out, err := runGitOutput(ctx, targetDir, "diff", "--name-only", "--diff-filter=U"); err == nil {
-		if strings.TrimSpace(out) != "" {
-			st.HasConflict = true
-		}
-	}
+	out, err := runGitOutput(ctx, targetDir, "diff", "--name-only", "--diff-filter=U")
+	st.HasConflict = err == nil && strings.TrimSpace(out) != ""
 
 	// 3. Stashes
-	if _, err := runGitOutput(ctx, targetDir, "rev-parse", "--verify", "--quiet", "refs/stash"); err == nil {
-		st.HasStash = true
-	}
+	_, err = runGitOutput(ctx, targetDir, "rev-parse", "--verify", "--quiet", "refs/stash")
+	st.HasStash = err == nil
 
 	// 4. Linked worktrees (more than 1 entry in worktree list)
-	if wts, err := ListWorktrees(ctx, targetDir); err == nil && len(wts) > 1 {
-		st.HasWorktree = true
-	}
+	wts, err := ListWorktrees(ctx, targetDir)
+	st.HasWorktree = err == nil && len(wts) > 1
 
 	// 5. Divergence & unpushed commits relative to tracking branch
-	if out, err := runGitOutput(ctx, targetDir, "rev-list", "--left-right", "--count", "@{u}...HEAD"); err == nil {
-		parts := strings.Fields(out)
-		if len(parts) >= 2 {
-			behind, _ := strconv.Atoi(parts[0])
-			ahead, _ := strconv.Atoi(parts[1])
-			if ahead > 0 {
-				st.HasUnpushed = true
-				st.UnpushedCount = ahead
-			}
-			if behind > 0 && ahead > 0 {
-				st.IsDiverged = true
-			}
-		}
-	} else {
-		// Fall back to local-only commits across all branches if no tracking branch is configured
-		if out, err := runGitOutput(ctx, targetDir, "rev-list", "--count", "--all", "--not", "--remotes"); err == nil {
-			if cnt, _ := strconv.Atoi(strings.TrimSpace(out)); cnt > 0 {
-				st.HasUnpushed = true
-				st.UnpushedCount = cnt
-			}
-		}
-	}
+	inspectUnpushed(ctx, targetDir, &st)
 
 	// 6. Last commit timestamp
-	if out, err := runGitOutput(ctx, targetDir, "log", "-1", "--format=%at"); err == nil {
-		if sec, err := strconv.ParseInt(strings.TrimSpace(out), 10, 64); err == nil && sec > 0 {
-			commitTime := time.Unix(sec, 0)
-			st.LastCommitAge = time.Since(commitTime)
-			if st.LastCommitAge > 60*24*time.Hour {
-				st.IsDormant = true
-			}
-		}
-	}
+	inspectLastCommit(ctx, targetDir, &st)
 
 	return st, nil
+}
+
+// inspectUnpushed records commits ahead of (and diverged from) the tracking
+// branch, falling back to local-only commits across all branches when no
+// tracking branch is configured.
+func inspectUnpushed(ctx context.Context, targetDir string, st *RepoStatus) {
+	out, err := runGitOutput(ctx, targetDir, "rev-list", "--left-right", "--count", "@{u}...HEAD")
+	if err != nil {
+		inspectLocalOnlyCommits(ctx, targetDir, st)
+		return
+	}
+	parts := strings.Fields(out)
+	if len(parts) < 2 {
+		return
+	}
+	behind, _ := strconv.Atoi(parts[0])
+	ahead, _ := strconv.Atoi(parts[1])
+	if ahead > 0 {
+		st.HasUnpushed = true
+		st.UnpushedCount = ahead
+	}
+	st.IsDiverged = behind > 0 && ahead > 0
+}
+
+// inspectLocalOnlyCommits records commits reachable from no remote ref.
+func inspectLocalOnlyCommits(ctx context.Context, targetDir string, st *RepoStatus) {
+	out, err := runGitOutput(ctx, targetDir, "rev-list", "--count", "--all", "--not", "--remotes")
+	if err != nil {
+		return
+	}
+	if cnt, _ := strconv.Atoi(strings.TrimSpace(out)); cnt > 0 {
+		st.HasUnpushed = true
+		st.UnpushedCount = cnt
+	}
+}
+
+// inspectLastCommit records the age of HEAD's commit and whether it is
+// past the dormancy threshold.
+func inspectLastCommit(ctx context.Context, targetDir string, st *RepoStatus) {
+	out, err := runGitOutput(ctx, targetDir, "log", "-1", "--format=%at")
+	if err != nil {
+		return
+	}
+	sec, err := strconv.ParseInt(strings.TrimSpace(out), 10, 64)
+	if err != nil || sec <= 0 {
+		return
+	}
+	st.LastCommitAge = time.Since(time.Unix(sec, 0))
+	st.IsDormant = st.LastCommitAge > 60*24*time.Hour
 }

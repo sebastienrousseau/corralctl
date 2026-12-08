@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -120,37 +121,67 @@ func HeadCommit(ctx context.Context, targetDir string) (string, error) {
 // readDirectHeadCommit attempts to resolve the commit SHA of HEAD directly from
 // repository metadata without spawning a git subprocess.
 func readDirectHeadCommit(targetDir string) (string, bool) {
+	h, ok := readHeadState(targetDir)
+	if !ok {
+		return "", false
+	}
+	if h.detached != "" {
+		return h.detached, true
+	}
+	return resolveRefDirect(h.gitDir, h.refName)
+}
+
+// headState is what HEAD holds: a detached object ID, or the name of the
+// ref it points at.
+type headState struct {
+	gitDir   string
+	detached string
+	refName  string
+}
+
+// readHeadState resolves targetDir's git directory and reads HEAD. It
+// reports false when HEAD is unreadable or holds neither an object ID nor
+// a non-empty `ref:` target.
+func readHeadState(targetDir string) (headState, bool) {
 	gitDir, err := resolveGitDir(targetDir)
 	if err != nil {
-		return "", false
+		return headState{}, false
 	}
 	headData, err := readFile(filepath.Join(gitDir, "HEAD"))
 	if err != nil {
-		return "", false
+		return headState{}, false
 	}
 	s := strings.TrimSpace(string(headData))
-	if (len(s) == 40 || len(s) == 64) && isHex(s) {
-		return s, true
+	if isObjectID(s) {
+		return headState{gitDir: gitDir, detached: s}, true
 	}
 	const refPrefix = "ref:"
 	if !strings.HasPrefix(s, refPrefix) {
-		return "", false
+		return headState{}, false
 	}
 	refName := strings.TrimSpace(strings.TrimPrefix(s, refPrefix))
 	if refName == "" {
-		return "", false
+		return headState{}, false
 	}
+	return headState{gitDir: gitDir, refName: refName}, true
+}
 
+// isObjectID reports whether s is a full SHA-1 or SHA-256 object name.
+func isObjectID(s string) bool {
+	return (len(s) == 40 || len(s) == 64) && isHex(s)
+}
+
+// resolveRefDirect resolves refName to an object ID from the loose ref,
+// then gitDir's packed-refs, then the common directory's packed-refs.
+func resolveRefDirect(gitDir, refName string) (string, bool) {
 	cleanRef := filepath.Clean(filepath.FromSlash(refName))
 	if !strings.HasPrefix(cleanRef, "refs"+string(filepath.Separator)) {
 		return "", false
 	}
 
 	// 1. Try loose ref file in <gitDir>/<refName>
-	loosePath := filepath.Join(gitDir, cleanRef)
-	if data, err := readFile(loosePath); err == nil {
-		sha := strings.TrimSpace(string(data))
-		if (len(sha) == 40 || len(sha) == 64) && isHex(sha) {
+	if data, err := readFile(filepath.Join(gitDir, cleanRef)); err == nil {
+		if sha := strings.TrimSpace(string(data)); isObjectID(sha) {
 			return sha, true
 		}
 	}
@@ -161,18 +192,26 @@ func readDirectHeadCommit(targetDir string) (string, bool) {
 	}
 
 	// 3. For linked worktrees, check commondir for packed-refs
-	commondirPath := filepath.Join(gitDir, "commondir")
-	if b, err := readFile(commondirPath); err == nil {
-		common := strings.TrimSpace(string(b))
-		if !filepath.IsAbs(common) {
-			common = filepath.Join(gitDir, common)
-		}
-		if sha, ok := readPackedRef(filepath.Join(common, "packed-refs"), refName); ok {
-			return sha, true
-		}
+	common, ok := commonDir(gitDir)
+	if !ok {
+		return "", false
 	}
+	return readPackedRef(filepath.Join(common, "packed-refs"), refName)
+}
 
-	return "", false
+// commonDir reads gitDir/commondir, the pointer a linked worktree keeps to
+// the repository's shared directory, resolving it against gitDir when
+// relative. It reports false when the file cannot be read.
+func commonDir(gitDir string) (string, bool) {
+	b, err := readFile(filepath.Join(gitDir, "commondir"))
+	if err != nil {
+		return "", false
+	}
+	common := strings.TrimSpace(string(b))
+	if !filepath.IsAbs(common) {
+		common = filepath.Join(gitDir, common)
+	}
+	return common, true
 }
 
 // readPackedRef scans a packed-refs file for the target reference name.
@@ -185,70 +224,65 @@ func readPackedRef(packedPath, targetRef string) (string, bool) {
 
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" || line[0] == '#' || line[0] == '^' {
-			continue
+		if sha, ok := packedRefLine(scanner.Text(), targetRef); ok {
+			return sha, true
 		}
-		fields := strings.Fields(line)
-		if len(fields) >= 2 {
-			sha, ref := fields[0], fields[1]
-			if ref == targetRef && (len(sha) == 40 || len(sha) == 64) && isHex(sha) {
-				return sha, true
-			}
-		}
+	}
+	return "", false
+}
+
+// packedRefLine returns the object ID one packed-refs line records for
+// targetRef, skipping blanks, comments, peeled entries and short lines.
+func packedRefLine(line, targetRef string) (string, bool) {
+	line = strings.TrimSpace(line)
+	if line == "" || line[0] == '#' || line[0] == '^' {
+		return "", false
+	}
+	fields := strings.Fields(line)
+	if len(fields) < 2 {
+		return "", false
+	}
+	sha, ref := fields[0], fields[1]
+	if ref == targetRef && isObjectID(sha) {
+		return sha, true
 	}
 	return "", false
 }
 
 // directIsEmpty reports whether a repository has no commits without spawning git.
 func directIsEmpty(targetDir string) (bool, bool) {
-	gitDir, err := resolveGitDir(targetDir)
-	if err != nil {
+	h, ok := readHeadState(targetDir)
+	if !ok {
 		return false, false
 	}
-	headData, err := readFile(filepath.Join(gitDir, "HEAD"))
-	if err != nil {
-		return false, false
-	}
-	s := strings.TrimSpace(string(headData))
-	if (len(s) == 40 || len(s) == 64) && isHex(s) {
+	if h.detached != "" {
 		return false, true
 	}
-	const refPrefix = "ref:"
-	if !strings.HasPrefix(s, refPrefix) {
-		return false, false
-	}
-	refName := strings.TrimSpace(strings.TrimPrefix(s, refPrefix))
-	if refName == "" {
-		return false, false
-	}
-
 	if _, ok := readDirectHeadCommit(targetDir); ok {
 		return false, true
 	}
+	return unbornHeadIsEmpty(h.gitDir, h.refName)
+}
 
-	// If HEAD points to a ref, but no loose ref or packed-refs file exists:
+// unbornHeadIsEmpty decides a HEAD whose ref did not resolve: the repository
+// is empty only when neither the loose ref nor any packed-refs file exists.
+// Anything present but unresolvable is left undecided for git to answer.
+func unbornHeadIsEmpty(gitDir, refName string) (bool, bool) {
 	loosePath := filepath.Join(gitDir, filepath.Clean(filepath.FromSlash(refName)))
 	_, looseErr := os.Stat(loosePath)
 	packedPath := filepath.Join(gitDir, "packed-refs")
 	_, packedErr := os.Stat(packedPath)
 
-	if errors.Is(looseErr, os.ErrNotExist) && errors.Is(packedErr, os.ErrNotExist) {
-		// Also check commondir for linked worktrees
-		commondirPath := filepath.Join(gitDir, "commondir")
-		if b, err := readFile(commondirPath); err == nil {
-			common := strings.TrimSpace(string(b))
-			if !filepath.IsAbs(common) {
-				common = filepath.Join(gitDir, common)
-			}
-			if _, commonPackedErr := os.Stat(filepath.Join(common, "packed-refs")); !errors.Is(commonPackedErr, os.ErrNotExist) {
-				return false, false
-			}
-		}
-		return true, true // Unborn HEAD with no packed refs -> empty repo
+	if !errors.Is(looseErr, os.ErrNotExist) || !errors.Is(packedErr, os.ErrNotExist) {
+		return false, false
 	}
-
-	return false, false
+	// Also check commondir for linked worktrees
+	if common, ok := commonDir(gitDir); ok {
+		if _, commonPackedErr := os.Stat(filepath.Join(common, "packed-refs")); !errors.Is(commonPackedErr, os.ErrNotExist) {
+			return false, false
+		}
+	}
+	return true, true // Unborn HEAD with no packed refs -> empty repo
 }
 
 // IsEmpty reports whether the repo at targetDir has no commits.
@@ -306,53 +340,73 @@ func RemoteOriginFromConfig(targetDir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	configPath := filepath.Join(gitDir, "config")
-	if _, err := os.Stat(configPath); errors.Is(err, os.ErrNotExist) {
-		// Linked worktrees keep config in the common repository directory.
-		// #nosec G304 -- gitDir is resolved from the repository's .git metadata.
-		if b, readErr := readFile(filepath.Join(gitDir, "commondir")); readErr == nil {
-			common := strings.TrimSpace(string(b))
-			if !filepath.IsAbs(common) {
-				common = filepath.Join(gitDir, common)
-			}
-			configPath = filepath.Join(filepath.Clean(common), "config")
-		}
-	}
+	configPath := gitConfigPath(gitDir)
 	f, err := os.Open(configPath) // #nosec G304 -- path is resolved from targetDir's .git metadata
 	if err != nil {
 		return "", err
 	}
 	defer func() { _ = f.Close() }()
 
-	var inOrigin bool
-	s := bufio.NewScanner(f)
-	for s.Scan() {
-		line := strings.TrimSpace(s.Text())
-		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, ";") {
-			continue
-		}
-		if strings.HasPrefix(line, "[") {
-			// A new section ends the previous one. The origin section header
-			// can appear as `[remote "origin"]` or with extra whitespace.
-			inOrigin = strings.EqualFold(strings.Join(strings.Fields(line), " "), `[remote "origin"]`)
-			continue
-		}
-		if !inOrigin {
-			continue
-		}
-		k, v, ok := strings.Cut(line, "=")
-		if !ok {
-			continue
-		}
-		if strings.EqualFold(strings.TrimSpace(k), "url") {
-			value := strings.Trim(strings.TrimSpace(v), `"`)
-			return strings.ReplaceAll(value, `\\`, `\`), nil
-		}
+	url, found, err := scanOriginURL(f)
+	if found {
+		return url, nil
 	}
-	if err := s.Err(); err != nil {
+	if err != nil {
 		return "", err
 	}
 	return "", fmt.Errorf("origin url not found in %s", configPath)
+}
+
+// gitConfigPath returns gitDir/config, or the common directory's config
+// when gitDir has none: linked worktrees keep config in the common
+// repository directory.
+func gitConfigPath(gitDir string) string {
+	configPath := filepath.Join(gitDir, "config")
+	if _, err := os.Stat(configPath); !errors.Is(err, os.ErrNotExist) {
+		return configPath
+	}
+	if common, ok := commonDir(gitDir); ok {
+		return filepath.Join(filepath.Clean(common), "config")
+	}
+	return configPath
+}
+
+// scanOriginURL returns the first `url =` value under [remote "origin"]
+// in a git config. found is false when there is none, and err then
+// carries any read failure.
+func scanOriginURL(r io.Reader) (url string, found bool, err error) {
+	var inOrigin bool
+	s := bufio.NewScanner(r)
+	for s.Scan() {
+		if value, ok := originURLLine(strings.TrimSpace(s.Text()), &inOrigin); ok {
+			return value, true, nil
+		}
+	}
+	return "", false, s.Err()
+}
+
+// originURLLine interprets one trimmed config line, tracking in *inOrigin
+// whether the current section is [remote "origin"], and returns the url
+// value when the line is that section's url entry.
+func originURLLine(line string, inOrigin *bool) (string, bool) {
+	if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, ";") {
+		return "", false
+	}
+	if strings.HasPrefix(line, "[") {
+		// A new section ends the previous one. The origin section header
+		// can appear as `[remote "origin"]` or with extra whitespace.
+		*inOrigin = strings.EqualFold(strings.Join(strings.Fields(line), " "), `[remote "origin"]`)
+		return "", false
+	}
+	if !*inOrigin {
+		return "", false
+	}
+	k, v, ok := strings.Cut(line, "=")
+	if !ok || !strings.EqualFold(strings.TrimSpace(k), "url") {
+		return "", false
+	}
+	value := strings.Trim(strings.TrimSpace(v), `"`)
+	return strings.ReplaceAll(value, `\\`, `\`), true
 }
 
 // Dir resolves targetDir to its Git metadata directory, transparently
