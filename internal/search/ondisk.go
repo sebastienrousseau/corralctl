@@ -389,9 +389,12 @@ func decodeIndex(data []byte, want DiskFingerprint) (*Index, error) {
 }
 
 // splitPaths splits the NUL-terminated path block, which must hold exactly
-// nFiles paths.
+// nFiles paths. nFiles comes from the file, so it only sizes the slice up
+// to what the block can hold: every path ends in a NUL, so a block of n
+// bytes holds at most n paths, and a corrupt count fails the length check
+// below instead of reserving gigabytes first.
 func splitPaths(block []byte, nFiles int) ([]string, error) {
-	files := make([]string, 0, nFiles)
+	files := make([]string, 0, min(nFiles, len(block)))
 	start := 0
 	for i, b := range block {
 		if b == 0 {

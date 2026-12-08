@@ -406,3 +406,26 @@ func TestOpenIndexRefusesABrokenOffsetTable(t *testing.T) {
 		})
 	}
 }
+
+func TestOpenIndexRefusesAnInflatedFileCount(t *testing.T) {
+	ix := smallIndex(t)
+	path := filepath.Join(t.TempDir(), "x.idx")
+	if err := WriteIndex(path, ix, testFP); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(path) //nolint:gosec // a path this test just wrote
+	if err != nil {
+		t.Fatal(err)
+	}
+	// One flipped high byte in the file count once made OpenIndex reserve
+	// room for that many paths before counting them, and a 34 GB request
+	// killed the process instead of failing the open. The count must be
+	// checked against the path block, not trusted to size an allocation.
+	binary.LittleEndian.PutUint32(b[12:], math.MaxUint32)
+	if err := os.WriteFile(path, b, 0o600); err != nil { //nolint:gosec // a path this test just wrote, under t.TempDir()
+		t.Fatal(err)
+	}
+	if _, err := OpenIndex(path, testFP); !errors.Is(err, errWrongFormat) {
+		t.Fatalf("an index claiming %d files opened with %v", uint32(math.MaxUint32), err)
+	}
+}
