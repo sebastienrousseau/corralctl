@@ -259,6 +259,43 @@ jobs:
           version: '~> v2'
           args: check
 
+  # The release workflow's dry run, on every release pull request, so a
+  # change that breaks packaging fails here and not after the tag. `check`
+  # above validates the configuration; this builds what a tag would: every
+  # archive, package, the multi-arch image and the cask, with publish, sign
+  # and announce skipped. Read-only: nothing leaves the runner.
+  release-snapshot:
+    name: Release Snapshot
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          show-progress: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.10'
+          cache: false
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the release without publishing
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          distribution: goreleaser
+          version: '~> v2'
+          args: release --clean --snapshot --skip=publish,sign,announce
+
   docs-check:
     name: Documentation Coverage Check
     runs-on: ubuntu-latest

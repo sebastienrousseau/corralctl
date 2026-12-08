@@ -16,6 +16,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   push. A destination no clone has been mirrored to yet is reported as
   untested rather than passed. Exit status is non-zero when any check
   fails.
+- `make mutation PKG=./internal/<pkg>` runs gremlins (pinned) over one
+  package and lists the mutants no test kills. It is a by-hand check, not
+  a CI gate. Its first run on `internal/mirror` found six untested
+  boundaries, now tested: 87 of 91 viable mutants are killed, and the
+  four that live cannot change behaviour.
+- Release pull requests run the release workflow's dry run in CI
+  (Release Snapshot): every archive, package, the multi-arch image and
+  the cask are built, with nothing published or signed, so a packaging
+  break fails the pull request rather than the tag.
 
 ### Fixed
 
