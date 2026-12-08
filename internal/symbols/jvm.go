@@ -401,13 +401,14 @@ func (s *kotlinScan) function(raw string, i int, owner string, lineNo int, expor
 	if receiver == "" {
 		receiver = owner
 	}
-	switch {
-	case name == "":
-	case receiver == "":
-		s.add(name, KindFunc, "", lineNo, exported)
-	default:
-		s.add(name, KindMethod, receiver, lineNo, exported)
+	if name == "" {
+		return
 	}
+	kind := KindMethod
+	if receiver == "" {
+		kind = KindFunc
+	}
+	s.add(name, kind, receiver, lineNo, exported)
 }
 
 // skipTypeParams skips a `<T>` list at i, as in `fun <T> foo()`.

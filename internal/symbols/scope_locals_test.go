@@ -70,10 +70,11 @@ let top = 4
 	}
 }
 
-// TestKotlinNamelessTypeDeclaresNothing: a class keyword with no name
-// after it, as on a line cut mid-declaration, records nothing.
+// TestKotlinNamelessTypeDeclaresNothing: a class, interface or fun
+// keyword with no name after it, as on a line cut mid-declaration,
+// records nothing.
 func TestKotlinNamelessTypeDeclaresNothing(t *testing.T) {
-	got, err := extractKotlin("x.kt", []byte("class\ninterface (\n"), "kotlin")
+	got, err := extractKotlin("x.kt", []byte("class\ninterface (\nfun (x: Int) = x\n"), "kotlin")
 	if err != nil || len(got) != 0 {
 		t.Fatalf("extractKotlin = %+v, %v; want nothing", got, err)
 	}
