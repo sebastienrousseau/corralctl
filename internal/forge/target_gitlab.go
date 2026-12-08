@@ -50,28 +50,9 @@ func (g GitLab) EnsureRepo(ctx context.Context, owner string, spec RepoSpec, opt
 		return Remote{}, err
 	}
 
-	visibility := "public"
-	if spec.Private {
-		visibility = "private"
-	}
-	payload := map[string]any{
-		"name":                   spec.Name,
-		"path":                   spec.Name,
-		"description":            spec.Description,
-		"visibility":             visibility,
-		"initialize_with_readme": false,
-	}
-	if owner != opts.Login {
-		var ns struct {
-			ID int64 `json:"id"`
-		}
-		if _, err := c.call(ctx, http.MethodGet, "/api/v4/namespaces/"+url.PathEscape(owner), nil, &ns); err != nil {
-			return Remote{}, fmt.Errorf("resolving namespace %q: %w", owner, err)
-		}
-		if ns.ID == 0 {
-			return Remote{}, fmt.Errorf("namespace %q has no id", owner)
-		}
-		payload["namespace_id"] = ns.ID
+	payload, err := gitlabCreatePayload(ctx, c, owner, spec, opts.Login)
+	if err != nil {
+		return Remote{}, err
 	}
 	_, err = c.call(ctx, http.MethodPost, "/api/v4/projects", payload, &p)
 	switch {
@@ -85,6 +66,37 @@ func (g GitLab) EnsureRepo(ctx context.Context, owner string, spec RepoSpec, opt
 	default:
 		return Remote{}, err
 	}
+}
+
+// gitlabCreatePayload builds the create-project request for spec. A group
+// owner, anything other than login, is resolved to its namespace id by
+// path; a personal owner leaves namespace_id out (see EnsureRepo).
+func gitlabCreatePayload(ctx context.Context, c *restClient, owner string, spec RepoSpec, login string) (map[string]any, error) {
+	visibility := "public"
+	if spec.Private {
+		visibility = "private"
+	}
+	payload := map[string]any{
+		"name":                   spec.Name,
+		"path":                   spec.Name,
+		"description":            spec.Description,
+		"visibility":             visibility,
+		"initialize_with_readme": false,
+	}
+	if owner == login {
+		return payload, nil
+	}
+	var ns struct {
+		ID int64 `json:"id"`
+	}
+	if _, err := c.call(ctx, http.MethodGet, "/api/v4/namespaces/"+url.PathEscape(owner), nil, &ns); err != nil {
+		return nil, fmt.Errorf("resolving namespace %q: %w", owner, err)
+	}
+	if ns.ID == 0 {
+		return nil, fmt.Errorf("namespace %q has no id", owner)
+	}
+	payload["namespace_id"] = ns.ID
+	return payload, nil
 }
 
 // PushAuth implements Target. GitLab accepts a personal access token as

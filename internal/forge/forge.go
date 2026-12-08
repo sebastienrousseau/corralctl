@@ -291,21 +291,8 @@ func NormalizeLanguage(lang string) string {
 func Filter(repos []Repo, opts Options) []Repo {
 	out := repos[:0:0]
 	for _, r := range repos {
-		if !opts.IncludeForks && r.Fork {
+		if !keepRepo(r, opts) {
 			continue
-		}
-		if !opts.IncludeArchived && r.Archived {
-			continue
-		}
-		switch strings.ToLower(opts.Visibility) {
-		case "public":
-			if r.Visibility != "Public" {
-				continue
-			}
-		case "private":
-			if r.Visibility != "Private" {
-				continue
-			}
 		}
 		out = append(out, r)
 		if opts.Limit > 0 && len(out) >= opts.Limit {
@@ -313,6 +300,22 @@ func Filter(repos []Repo, opts Options) []Repo {
 		}
 	}
 	return out
+}
+
+// keepRepo reports whether r passes the fork, archive and visibility
+// options.
+func keepRepo(r Repo, opts Options) bool {
+	if (!opts.IncludeForks && r.Fork) || (!opts.IncludeArchived && r.Archived) {
+		return false
+	}
+	switch strings.ToLower(opts.Visibility) {
+	case "public":
+		return r.Visibility == "Public"
+	case "private":
+		return r.Visibility == "Private"
+	default:
+		return true
+	}
 }
 
 // Fetcher is the signature the engine's fetch seam has, expressed in this
@@ -380,16 +383,7 @@ func OwnerPrefixes(f Forge, owner, baseURL string, cloneURLs []string) []string 
 		if owner == "" {
 			return nil
 		}
-		hosts := map[string]struct{}{}
-		if f != nil {
-			for _, h := range f.Hosts() {
-				hosts[strings.ToLower(h)] = struct{}{}
-			}
-		}
-		if h := hostFromRemote(baseURL); h != "" {
-			hosts[strings.ToLower(h)] = struct{}{}
-		}
-		for h := range hosts {
+		for h := range declaredHosts(f, baseURL) {
 			seen[h+"/"+owner+"/"] = struct{}{}
 		}
 	}
@@ -400,6 +394,21 @@ func OwnerPrefixes(f Forge, owner, baseURL string, cloneURLs []string) []string 
 	}
 	sort.Strings(out)
 	return out
+}
+
+// declaredHosts is the lower-cased set of f's hosts plus baseURL's host,
+// the fallback OwnerPrefixes keys on when the listing gave no clone URLs.
+func declaredHosts(f Forge, baseURL string) map[string]struct{} {
+	hosts := map[string]struct{}{}
+	if f != nil {
+		for _, h := range f.Hosts() {
+			hosts[strings.ToLower(h)] = struct{}{}
+		}
+	}
+	if h := hostFromRemote(baseURL); h != "" {
+		hosts[strings.ToLower(h)] = struct{}{}
+	}
+	return hosts
 }
 
 // identityPrefix reduces a clone URL to everything before its final path

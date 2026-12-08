@@ -88,66 +88,83 @@ func (c *repoCollector) take(repo Repo) {
 // in flight, and absorbs them in page order so the result stays
 // deterministic regardless of completion order.
 func collectConcurrently(ctx context.Context, owner string, fetchPage pageFetcher, lastPage int, collector *repoCollector) error {
-	if collector.limit > 0 {
-		want := collector.remaining()
-		if want == 0 {
-			return nil
-		}
-		needed := (want+perPage-1)/perPage + 1
-		if capped := 1 + needed; capped < lastPage {
-			lastPage = capped
-		}
+	lastPage, ok := pagesWorthFetching(collector, lastPage)
+	if !ok {
+		return nil
 	}
 
-	var (
-		mu         sync.Mutex
-		errs       []error
-		resultsMap = make(map[int][]Repo)
-		sem        = make(chan struct{}, maxConcurrentPageFetches)
-		wg         sync.WaitGroup
-	)
-
+	pages := &concurrentPages{
+		results: make(map[int][]Repo),
+		sem:     make(chan struct{}, maxConcurrentPageFetches),
+	}
+	var wg sync.WaitGroup
 	for p := 2; p <= lastPage; p++ {
-		wg.Add(1)
-		go func(pNum int) {
-			defer wg.Done()
-			if err := acquirePageSlot(ctx, sem); err != nil {
-				mu.Lock()
-				errs = append(errs, err)
-				mu.Unlock()
-				return
-			}
-			defer func() { <-sem }()
-
-			pRepos, _, pErr := fetchPage(pNum)
-
-			var mapped []Repo
-			if pErr == nil {
-				mapped = make([]Repo, 0, len(pRepos))
-				for _, r := range pRepos {
-					mapped = append(mapped, mapRepository(r))
-				}
-			}
-
-			mu.Lock()
-			defer mu.Unlock()
-			if pErr != nil {
-				errs = append(errs, pErr)
-				return
-			}
-			resultsMap[pNum] = mapped
-		}(p)
+		wg.Go(func() { pages.fetch(ctx, fetchPage, p) })
 	}
 	wg.Wait()
 
-	if len(errs) > 0 {
-		return fmt.Errorf("failed listing repositories for '%s' (concurrent fetch failed): %w", owner, errs[0])
+	if len(pages.errs) > 0 {
+		return fmt.Errorf("failed listing repositories for '%s' (concurrent fetch failed): %w", owner, pages.errs[0])
 	}
 
 	for p := 2; p <= lastPage; p++ {
-		collector.absorbMapped(resultsMap[p])
+		collector.absorbMapped(pages.results[p])
 	}
 	return nil
+}
+
+// pagesWorthFetching caps lastPage at the pages a limited collector can
+// still use. ok is false when the collector needs nothing more.
+func pagesWorthFetching(collector *repoCollector, lastPage int) (int, bool) {
+	if collector.limit <= 0 {
+		return lastPage, true
+	}
+	want := collector.remaining()
+	if want == 0 {
+		return lastPage, false
+	}
+	needed := (want+perPage-1)/perPage + 1
+	return min(lastPage, 1+needed), true
+}
+
+// concurrentPages gathers the outcome of collectConcurrently's page fetches:
+// the mapped repositories by page number, and every error in arrival order.
+type concurrentPages struct {
+	mu      sync.Mutex
+	errs    []error
+	results map[int][]Repo
+	sem     chan struct{}
+}
+
+// fetch requests page pNum once a slot is free, mapping it outside the lock
+// and recording the page or its error.
+func (cp *concurrentPages) fetch(ctx context.Context, fetchPage pageFetcher, pNum int) {
+	if err := acquirePageSlot(ctx, cp.sem); err != nil {
+		cp.fail(err)
+		return
+	}
+	defer func() { <-cp.sem }()
+
+	pRepos, _, pErr := fetchPage(pNum)
+	if pErr != nil {
+		cp.fail(pErr)
+		return
+	}
+	mapped := make([]Repo, 0, len(pRepos))
+	for _, r := range pRepos {
+		mapped = append(mapped, mapRepository(r))
+	}
+
+	cp.mu.Lock()
+	defer cp.mu.Unlock()
+	cp.results[pNum] = mapped
+}
+
+// fail records err under the lock.
+func (cp *concurrentPages) fail(err error) {
+	cp.mu.Lock()
+	defer cp.mu.Unlock()
+	cp.errs = append(cp.errs, err)
 }
 
 // collectSequentially walks the NextPage chain from firstPage until the
@@ -267,47 +284,16 @@ func matchesLanguage(repo Repo, includeLang, excludeLang map[string]struct{}) bo
 
 func mapRepository(r *gh.Repository) Repo {
 	owner := r.GetOwner().GetLogin()
-	fullName := r.GetFullName()
-	if fullName == "" && owner != "" && r.GetName() != "" {
-		fullName = owner + "/" + r.GetName()
-	}
-	lang := "Other"
-	if r.Language != nil {
-		lang = *r.Language
-	}
-
-	visibility := "Public"
-	if r.GetPrivate() {
-		visibility = "Private"
-	}
-	if r.Visibility != nil && (*r.Visibility == "private" || *r.Visibility == "internal") {
-		visibility = "Private"
-	}
-
-	defaultBranch := "main"
-	if r.DefaultBranch != nil {
-		defaultBranch = *r.DefaultBranch
-	}
-
-	cloneURL := ""
-	if r.CloneURL != nil {
-		cloneURL = *r.CloneURL
-	}
-	sshURL := ""
-	if r.SSHURL != nil {
-		sshURL = *r.SSHURL
-	}
-
 	return Repo{
 		ID:             r.GetID(),
 		Owner:          owner,
-		FullName:       fullName,
+		FullName:       repoFullName(r, owner),
 		Name:           r.GetName(),
-		Language:       lang,
-		Visibility:     visibility,
-		DefaultBranch:  defaultBranch,
-		CloneURL:       cloneURL,
-		SSHURL:         sshURL,
+		Language:       stringOr(r.Language, "Other"),
+		Visibility:     repoVisibility(r),
+		DefaultBranch:  stringOr(r.DefaultBranch, "main"),
+		CloneURL:       r.GetCloneURL(),
+		SSHURL:         r.GetSSHURL(),
 		Fork:           r.GetFork(),
 		Archived:       r.GetArchived(),
 		PushedAt:       r.GetPushedAt().Time,
@@ -316,4 +302,37 @@ func mapRepository(r *gh.Repository) Repo {
 		IsMirror:       r.GetMirrorURL() != "",
 		CanBeSponsored: false,
 	}
+}
+
+// repoFullName is the repository's full name, or owner/name when the API
+// left it empty and both parts are known.
+func repoFullName(r *gh.Repository, owner string) string {
+	fullName := r.GetFullName()
+	if fullName == "" && owner != "" && r.GetName() != "" {
+		fullName = owner + "/" + r.GetName()
+	}
+	return fullName
+}
+
+// repoVisibility collapses the private flag and the visibility field to
+// "Public" or "Private"; "internal" counts as private.
+func repoVisibility(r *gh.Repository) string {
+	if r.GetPrivate() {
+		return "Private"
+	}
+	switch r.GetVisibility() {
+	case "private", "internal":
+		return "Private"
+	default:
+		return "Public"
+	}
+}
+
+// stringOr dereferences p, or returns fallback when p is nil. Unlike the
+// go-github getters, a present empty string is kept.
+func stringOr(p *string, fallback string) string {
+	if p == nil {
+		return fallback
+	}
+	return *p
 }

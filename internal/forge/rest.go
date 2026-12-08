@@ -381,25 +381,9 @@ func (c *restClient) call(ctx context.Context, method, path string, in, out any)
 	u := *c.base
 	u.Path = strings.TrimRight(u.Path, "/") + path
 
-	var body io.Reader
-	if in != nil {
-		b, err := json.Marshal(in)
-		if err != nil {
-			return 0, fmt.Errorf("encoding the request to %s: %w", u.Redacted(), err)
-		}
-		body = bytes.NewReader(b)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, u.String(), body)
+	req, err := c.newCallRequest(ctx, method, &u, in)
 	if err != nil {
 		return 0, err
-	}
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", c.userAgent)
-	if in != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	if c.token != "" {
-		req.Header.Set(c.tokenHeader, c.tokenPrefix+c.token)
 	}
 
 	resp, err := c.client.Do(req)
@@ -412,16 +396,50 @@ func (c *restClient) call(ctx context.Context, method, path string, in, out any)
 	if err != nil {
 		return resp.StatusCode, err
 	}
-	switch {
-	case resp.StatusCode == http.StatusUnauthorized, resp.StatusCode == http.StatusForbidden:
-		return resp.StatusCode, &AuthError{Status: resp.StatusCode, URL: u.Redacted(), Body: snippet(raw)}
-	case resp.StatusCode >= 400:
-		return resp.StatusCode, &StatusError{Status: resp.StatusCode, URL: u.Redacted(), Body: snippet(raw)}
-	}
-	if out != nil && len(bytes.TrimSpace(raw)) > 0 {
-		if err := json.Unmarshal(raw, out); err != nil {
-			return resp.StatusCode, fmt.Errorf("decoding %s: %w", u.Redacted(), err)
+	return resp.StatusCode, decodeCallResponse(resp.StatusCode, u.Redacted(), raw, out)
+}
+
+// newCallRequest builds call's request: in, when non-nil, JSON-encoded as
+// the body, and the headers and credential this forge expects.
+func (c *restClient) newCallRequest(ctx context.Context, method string, u *url.URL, in any) (*http.Request, error) {
+	var body io.Reader
+	if in != nil {
+		b, err := json.Marshal(in)
+		if err != nil {
+			return nil, fmt.Errorf("encoding the request to %s: %w", u.Redacted(), err)
 		}
+		body = bytes.NewReader(b)
 	}
-	return resp.StatusCode, nil
+	req, err := http.NewRequestWithContext(ctx, method, u.String(), body)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", c.userAgent)
+	if in != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if c.token != "" {
+		req.Header.Set(c.tokenHeader, c.tokenPrefix+c.token)
+	}
+	return req, nil
+}
+
+// decodeCallResponse turns call's response into an error for a 4xx or 5xx
+// status, and otherwise decodes a non-empty body into out when out is
+// non-nil. where is the redacted request URL the errors name.
+func decodeCallResponse(status int, where string, raw []byte, out any) error {
+	switch {
+	case status == http.StatusUnauthorized, status == http.StatusForbidden:
+		return &AuthError{Status: status, URL: where, Body: snippet(raw)}
+	case status >= 400:
+		return &StatusError{Status: status, URL: where, Body: snippet(raw)}
+	}
+	if out == nil || len(bytes.TrimSpace(raw)) == 0 {
+		return nil
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		return fmt.Errorf("decoding %s: %w", where, err)
+	}
+	return nil
 }

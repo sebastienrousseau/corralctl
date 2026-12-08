@@ -4,6 +4,7 @@
 package github
 
 import (
+	"context"
 	"errors"
 	"io"
 	"math/rand"
@@ -38,41 +39,64 @@ func (t *retryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		if !retry {
 			return resp, err
 		}
-		if resp != nil && resp.Body != nil {
-			_, _ = io.Copy(io.Discard, resp.Body)
-			_ = resp.Body.Close()
-		}
+		drainBody(resp)
 
 		if wait <= 0 {
 			wait = t.backoff(attempt)
 		}
-
-		// Sleeping past the operation's deadline helps nobody: the wait is
-		// guaranteed to lose the race below, and the caller then sees a bare
-		// "context deadline exceeded" that names neither the rate limit nor
-		// when it lifts. Report it now, while the reason is still known.
-		//
-		// This is the branch that could not previously be reached at all:
-		// with one 30s budget covering both the request and the whole
-		// operation, a reset further out than the remaining time always lost,
-		// so the rate-limit handling never completed a single wait.
-		if deadline, ok := req.Context().Deadline(); ok {
-			if remaining := time.Until(deadline); wait > remaining {
-				return nil, &RetryBudgetError{
-					Wait:      wait,
-					Remaining: remaining,
-					Status:    statusOf(resp),
-				}
-			}
+		if err := checkRetryBudget(req.Context(), wait, resp); err != nil {
+			return nil, err
 		}
-
-		timer := time.NewTimer(wait)
-		select {
-		case <-req.Context().Done():
-			timer.Stop()
-			return nil, req.Context().Err()
-		case <-timer.C:
+		if err := waitToRetry(req.Context(), wait); err != nil {
+			return nil, err
 		}
+	}
+}
+
+// drainBody discards and closes a response that is about to be retried, so
+// its connection can be reused.
+func drainBody(resp *http.Response) {
+	if resp != nil && resp.Body != nil {
+		_, _ = io.Copy(io.Discard, resp.Body)
+		_ = resp.Body.Close()
+	}
+}
+
+// checkRetryBudget refuses a wait that would end past ctx's deadline.
+//
+// Sleeping past the operation's deadline helps nobody: the wait is
+// guaranteed to lose the race in waitToRetry, and the caller then sees a
+// bare "context deadline exceeded" that names neither the rate limit nor
+// when it lifts. Report it now, while the reason is still known.
+//
+// This is the branch that could not previously be reached at all: with one
+// 30s budget covering both the request and the whole operation, a reset
+// further out than the remaining time always lost, so the rate-limit
+// handling never completed a single wait.
+func checkRetryBudget(ctx context.Context, wait time.Duration, resp *http.Response) error {
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		return nil
+	}
+	if remaining := time.Until(deadline); wait > remaining {
+		return &RetryBudgetError{
+			Wait:      wait,
+			Remaining: remaining,
+			Status:    statusOf(resp),
+		}
+	}
+	return nil
+}
+
+// waitToRetry waits for wait, or returns ctx's error if it ends first.
+func waitToRetry(ctx context.Context, wait time.Duration) error {
+	timer := time.NewTimer(wait)
+	select {
+	case <-ctx.Done():
+		timer.Stop()
+		return ctx.Err()
+	case <-timer.C:
+		return nil
 	}
 }
 
