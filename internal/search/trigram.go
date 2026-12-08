@@ -87,9 +87,12 @@ func BuildIndex(ctx context.Context, root string, allowed FileFilter) (*Index, e
 		truncated:  hitFileCap || skippedLarge,
 		incomplete: hitFileCap,
 	}
-	postings := make(map[trigramKey][]uint32, 1<<12)
+	b := indexBuilder{
+		ix:       ix,
+		postings: make(map[trigramKey][]uint32, 1<<12),
+		seen:     make(map[trigramKey]struct{}, 1<<12),
+	}
 	buf := newFileBuffer()
-	seen := make(map[trigramKey]struct{}, 1<<12)
 
 	for i, rel := range paths {
 		if err := ctx.Err(); err != nil {
@@ -99,46 +102,52 @@ func BuildIndex(ctx context.Context, root string, allowed FileFilter) (*Index, e
 		if cap(data) > cap(buf.data) {
 			buf.data = data[:0]
 		}
-		switch status {
-		case indexSkipBinary:
-			continue
-		case indexAlwaysRead:
-			ix.foldRisk = append(ix.foldRisk, uint32(i))
-			continue
-		}
-
-		clear(seen)
-		for j := 0; j+2 < len(data); j++ {
-			seen[key(lowerASCII(data[j]), lowerASCII(data[j+1]), lowerASCII(data[j+2]))] = struct{}{}
-		}
-		if containsFoldRisk(data) {
-			ix.foldRisk = append(ix.foldRisk, uint32(i))
-		}
-		for k := range seen {
-			postings[k] = append(postings[k], uint32(i))
-		}
+		b.add(uint32(i), data, status)
 	}
 
-	ix.freeze(postings)
+	ix.freeze(b.postings)
 	return ix, nil
+}
+
+// indexBuilder accumulates the build-time posting map for BuildIndex.
+type indexBuilder struct {
+	ix       *Index
+	postings map[trigramKey][]uint32
+	// seen is reused across files to collect one file's distinct trigrams.
+	seen map[trigramKey]struct{}
+}
+
+// add records file id, read as data and classified as status.
+func (b *indexBuilder) add(id uint32, data []byte, status indexStatus) {
+	switch status {
+	case indexSkipBinary:
+		return
+	case indexAlwaysRead:
+		b.ix.foldRisk = append(b.ix.foldRisk, id)
+		return
+	}
+
+	collectTrigrams(b.seen, data)
+	if containsFoldRisk(data) {
+		b.ix.foldRisk = append(b.ix.foldRisk, id)
+	}
+	for k := range b.seen {
+		b.postings[k] = append(b.postings[k], id)
+	}
+}
+
+// collectTrigrams resets seen to the distinct case-folded trigrams of data.
+func collectTrigrams(seen map[trigramKey]struct{}, data []byte) {
+	clear(seen)
+	for j := 0; j+2 < len(data); j++ {
+		seen[key(lowerASCII(data[j]), lowerASCII(data[j+1]), lowerASCII(data[j+2]))] = struct{}{}
+	}
 }
 
 // freeze converts the build-time map into the flat form the queries use.
 func (ix *Index) freeze(postings map[trigramKey][]uint32) {
-	common := int(float64(len(ix.files)) * commonTrigramFraction)
-	if common < minPrunedPostings {
-		common = minPrunedPostings
-	}
-
-	keys := make([]uint32, 0, len(postings))
-	kept := 0
-	for k, v := range postings {
-		keys = append(keys, uint32(k))
-		if len(v) <= common {
-			kept += len(v)
-		}
-	}
-	sort.Slice(keys, func(a, b int) bool { return keys[a] < keys[b] })
+	common := max(int(float64(len(ix.files))*commonTrigramFraction), minPrunedPostings)
+	keys, kept := sortedTrigrams(postings, common)
 
 	ix.trigrams = keys
 	ix.offs = make([]uint32, len(keys)+1)
@@ -154,6 +163,21 @@ func (ix *Index) freeze(postings map[trigramKey][]uint32) {
 	}
 	ix.offs[len(keys)] = uint32(len(ix.posts)) //nolint:gosec // same bound as the loop above
 	ix.bytes = ix.estimateBytes()
+}
+
+// sortedTrigrams returns the trigrams of postings in ascending order, and
+// how many postings survive pruning lists longer than common.
+func sortedTrigrams(postings map[trigramKey][]uint32, common int) ([]uint32, int) {
+	keys := make([]uint32, 0, len(postings))
+	kept := 0
+	for k, v := range postings {
+		keys = append(keys, uint32(k))
+		if len(v) <= common {
+			kept += len(v)
+		}
+	}
+	sort.Slice(keys, func(a, b int) bool { return keys[a] < keys[b] })
+	return keys, kept
 }
 
 // minPrunedPostings is the shortest posting list worth dropping.

@@ -52,32 +52,33 @@ func NeedsUnicodeFold(data []byte) bool { return containsFoldRisk(data) }
 // searched and the earlier taken, because a match may start with either.
 func (m *Matcher) indexFold(line []byte) int {
 	n := m.foldNeedle
-	if len(n) == 0 || len(line) < len(n) {
+	last := len(line) - len(n)
+	if len(n) == 0 || last < 0 {
 		return -1
 	}
-	lo, up := n[0], m.foldFirstUpper
-	from := 0
-	for from+len(n) <= len(line) {
-		rest := line[from:]
-		i := bytes.IndexByte(rest, lo)
-		if lo != up {
-			if j := bytes.IndexByte(rest, up); j >= 0 && (i < 0 || j < i) {
-				i = j
-			}
-		}
-		if i < 0 {
-			return -1
-		}
+	for from := 0; from <= last; {
+		i := indexEitherByte(line[from:], n[0], m.foldFirstUpper)
 		at := from + i
-		if at+len(n) > len(line) {
+		if i < 0 || at > last {
 			return -1
 		}
-		if equalFoldASCII(line[at:at+len(n)], n) {
+		if equalFoldASCII(line[at:], n) {
 			return at
 		}
 		from = at + 1
 	}
 	return -1
+}
+
+// indexEitherByte returns the offset of the first lo or up in rest, or -1.
+func indexEitherByte(rest []byte, lo, up byte) int {
+	i := bytes.IndexByte(rest, lo)
+	if lo != up {
+		if j := bytes.IndexByte(rest, up); j >= 0 && (i < 0 || j < i) {
+			i = j
+		}
+	}
+	return i
 }
 
 // equalFoldASCII compares a candidate against an already-lowercased needle.

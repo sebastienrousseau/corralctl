@@ -128,35 +128,17 @@ func searchPaths(ctx context.Context, root string, m *Matcher, paths []string, t
 	}
 
 	var (
-		mu      sync.Mutex
-		next    atomic.Int64
-		wg      sync.WaitGroup
-		hitsCap atomic.Bool
+		mu sync.Mutex
+		wg sync.WaitGroup
 	)
+	s := &pathSearch{ctx: ctx, root: root, m: m, paths: paths}
 	workers := clampWorkers(min(searchWorkers(), len(paths)))
 
 	wg.Add(workers)
 	for w := 0; w < workers; w++ {
 		go func() {
 			defer wg.Done()
-			var local []Hit
-			buf := &fileBuffers{data: make([]byte, 0, 64*1024)}
-			for {
-				i := int(next.Add(1)) - 1
-				if i >= len(paths) || ctx.Err() != nil || hitsCap.Load() {
-					break
-				}
-				fileHits, more := searchFile(root, paths[i], m, buf)
-				local = append(local, fileHits...)
-				if more {
-					hitsCap.Store(true)
-					break
-				}
-				if len(local) >= m.MaxHits() {
-					hitsCap.Store(true)
-					break
-				}
-			}
+			local := s.run()
 			if len(local) == 0 {
 				return
 			}
@@ -167,79 +149,142 @@ func searchPaths(ctx context.Context, root string, m *Matcher, paths []string, t
 	}
 	wg.Wait()
 
-	sort.Slice(res.Hits, func(i, j int) bool {
-		a, b := res.Hits[i], res.Hits[j]
-		if a.File != b.File {
-			return a.File < b.File
-		}
-		return a.Line < b.Line
-	})
+	sortHits(res.Hits)
 
 	if len(res.Hits) > m.MaxHits() {
 		res.Hits = res.Hits[:m.MaxHits()]
 		res.Truncated = true
 	}
-	if hitsCap.Load() {
+	if s.hitsCap.Load() {
 		res.Truncated = true
 	}
 	return res
 }
 
+// pathSearch is the state searchPaths' workers share.
+type pathSearch struct {
+	ctx   context.Context
+	root  string
+	m     *Matcher
+	paths []string
+	// next is the index of the next path to claim, plus one.
+	next atomic.Int64
+	// hitsCap records that a worker reached the hit cap.
+	hitsCap atomic.Bool
+}
+
+// run is one worker: it claims paths until they, the context or the hit
+// budget run out, and returns the hits it found.
+func (s *pathSearch) run() []Hit {
+	var local []Hit
+	buf := &fileBuffers{data: make([]byte, 0, 64*1024)}
+	for {
+		i := int(s.next.Add(1)) - 1
+		if i >= len(s.paths) || s.ctx.Err() != nil || s.hitsCap.Load() {
+			return local
+		}
+		fileHits, more := searchFile(s.root, s.paths[i], s.m, buf)
+		local = append(local, fileHits...)
+		if more || len(local) >= s.m.MaxHits() {
+			s.hitsCap.Store(true)
+			return local
+		}
+	}
+}
+
+// sortHits puts hits in walk order: by file, then by line.
+func sortHits(hits []Hit) {
+	sort.Slice(hits, func(i, j int) bool {
+		a, b := hits[i], hits[j]
+		if a.File != b.File {
+			return a.File < b.File
+		}
+		return a.Line < b.Line
+	})
+}
+
 // discover collects the searchable files, in walk order.
 func discover(ctx context.Context, root string, includeTests bool, pathGlob string, allowed FileFilter) ([]string, bool, bool, error) {
-	var (
-		paths        []string
-		hitFileCap   bool
-		skippedLarge bool
-	)
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if walkErr != nil {
-			if d != nil && d.IsDir() {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		if d.IsDir() {
-			if path != root && skipDir(d.Name()) {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		// A symlink is never searched: a clone can commit one pointing
-		// anywhere on disk, or at a refused file under an allowed name.
-		// searchFile refuses links too, for a path swapped after this walk.
-		if d.Type()&fs.ModeSymlink != 0 {
-			return nil
-		}
-		if len(paths) >= maxFilesPerRepo {
-			hitFileCap = true
-			return fs.SkipAll
-		}
-		rel := filepath.ToSlash(strings.TrimPrefix(path, root+string(filepath.Separator)))
-
-		if !includeTests && IsTestFile(rel) {
-			return nil
-		}
-		if pathGlob != "" && !matchGlob(pathGlob, rel) {
-			return nil
-		}
-		if allowed != nil && !allowed(rel) {
-			return nil
-		}
-		if info, statErr := d.Info(); statErr == nil && info.Size() > maxFileBytes {
-			skippedLarge = true
-			return nil
-		}
-		paths = append(paths, rel)
-		return nil
-	})
+	w := &discovery{ctx: ctx, root: root, includeTests: includeTests, pathGlob: pathGlob, allowed: allowed}
+	err := filepath.WalkDir(root, w.visit)
 	if err != nil && ctx.Err() != nil {
 		return nil, false, false, err
 	}
-	return paths, hitFileCap, skippedLarge, nil
+	return w.paths, w.hitFileCap, w.skippedLarge, nil
+}
+
+// discovery is the state of one discover walk.
+type discovery struct {
+	ctx          context.Context
+	root         string
+	includeTests bool
+	pathGlob     string
+	allowed      FileFilter
+
+	paths        []string
+	hitFileCap   bool
+	skippedLarge bool
+}
+
+// visit is the WalkDir callback.
+func (w *discovery) visit(path string, d fs.DirEntry, walkErr error) error {
+	if w.ctx.Err() != nil {
+		return w.ctx.Err()
+	}
+	if walkErr != nil {
+		return skipDirOnError(d)
+	}
+	if d.IsDir() {
+		return w.enterDir(path, d)
+	}
+	// A symlink is never searched: a clone can commit one pointing
+	// anywhere on disk, or at a refused file under an allowed name.
+	// searchFile refuses links too, for a path swapped after this walk.
+	if d.Type()&fs.ModeSymlink != 0 {
+		return nil
+	}
+	if len(w.paths) >= maxFilesPerRepo {
+		w.hitFileCap = true
+		return fs.SkipAll
+	}
+	rel := filepath.ToSlash(strings.TrimPrefix(path, w.root+string(filepath.Separator)))
+	if !w.wanted(rel) {
+		return nil
+	}
+	if info, statErr := d.Info(); statErr == nil && info.Size() > maxFileBytes {
+		w.skippedLarge = true
+		return nil
+	}
+	w.paths = append(w.paths, rel)
+	return nil
+}
+
+// skipDirOnError skips a directory that could not be read, and ignores a
+// file that could not be.
+func skipDirOnError(d fs.DirEntry) error {
+	if d != nil && d.IsDir() {
+		return fs.SkipDir
+	}
+	return nil
+}
+
+// enterDir decides whether the walk descends into a directory.
+func (w *discovery) enterDir(path string, d fs.DirEntry) error {
+	if path != w.root && skipDir(d.Name()) {
+		return fs.SkipDir
+	}
+	return nil
+}
+
+// wanted applies the test, glob and caller filters to a relative path.
+func (w *discovery) wanted(rel string) bool {
+	if !w.includeTests && IsTestFile(rel) {
+		return false
+	}
+	if w.pathGlob != "" && !matchGlob(w.pathGlob, rel) {
+		return false
+	}
+	return w.allowed == nil || w.allowed(rel)
 }
 
 // matchGlob reports whether rel matches the pattern, against both the full

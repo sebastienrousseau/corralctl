@@ -30,22 +30,9 @@ var candidateScratchPool = sync.Pool{
 // which is what happens for a regex, for a pattern too short to yield a
 // trigram, and for a truncated index.
 func (ix *Index) Candidates(m *Matcher) ([]string, bool) {
-	if ix == nil || ix.incomplete {
+	pattern, ok := ix.prefilterPattern(m)
+	if !ok {
 		return nil, false
-	}
-	if !m.CanPrefilter() {
-		return nil, false
-	}
-	pattern := m.indexPattern()
-	if len(pattern) < 3 {
-		return nil, false
-	}
-	if m.caseFolded {
-		for _, b := range pattern {
-			if b > 0x7F {
-				return nil, false
-			}
-		}
 	}
 
 	scratch := candidateScratchPool.Get().(*candidateScratch)
@@ -53,53 +40,14 @@ func (ix *Index) Candidates(m *Matcher) ([]string, bool) {
 	scratch.bufB = scratch.bufB[:0]
 	defer candidateScratchPool.Put(scratch)
 
-	var acc []uint32
-	first := true
-	useBufA := true
-	for j := 0; j+2 < len(pattern); j++ {
-		k := key(lowerASCII(pattern[j]), lowerASCII(pattern[j+1]), lowerASCII(pattern[j+2]))
-		list, known := ix.lookupList(k)
-		if !known {
-			acc, first = nil, false
-			break
-		}
-		if len(list) == 0 {
-			continue
-		}
-		if first {
-			acc, first = list, false
-			continue
-		}
-		if useBufA {
-			scratch.bufA = intersect(scratch.bufA, acc, list)
-			acc = scratch.bufA
-		} else {
-			scratch.bufB = intersect(scratch.bufB, acc, list)
-			acc = scratch.bufB
-		}
-		useBufA = !useBufA
-		if len(acc) == 0 {
-			break
-		}
-	}
-	if first {
+	acc, useBufA, narrowed := ix.intersectTrigrams(scratch, pattern)
+	if !narrowed {
 		return nil, false
 	}
 
-	extra := ix.foldRisk
-	if !m.caseFolded {
-		extra = nil
-	}
-
-	var merged []uint32
-	if len(extra) == 0 {
-		merged = acc
-	} else {
-		targetBuf := scratch.bufA
-		if !useBufA {
-			targetBuf = scratch.bufB
-		}
-		merged = mergeSorted(targetBuf, acc, extra)
+	merged := acc
+	if m.caseFolded && len(ix.foldRisk) > 0 {
+		merged = mergeSorted(scratch.spare(useBufA), acc, ix.foldRisk)
 	}
 
 	out := make([]string, 0, len(merged))
@@ -107,6 +55,68 @@ func (ix *Index) Candidates(m *Matcher) ([]string, bool) {
 		out = append(out, ix.files[id])
 	}
 	return out, true
+}
+
+// prefilterPattern returns the literal the index can narrow m by, or false
+// when the index has no opinion on m.
+func (ix *Index) prefilterPattern(m *Matcher) ([]byte, bool) {
+	if ix == nil || ix.incomplete || !m.CanPrefilter() {
+		return nil, false
+	}
+	pattern := m.indexPattern()
+	if len(pattern) < 3 {
+		return nil, false
+	}
+	if m.caseFolded && !asciiFoldable(pattern) {
+		return nil, false
+	}
+	return pattern, true
+}
+
+// intersectTrigrams intersects the posting lists of every trigram in
+// pattern. It reports which scratch buffer is free next and whether any
+// trigram narrowed the search at all.
+func (ix *Index) intersectTrigrams(scratch *candidateScratch, pattern []byte) ([]uint32, bool, bool) {
+	var acc []uint32
+	first := true
+	useBufA := true
+	for j := 0; j+2 < len(pattern); j++ {
+		list, known := ix.lookupList(key(lowerASCII(pattern[j]), lowerASCII(pattern[j+1]), lowerASCII(pattern[j+2])))
+		if !known {
+			return nil, useBufA, true
+		}
+		switch {
+		case len(list) == 0:
+			continue
+		case first:
+			acc, first = list, false
+			continue
+		}
+		acc = scratch.intersectInto(useBufA, acc, list)
+		useBufA = !useBufA
+		if len(acc) == 0 {
+			break
+		}
+	}
+	return acc, useBufA, !first
+}
+
+// intersectInto intersects acc with list into bufA or bufB.
+func (s *candidateScratch) intersectInto(useBufA bool, acc, list []uint32) []uint32 {
+	if useBufA {
+		s.bufA = intersect(s.bufA, acc, list)
+		return s.bufA
+	}
+	s.bufB = intersect(s.bufB, acc, list)
+	return s.bufB
+}
+
+// spare returns the scratch buffer the accumulator is not held in.
+func (s *candidateScratch) spare(useBufA bool) []uint32 {
+	if useBufA {
+		return s.bufA
+	}
+	return s.bufB
 }
 
 // intersect appends ids present in both sorted lists into dst, resetting dst's length.
@@ -132,23 +142,18 @@ func intersect(dst, a, b []uint32) []uint32 {
 // keeping order and dropping duplicates so candidates stay in walk order.
 func mergeSorted(dst, a, b []uint32) []uint32 {
 	out := dst[:0]
-	i, j := 0, 0
-	for i < len(a) && j < len(b) {
-		switch {
-		case a[i] == b[j]:
-			out = append(out, a[i])
-			i++
-			j++
-		case a[i] < b[j]:
-			out = append(out, a[i])
-			i++
-		default:
-			out = append(out, b[j])
-			j++
+	for len(a) > 0 && len(b) > 0 {
+		x, y := a[0], b[0]
+		if x <= y {
+			a = a[1:]
 		}
+		if y <= x {
+			b = b[1:]
+		}
+		out = append(out, min(x, y))
 	}
-	out = append(out, a[i:]...)
-	return append(out, b[j:]...)
+	out = append(out, a...)
+	return append(out, b...)
 }
 
 // FilterCandidates applies the per-query filters the index cannot hold.
