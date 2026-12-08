@@ -11,6 +11,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/sebastienrousseau/corralctl/internal/github"
 	"github.com/sebastienrousseau/corralctl/internal/version"
 )
 
@@ -33,6 +34,9 @@ func completeSlashCommand(filter string) (string, bool) {
 	return "", false
 }
 
+// tableRows is how many repository rows the custom table always occupies.
+const tableRows = 12
+
 func (m *selectorModel) renderCustomTable() string {
 	var sb strings.Builder
 
@@ -46,81 +50,72 @@ func (m *selectorModel) renderCustomTable() string {
 	sb.WriteString(lipgloss.NewStyle().Foreground(lipgloss.Color("238")).Render("─"+strings.Repeat("─", 69)) + "\n")
 
 	cursor := m.table.Cursor()
-	start := 0
-	if cursor >= 10 {
-		start = cursor - 9
-	}
-	end := start + 12
-	if end > len(m.filteredRepos) {
-		end = len(m.filteredRepos)
-	}
-
+	start, end := tableWindow(cursor, len(m.filteredRepos))
 	for i := start; i < end; i++ {
-		r := m.filteredRepos[i]
-
-		var checkChar string
-		if m.selected[repoSelectionKey(r)] {
-			checkChar = "✔"
-		} else {
-			checkChar = "·"
-		}
-
-		repoVal := repoDisplayName(r)
-		if len(repoVal) > 35 {
-			repoVal = repoVal[:32] + "..."
-		}
-
-		langVal := r.Language
-		if len(langVal) > 15 {
-			langVal = langVal[:12] + "..."
-		}
-
-		visVal := strings.ToLower(r.Visibility)
-		if len(visVal) > 10 {
-			visVal = visVal[:7] + "..."
-		}
-
-		if i == cursor {
-			repoStr := fmt.Sprintf("%-35s", repoVal)
-			langStr := fmt.Sprintf("%-15s", langVal)
-			visStr := fmt.Sprintf("%-10s", visVal)
-			rowContent := fmt.Sprintf("%s    %s  %s  %s", checkChar, repoStr, langStr, visStr)
-
-			sb.WriteString(lipgloss.NewStyle().
-				Foreground(lipgloss.Color("255")).
-				Background(lipgloss.Color("#F56B5E")).
-				Bold(true).
-				Render(rowContent) + "\n")
-		} else {
-			styledCheck := lipgloss.NewStyle().Foreground(lipgloss.Color("240")).Render(checkChar)
-			if m.selected[repoSelectionKey(r)] {
-				styledCheck = lipgloss.NewStyle().Foreground(lipgloss.Color("#F56B5E")).Render(checkChar)
-			}
-			repoStr := lipgloss.NewStyle().Foreground(lipgloss.Color("255")).Render(fmt.Sprintf("%-35s", repoVal))
-			langStr := lipgloss.NewStyle().Foreground(lipgloss.Color("244")).Render(fmt.Sprintf("%-15s", langVal))
-			visStr := lipgloss.NewStyle().Foreground(lipgloss.Color("244")).Render(fmt.Sprintf("%-10s", visVal))
-
-			_, _ = fmt.Fprintf(&sb, "%s    %s  %s  %s\n", styledCheck, repoStr, langStr, visStr)
-		}
+		sb.WriteString(m.renderTableRow(m.filteredRepos[i], i == cursor))
 	}
 
 	visibleRows := end - start
-	for i := visibleRows; i < 12; i++ {
+	for i := visibleRows; i < tableRows; i++ {
 		sb.WriteString("\n")
 	}
 
 	return sb.String()
 }
 
-func (m *selectorModel) View() string {
-	var header string
-	if os.Getenv("CORRAL_SHOW_LOGO") != "0" {
-		header = GetStyledLogo()
-	} else {
-		header = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("205")).Render("Corral - Select Repositories") + "\n\n"
+// tableWindow returns the [start, end) range of rows to show so that the
+// cursor stays on screen.
+func tableWindow(cursor, total int) (int, int) {
+	start := 0
+	if cursor >= 10 {
+		start = cursor - 9
+	}
+	return start, min(start+tableRows, total)
+}
+
+// truncateCell shortens s to width, ending it with "..." when it is cut.
+func truncateCell(s string, width int) string {
+	if len(s) > width {
+		return s[:width-3] + "..."
+	}
+	return s
+}
+
+// renderTableRow renders one repository row, highlighted when it is under
+// the cursor.
+func (m *selectorModel) renderTableRow(r github.Repo, atCursor bool) string {
+	isSelected := m.selected[repoSelectionKey(r)]
+	checkChar := "·"
+	if isSelected {
+		checkChar = "✔"
 	}
 
-	out := header
+	repoStr := fmt.Sprintf("%-35s", truncateCell(repoDisplayName(r), 35))
+	langStr := fmt.Sprintf("%-15s", truncateCell(r.Language, 15))
+	visStr := fmt.Sprintf("%-10s", truncateCell(strings.ToLower(r.Visibility), 10))
+
+	if atCursor {
+		rowContent := fmt.Sprintf("%s    %s  %s  %s", checkChar, repoStr, langStr, visStr)
+		return lipgloss.NewStyle().
+			Foreground(lipgloss.Color("255")).
+			Background(lipgloss.Color("#F56B5E")).
+			Bold(true).
+			Render(rowContent) + "\n"
+	}
+
+	checkColor := lipgloss.Color("240")
+	if isSelected {
+		checkColor = lipgloss.Color("#F56B5E")
+	}
+	styledCheck := lipgloss.NewStyle().Foreground(checkColor).Render(checkChar)
+	repoStr = lipgloss.NewStyle().Foreground(lipgloss.Color("255")).Render(repoStr)
+	langStr = lipgloss.NewStyle().Foreground(lipgloss.Color("244")).Render(langStr)
+	visStr = lipgloss.NewStyle().Foreground(lipgloss.Color("244")).Render(visStr)
+	return fmt.Sprintf("%s    %s  %s  %s\n", styledCheck, repoStr, langStr, visStr)
+}
+
+func (m *selectorModel) View() string {
+	out := selectorHeader()
 
 	if m.loading {
 		out += fmt.Sprintf("   %s Loading repositories...\n\n", m.spinner.View())
@@ -134,24 +129,7 @@ func (m *selectorModel) View() string {
 		return out
 	}
 
-	var promptStr string
-	if strings.HasPrefix(m.filter, "/") {
-		labelStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("252"))
-		cmdStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#F56B5E"))
-		suggStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
-		var suggestion string
-		commands := []string{"/exit", "/quit", "/help", "/all", "/none", "/sort"}
-		for _, cmd := range commands {
-			if len(cmd) > len(m.filter) && strings.HasPrefix(cmd, m.filter) {
-				suggestion = cmd[len(m.filter):]
-				break
-			}
-		}
-		promptStr = labelStyle.Render("  Command: ") + cmdStyle.Render(m.filter) + labelStyle.Render("_") + suggStyle.Render(suggestion)
-	} else {
-		promptStr = lipgloss.NewStyle().Foreground(lipgloss.Color("252")).Render(fmt.Sprintf("  Search repositories (%d found): %s_", len(m.filteredRepos), m.filter))
-	}
-	out += promptStr + "\n"
+	out += m.renderPrompt() + "\n"
 
 	divider := lipgloss.NewStyle().Foreground(lipgloss.Color("238")).Render("  " + strings.Repeat("─", 58))
 	out += divider + "\n\n"
@@ -160,32 +138,62 @@ func (m *selectorModel) View() string {
 		out += "  " + lipgloss.NewStyle().Foreground(lipgloss.Color("196")).Render(m.cmdErr) + "\n\n"
 	}
 
-	if m.showHelp {
-		out += m.renderHelpPanel() + "\n"
-	} else {
-		tableStr := m.renderCustomTable()
-		indentedTable := ""
-		for _, line := range strings.Split(tableStr, "\n") {
-			indentedTable += "  " + line + "\n"
-		}
-		out += indentedTable + "\n"
-	}
-
-	keyStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#F56B5E")).Bold(true)
-	descStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("243"))
-	sepStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("239"))
-
-	shortcutBar := fmt.Sprintf("  %s %s %s  %s %s %s  %s %s %s  %s %s %s  %s %s",
-		keyStyle.Render("[space]"), descStyle.Render("toggle"), sepStyle.Render("•"),
-		keyStyle.Render("[ctrl+a]"), descStyle.Render("all"), sepStyle.Render("•"),
-		keyStyle.Render("[ctrl+n]"), descStyle.Render("none"), sepStyle.Render("•"),
-		keyStyle.Render("[/]"), descStyle.Render("command"), sepStyle.Render("•"),
-		keyStyle.Render("[enter]"), descStyle.Render("confirm"),
-	)
-	out += shortcutBar + "\n"
+	out += m.renderBody()
+	out += renderShortcutBar() + "\n"
 	out += "\n" + m.renderFooter()
 
 	return out
+}
+
+// selectorHeader is the logo, or a plain title when CORRAL_SHOW_LOGO=0.
+func selectorHeader() string {
+	if os.Getenv("CORRAL_SHOW_LOGO") != "0" {
+		return GetStyledLogo()
+	}
+	return lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("205")).Render("Corral - Select Repositories") + "\n\n"
+}
+
+// renderPrompt renders the filter line: a command prompt with the completion
+// suggested while a slash command is typed, and the search prompt otherwise.
+func (m *selectorModel) renderPrompt() string {
+	if !strings.HasPrefix(m.filter, "/") {
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("252")).Render(fmt.Sprintf("  Search repositories (%d found): %s_", len(m.filteredRepos), m.filter))
+	}
+	labelStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("252"))
+	cmdStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#F56B5E"))
+	suggStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
+	var suggestion string
+	if completed, ok := completeSlashCommand(m.filter); ok {
+		suggestion = completed[len(m.filter):]
+	}
+	return labelStyle.Render("  Command: ") + cmdStyle.Render(m.filter) + labelStyle.Render("_") + suggStyle.Render(suggestion)
+}
+
+// renderBody renders the help panel or the indented repository table.
+func (m *selectorModel) renderBody() string {
+	if m.showHelp {
+		return m.renderHelpPanel() + "\n"
+	}
+	indentedTable := ""
+	for _, line := range strings.Split(m.renderCustomTable(), "\n") {
+		indentedTable += "  " + line + "\n"
+	}
+	return indentedTable + "\n"
+}
+
+// renderShortcutBar renders the key hints under the table.
+func renderShortcutBar() string {
+	keyStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#F56B5E")).Bold(true)
+	descStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("243"))
+	sep := lipgloss.NewStyle().Foreground(lipgloss.Color("239")).Render("•")
+
+	return fmt.Sprintf("  %s %s %s  %s %s %s  %s %s %s  %s %s %s  %s %s",
+		keyStyle.Render("[space]"), descStyle.Render("toggle"), sep,
+		keyStyle.Render("[ctrl+a]"), descStyle.Render("all"), sep,
+		keyStyle.Render("[ctrl+n]"), descStyle.Render("none"), sep,
+		keyStyle.Render("[/]"), descStyle.Render("command"), sep,
+		keyStyle.Render("[enter]"), descStyle.Render("confirm"),
+	)
 }
 
 func (m *selectorModel) executeSlashCommand(cmdStr string) tea.Cmd {
@@ -206,84 +214,90 @@ func (m *selectorModel) executeSlashCommand(cmdStr string) tea.Cmd {
 		m.showHelp = true
 
 	case "/all":
-		for _, r := range m.filteredRepos {
-			m.selected[repoSelectionKey(r)] = true
-		}
-		m.updateTableRows()
+		m.markFiltered(true)
 
 	case "/none":
-		for _, r := range m.filteredRepos {
-			m.selected[repoSelectionKey(r)] = false
-		}
-		m.updateTableRows()
+		m.markFiltered(false)
 
 	case "/sort":
-		if len(parts) < 2 {
-			m.cmdErr = "Usage: /sort <name|language|visibility|language_name>"
-			return nil
-		}
-		field := strings.ToLower(parts[1])
-		switch field {
-		case "name":
-			sort.Slice(m.filteredRepos, func(i, j int) bool {
-				return strings.ToLower(m.filteredRepos[i].Name) < strings.ToLower(m.filteredRepos[j].Name)
-			})
-		case "language", "lang":
-			sort.Slice(m.filteredRepos, func(i, j int) bool {
-				return strings.ToLower(m.filteredRepos[i].Language) < strings.ToLower(m.filteredRepos[j].Language)
-			})
-		case "visibility", "vis":
-			sort.Slice(m.filteredRepos, func(i, j int) bool {
-				return strings.ToLower(m.filteredRepos[i].Visibility) < strings.ToLower(m.filteredRepos[j].Visibility)
-			})
-		default:
-			if field == "public" || field == "private" {
-				normVis := "Public"
-				if field == "private" {
-					normVis = "Private"
-				}
-				sort.Slice(m.filteredRepos, func(i, j int) bool {
-					iVis := m.filteredRepos[i].Visibility == normVis
-					jVis := m.filteredRepos[j].Visibility == normVis
-					if iVis && !jVis {
-						return true
-					}
-					if !iVis && jVis {
-						return false
-					}
-					return strings.ToLower(m.filteredRepos[i].Name) < strings.ToLower(m.filteredRepos[j].Name)
-				})
-			} else {
-				hasLang := false
-				for _, r := range m.repos {
-					if strings.ToLower(r.Language) == field {
-						hasLang = true
-						break
-					}
-				}
-				if hasLang {
-					sort.Slice(m.filteredRepos, func(i, j int) bool {
-						iLang := strings.ToLower(m.filteredRepos[i].Language) == field
-						jLang := strings.ToLower(m.filteredRepos[j].Language) == field
-						if iLang && !jLang {
-							return true
-						}
-						if !iLang && jLang {
-							return false
-						}
-						return strings.ToLower(m.filteredRepos[i].Name) < strings.ToLower(m.filteredRepos[j].Name)
-					})
-				} else {
-					m.cmdErr = fmt.Sprintf("Unknown sort field, visibility or language: %s (choose name, language, visibility, public, private, or a language like python)", parts[1])
-				}
-			}
-		}
-		m.updateTableRows()
+		m.sortCommand(parts)
 
 	default:
 		m.cmdErr = fmt.Sprintf("Unknown command: %s. Type /help for help.", cmd)
 	}
 	return nil
+}
+
+// markFiltered sets the selection of every repository passing the filter.
+func (m *selectorModel) markFiltered(selected bool) {
+	for _, r := range m.filteredRepos {
+		m.selected[repoSelectionKey(r)] = selected
+	}
+	m.updateTableRows()
+}
+
+// sortCommand runs "/sort <field>", where parts[1] is the field.
+func (m *selectorModel) sortCommand(parts []string) {
+	if len(parts) < 2 {
+		m.cmdErr = "Usage: /sort <name|language|visibility|language_name>"
+		return
+	}
+	m.sortBy(strings.ToLower(parts[1]), parts[1])
+	m.updateTableRows()
+}
+
+// sortBy reorders the filtered repositories by field (already lowercased),
+// or sets cmdErr naming raw when field is neither a column, a visibility nor
+// a language present in the listing.
+func (m *selectorModel) sortBy(field, raw string) {
+	switch field {
+	case "name":
+		m.sortByKey(func(r github.Repo) string { return r.Name })
+	case "language", "lang":
+		m.sortByKey(func(r github.Repo) string { return r.Language })
+	case "visibility", "vis":
+		m.sortByKey(func(r github.Repo) string { return r.Visibility })
+	case "public":
+		m.sortMatchingFirst(func(r github.Repo) bool { return r.Visibility == "Public" })
+	case "private":
+		m.sortMatchingFirst(func(r github.Repo) bool { return r.Visibility == "Private" })
+	default:
+		if !m.hasLanguage(field) {
+			m.cmdErr = fmt.Sprintf("Unknown sort field, visibility or language: %s (choose name, language, visibility, public, private, or a language like python)", raw)
+			return
+		}
+		m.sortMatchingFirst(func(r github.Repo) bool { return strings.ToLower(r.Language) == field })
+	}
+}
+
+// hasLanguage reports whether any repository's lowercased language is lang.
+func (m *selectorModel) hasLanguage(lang string) bool {
+	for _, r := range m.repos {
+		if strings.ToLower(r.Language) == lang {
+			return true
+		}
+	}
+	return false
+}
+
+// sortByKey sorts the filtered repositories by the case-folded key.
+func (m *selectorModel) sortByKey(key func(github.Repo) string) {
+	sort.Slice(m.filteredRepos, func(i, j int) bool {
+		return strings.ToLower(key(m.filteredRepos[i])) < strings.ToLower(key(m.filteredRepos[j]))
+	})
+}
+
+// sortMatchingFirst sorts the filtered repositories that match ahead of
+// those that do not, each group by case-folded name.
+func (m *selectorModel) sortMatchingFirst(match func(github.Repo) bool) {
+	sort.Slice(m.filteredRepos, func(i, j int) bool {
+		iMatch := match(m.filteredRepos[i])
+		jMatch := match(m.filteredRepos[j])
+		if iMatch != jMatch {
+			return iMatch
+		}
+		return strings.ToLower(m.filteredRepos[i].Name) < strings.ToLower(m.filteredRepos[j].Name)
+	})
 }
 
 func (m *selectorModel) renderHelpPanel() string {

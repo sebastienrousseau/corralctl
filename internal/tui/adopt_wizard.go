@@ -51,36 +51,45 @@ func (m *AdoptWizardModel) Init() tea.Cmd {
 
 // Update implements tea.Model.
 func (m *AdoptWizardModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case tea.KeyMsg:
-		switch msg.String() {
-		case "ctrl+c", "q", "esc":
-			m.Quitting = true
-			return m, tea.Quit
-		case "up", "k":
-			if m.Cursor > 0 {
-				m.Cursor--
-			}
-		case "down", "j":
-			if m.Cursor < len(m.Candidates)-1 {
-				m.Cursor++
-			}
-		case " ":
-			m.Selected[m.Cursor] = !m.Selected[m.Cursor]
-		case "a":
-			for i := range m.Candidates {
-				m.Selected[i] = true
-			}
-		case "n":
-			for i := range m.Candidates {
-				m.Selected[i] = false
-			}
-		case "enter":
-			m.Confirmed = true
-			return m, tea.Quit
-		}
+	var cmd tea.Cmd
+	if msg, ok := msg.(tea.KeyMsg); ok {
+		cmd = m.handleKey(msg.String())
 	}
-	return m, nil
+	return m, cmd
+}
+
+// handleKey applies one keypress and returns tea.Quit when the wizard ends.
+func (m *AdoptWizardModel) handleKey(key string) tea.Cmd {
+	switch key {
+	case "ctrl+c", "q", "esc":
+		m.Quitting = true
+		return tea.Quit
+	case "up", "k":
+		if m.Cursor > 0 {
+			m.Cursor--
+		}
+	case "down", "j":
+		if m.Cursor < len(m.Candidates)-1 {
+			m.Cursor++
+		}
+	case " ":
+		m.Selected[m.Cursor] = !m.Selected[m.Cursor]
+	case "a":
+		m.selectAll(true)
+	case "n":
+		m.selectAll(false)
+	case "enter":
+		m.Confirmed = true
+		return tea.Quit
+	}
+	return nil
+}
+
+// selectAll sets every candidate's selection to selected.
+func (m *AdoptWizardModel) selectAll(selected bool) {
+	for i := range m.Candidates {
+		m.Selected[i] = selected
+	}
 }
 
 // View implements tea.Model.

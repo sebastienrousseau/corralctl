@@ -48,80 +48,126 @@ type Graph struct {
 // BuildGraph inspects the package manifests across the provided repositories and
 // constructs an inter-repository dependency graph with topological ordering.
 func BuildGraph(repos []RepoInput) *Graph {
-	nodes := make([]Node, 0, len(repos))
-	pkgToRepo := make(map[string]string)
-	nameToRepo := make(map[string]string)
+	idx := indexRepos(repos)
+	edges, dependents, adjList := resolveEdges(idx)
+	sortEdges(edges)
 
-	rawDeps := make(map[string][]string)
+	for k := range dependents {
+		sort.Strings(dependents[k])
+	}
 
+	order, cycles := computeTopologicalOrder(idx.nodes, adjList)
+
+	return &Graph{
+		Nodes:            idx.nodes,
+		Edges:            edges,
+		TopologicalOrder: order,
+		Cycles:           cycles,
+		Dependents:       dependents,
+	}
+}
+
+// repoIndex holds the nodes read from each repository's manifest and the
+// lookup tables used to resolve raw dependency strings to repository names.
+type repoIndex struct {
+	nodes      []Node
+	pkgToRepo  map[string]string
+	nameToRepo map[string]string
+	rawDeps    map[string][]string
+}
+
+// indexRepos reads every repository's manifest and builds its node and the
+// package, name and remote lookups.
+func indexRepos(repos []RepoInput) repoIndex {
+	idx := repoIndex{
+		nodes:      make([]Node, 0, len(repos)),
+		pkgToRepo:  make(map[string]string),
+		nameToRepo: make(map[string]string),
+		rawDeps:    make(map[string][]string),
+	}
 	for _, r := range repos {
 		pkgName, deps := extractManifestInfo(r.Path, r.Language)
-		node := Node{
+		idx.nodes = append(idx.nodes, Node{
 			Name:         r.Name,
 			Path:         r.Path,
 			Language:     r.Language,
 			PackageName:  pkgName,
 			Dependencies: []string{},
-		}
-		nodes = append(nodes, node)
-		nameToRepo[strings.ToLower(r.Name)] = r.Name
+		})
+		idx.nameToRepo[strings.ToLower(r.Name)] = r.Name
 		if pkgName != "" {
-			pkgToRepo[strings.ToLower(pkgName)] = r.Name
+			idx.pkgToRepo[strings.ToLower(pkgName)] = r.Name
 		}
-		if r.RemoteURL != "" {
-			canon := canonicalURL(r.RemoteURL)
-			if canon != "" {
-				pkgToRepo[canon] = r.Name
-			}
+		if canon := remoteKey(r.RemoteURL); canon != "" {
+			idx.pkgToRepo[canon] = r.Name
 		}
-		rawDeps[r.Name] = deps
+		idx.rawDeps[r.Name] = deps
 	}
+	return idx
+}
 
-	edges := make([]Edge, 0)
-	edgeSet := make(map[string]bool)
-	dependents := make(map[string][]string)
-	adjList := make(map[string][]string) // from -> to (dependencies)
+// remoteKey is canonicalURL of a non-empty remote, and empty otherwise.
+func remoteKey(remote string) string {
+	if remote == "" {
+		return ""
+	}
+	return canonicalURL(remote)
+}
 
-	for i := range nodes {
-		repoName := nodes[i].Name
+// edgeBuilder accumulates the deduplicated edges of the graph together with
+// the reverse (dependents) and forward (adjacency) indexes.
+type edgeBuilder struct {
+	edges      []Edge
+	seen       map[string]bool
+	dependents map[string][]string
+	adjList    map[string][]string // from -> to (dependencies)
+}
+
+// add records from -> to once and reports whether it was new.
+func (eb *edgeBuilder) add(from, to string) bool {
+	key := from + "->" + to
+	isNew := !eb.seen[key]
+	if isNew {
+		eb.seen[key] = true
+		eb.edges = append(eb.edges, Edge{From: from, To: to})
+		eb.dependents[to] = append(eb.dependents[to], from)
+		eb.adjList[from] = append(eb.adjList[from], to)
+	}
+	return isNew
+}
+
+// resolveEdges resolves every node's raw dependencies to repositories, fills
+// in each node's sorted Dependencies and returns the edges and indexes.
+func resolveEdges(idx repoIndex) ([]Edge, map[string][]string, map[string][]string) {
+	eb := edgeBuilder{
+		edges:      make([]Edge, 0),
+		seen:       make(map[string]bool),
+		dependents: make(map[string][]string),
+		adjList:    make(map[string][]string),
+	}
+	for i := range idx.nodes {
+		repoName := idx.nodes[i].Name
 		resolved := make([]string, 0)
-		for _, dep := range rawDeps[repoName] {
-			targetRepo := resolveDep(dep, pkgToRepo, nameToRepo)
-			if targetRepo != "" && targetRepo != repoName {
-				edgeKey := repoName + "->" + targetRepo
-				if !edgeSet[edgeKey] {
-					edgeSet[edgeKey] = true
-					edges = append(edges, Edge{From: repoName, To: targetRepo})
-					resolved = append(resolved, targetRepo)
-					dependents[targetRepo] = append(dependents[targetRepo], repoName)
-					adjList[repoName] = append(adjList[repoName], targetRepo)
-				}
+		for _, dep := range idx.rawDeps[repoName] {
+			target := resolveDep(dep, idx.pkgToRepo, idx.nameToRepo)
+			if target != "" && target != repoName && eb.add(repoName, target) {
+				resolved = append(resolved, target)
 			}
 		}
 		sort.Strings(resolved)
-		nodes[i].Dependencies = resolved
+		idx.nodes[i].Dependencies = resolved
 	}
+	return eb.edges, eb.dependents, eb.adjList
+}
 
+// sortEdges orders edges by From, then To.
+func sortEdges(edges []Edge) {
 	sort.Slice(edges, func(i, j int) bool {
 		if edges[i].From == edges[j].From {
 			return edges[i].To < edges[j].To
 		}
 		return edges[i].From < edges[j].From
 	})
-
-	for k := range dependents {
-		sort.Strings(dependents[k])
-	}
-
-	order, cycles := computeTopologicalOrder(nodes, adjList)
-
-	return &Graph{
-		Nodes:            nodes,
-		Edges:            edges,
-		TopologicalOrder: order,
-		Cycles:           cycles,
-		Dependents:       dependents,
-	}
 }
 
 // resolveDep maps a raw dependency string to a known corral repository name.
@@ -154,16 +200,32 @@ func canonicalURL(raw string) string {
 
 // computeTopologicalOrder performs topological sorting and cycle detection.
 func computeTopologicalOrder(nodes []Node, adjList map[string][]string) ([]string, [][]string) {
+	inDegree, depMap := degreeIndex(nodes, adjList)
+	order := kahnOrder(nodes, inDegree, depMap)
+	var cycles [][]string
+	if len(order) < len(nodes) {
+		cycles = remainingCycle(nodes, inDegree)
+	}
+	return order, cycles
+}
+
+// degreeIndex returns each node's dependency count and, for each dependency,
+// the nodes that depend on it.
+func degreeIndex(nodes []Node, adjList map[string][]string) (map[string]int, map[string][]string) {
 	inDegree := make(map[string]int)
 	depMap := make(map[string][]string) // to -> list of from (who depends on it)
-
 	for _, n := range nodes {
 		inDegree[n.Name] = len(adjList[n.Name])
 		for _, dep := range adjList[n.Name] {
 			depMap[dep] = append(depMap[dep], n.Name)
 		}
 	}
+	return inDegree, depMap
+}
 
+// kahnOrder runs Kahn's algorithm, always taking the alphabetically first
+// ready node, and decrements inDegree in place as nodes are emitted.
+func kahnOrder(nodes []Node, inDegree map[string]int, depMap map[string][]string) []string {
 	queue := make([]string, 0)
 	for _, n := range nodes {
 		if inDegree[n.Name] == 0 {
@@ -177,35 +239,43 @@ func computeTopologicalOrder(nodes []Node, adjList map[string][]string) ([]strin
 		curr := queue[0]
 		queue = queue[1:]
 		order = append(order, curr)
+		queue = releaseDependents(queue, depMap[curr], inDegree)
+	}
+	return order
+}
 
-		for _, dependent := range depMap[curr] {
-			inDegree[dependent]--
-			if inDegree[dependent] == 0 {
-				queue = append(queue, dependent)
-				sort.Strings(queue)
-			}
+// releaseDependents decrements each dependent's inDegree and enqueues, in
+// sorted position, those that reach zero.
+func releaseDependents(queue, dependents []string, inDegree map[string]int) []string {
+	for _, dependent := range dependents {
+		inDegree[dependent]--
+		if inDegree[dependent] == 0 {
+			queue = append(queue, dependent)
+			sort.Strings(queue)
 		}
 	}
+	return queue
+}
 
+// remainingCycle groups every node still holding unmet dependencies into a
+// single sorted cycle, or returns nil when there are none.
+func remainingCycle(nodes []Node, inDegree map[string]int) [][]string {
+	remaining := make(map[string]bool)
+	for _, n := range nodes {
+		if inDegree[n.Name] > 0 {
+			remaining[n.Name] = true
+		}
+	}
+	var cycleNodes []string
+	for name := range remaining {
+		cycleNodes = append(cycleNodes, name)
+	}
+	sort.Strings(cycleNodes)
 	var cycles [][]string
-	if len(order) < len(nodes) {
-		remaining := make(map[string]bool)
-		for _, n := range nodes {
-			if inDegree[n.Name] > 0 {
-				remaining[n.Name] = true
-			}
-		}
-		var cycleNodes []string
-		for name := range remaining {
-			cycleNodes = append(cycleNodes, name)
-		}
-		sort.Strings(cycleNodes)
-		if len(cycleNodes) > 0 {
-			cycles = append(cycles, cycleNodes)
-		}
+	if len(cycleNodes) > 0 {
+		cycles = append(cycles, cycleNodes)
 	}
-
-	return order, cycles
+	return cycles
 }
 
 // extractManifestInfo reads language-specific package manifests from a repository path.
@@ -231,48 +301,63 @@ func fileExists(path string) bool {
 	return err == nil && !info.IsDir()
 }
 
-// parseGoMod parses a go.mod file extracting the module path and required dependencies.
-func parseGoMod(path string) (string, []string) {
+// scanLines feeds every whitespace-trimmed line of the file at path to visit.
+// A file that cannot be opened yields no lines.
+func scanLines(path string, visit func(line string)) {
 	file, err := os.Open(filepath.Clean(path)) //nolint:gosec // G304: manifest path is within repository
 	if err != nil {
-		return "", nil
+		return
 	}
 	defer func() { _ = file.Close() }()
 
-	var moduleName string
-	var deps []string
-	inRequire := false
-
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if strings.HasPrefix(line, "module ") {
-			moduleName = strings.TrimSpace(strings.TrimPrefix(line, "module"))
-			continue
+		visit(strings.TrimSpace(scanner.Text()))
+	}
+}
+
+// firstField returns the first whitespace-separated field of s, if any.
+func firstField(s string) (string, bool) {
+	var first string
+	fields := strings.Fields(s)
+	if len(fields) > 0 {
+		first = fields[0]
+	}
+	return first, len(fields) > 0
+}
+
+// goModParser accumulates the module path and requirements of a go.mod.
+type goModParser struct {
+	moduleName string
+	deps       []string
+	inRequire  bool
+}
+
+// line consumes one trimmed go.mod line.
+func (p *goModParser) line(line string) {
+	switch {
+	case strings.HasPrefix(line, "module "):
+		p.moduleName = strings.TrimSpace(strings.TrimPrefix(line, "module"))
+	case line == "require (":
+		p.inRequire = true
+	case p.inRequire && line == ")":
+		p.inRequire = false
+	case p.inRequire:
+		if dep, ok := firstField(line); ok && !strings.HasPrefix(dep, "//") {
+			p.deps = append(p.deps, dep)
 		}
-		if line == "require (" {
-			inRequire = true
-			continue
-		}
-		if inRequire && line == ")" {
-			inRequire = false
-			continue
-		}
-		if inRequire {
-			fields := strings.Fields(line)
-			if len(fields) > 0 && !strings.HasPrefix(fields[0], "//") {
-				deps = append(deps, fields[0])
-			}
-			continue
-		}
-		if strings.HasPrefix(line, "require ") {
-			fields := strings.Fields(strings.TrimPrefix(line, "require"))
-			if len(fields) > 0 {
-				deps = append(deps, fields[0])
-			}
+	case strings.HasPrefix(line, "require "):
+		if dep, ok := firstField(strings.TrimPrefix(line, "require")); ok {
+			p.deps = append(p.deps, dep)
 		}
 	}
-	return moduleName, deps
+}
+
+// parseGoMod parses a go.mod file extracting the module path and required dependencies.
+func parseGoMod(path string) (string, []string) {
+	var p goModParser
+	scanLines(path, p.line)
+	return p.moduleName, p.deps
 }
 
 // parsePackageJSON parses a Node package.json manifest.
@@ -299,86 +384,85 @@ func parsePackageJSON(path string) (string, []string) {
 	return manifest.Name, deps
 }
 
-// parseCargoTOML parses a Rust Cargo.toml manifest.
-func parseCargoTOML(path string) (string, []string) {
-	file, err := os.Open(filepath.Clean(path)) //nolint:gosec // G304: manifest path is within repository
-	if err != nil {
-		return "", nil
-	}
-	defer func() { _ = file.Close() }()
-
-	var name string
-	var deps []string
+// scanTOML feeds every meaningful line of a TOML file to visit along with the
+// most recent [section] header. Blank lines, comments and headers themselves
+// are not visited.
+func scanTOML(path string, visit func(section, line string)) {
 	section := ""
-
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
+	scanLines(path, func(line string) {
 		if strings.HasPrefix(line, "#") || line == "" {
-			continue
+			return
 		}
 		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
 			section = line
-			continue
+			return
 		}
-		if section == "[package]" && strings.HasPrefix(line, "name") {
-			parts := strings.SplitN(line, "=", 2)
-			if len(parts) == 2 {
-				name = strings.Trim(strings.TrimSpace(parts[1]), `"'`)
-			}
-			continue
+		visit(section, line)
+	})
+}
+
+// tomlKey returns the trimmed key of a key = value line, if it has one.
+func tomlKey(line string) (string, bool) {
+	key, _, ok := strings.Cut(line, "=")
+	return strings.TrimSpace(key), ok
+}
+
+// tomlString returns the value of a key = value line with surrounding
+// whitespace and quotes removed, if it has one.
+func tomlString(line string) (string, bool) {
+	_, value, ok := strings.Cut(line, "=")
+	return strings.Trim(strings.TrimSpace(value), `"'`), ok
+}
+
+// tomlManifest accumulates a package name and dependency names from a TOML
+// manifest. isName reports whether a section holds the package name, and
+// isDep whether a section's keys are dependencies worth keeping.
+type tomlManifest struct {
+	name   string
+	deps   []string
+	isName func(section string) bool
+	isDep  func(section, key string) bool
+}
+
+// line consumes one TOML line within section.
+func (t *tomlManifest) line(section, line string) {
+	if t.isName(section) && strings.HasPrefix(line, "name") {
+		if v, ok := tomlString(line); ok {
+			t.name = v
 		}
-		if strings.HasPrefix(section, "[dependencies") || strings.HasPrefix(section, "[dev-dependencies") {
-			parts := strings.SplitN(line, "=", 2)
-			if len(parts) == 2 {
-				depName := strings.TrimSpace(parts[0])
-				deps = append(deps, depName)
-			}
-		}
+		return
 	}
-	return name, deps
+	if key, ok := tomlKey(line); ok && t.isDep(section, key) {
+		t.deps = append(t.deps, key)
+	}
+}
+
+// parse scans the manifest at path and returns its name and dependencies.
+func (t *tomlManifest) parse(path string) (string, []string) {
+	scanTOML(path, t.line)
+	return t.name, t.deps
+}
+
+// parseCargoTOML parses a Rust Cargo.toml manifest.
+func parseCargoTOML(path string) (string, []string) {
+	t := tomlManifest{
+		isName: func(section string) bool { return section == "[package]" },
+		isDep: func(section, _ string) bool {
+			return strings.HasPrefix(section, "[dependencies") || strings.HasPrefix(section, "[dev-dependencies")
+		},
+	}
+	return t.parse(path)
 }
 
 // parsePyprojectTOML parses a Python pyproject.toml manifest.
 func parsePyprojectTOML(path string) (string, []string) {
-	file, err := os.Open(filepath.Clean(path)) //nolint:gosec // G304: manifest path is within repository
-	if err != nil {
-		return "", nil
+	t := tomlManifest{
+		isName: func(section string) bool { return section == "[project]" || section == "[tool.poetry]" },
+		isDep: func(section, key string) bool {
+			return section == "[tool.poetry.dependencies]" && key != "python"
+		},
 	}
-	defer func() { _ = file.Close() }()
-
-	var name string
-	var deps []string
-	section := ""
-
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if strings.HasPrefix(line, "#") || line == "" {
-			continue
-		}
-		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
-			section = line
-			continue
-		}
-		if (section == "[project]" || section == "[tool.poetry]") && strings.HasPrefix(line, "name") {
-			parts := strings.SplitN(line, "=", 2)
-			if len(parts) == 2 {
-				name = strings.Trim(strings.TrimSpace(parts[1]), `"'`)
-			}
-			continue
-		}
-		if section == "[tool.poetry.dependencies]" {
-			parts := strings.SplitN(line, "=", 2)
-			if len(parts) == 2 {
-				depName := strings.TrimSpace(parts[0])
-				if depName != "python" {
-					deps = append(deps, depName)
-				}
-			}
-		}
-	}
-	return name, deps
+	return t.parse(path)
 }
 
 // ToMermaid exports the complete workspace dependency graph in Mermaid flowchart syntax.
