@@ -48,8 +48,16 @@ jobs:
         run: scripts/fuzz.sh FuzzEvaluateLayout ./internal/engine 30s
       - name: Fuzz ParseOwnerFromURL
         run: scripts/fuzz.sh FuzzParseOwnerFromURL ./internal/mcp 30s
-      # The path sandbox gets the longest budget of the four. A defect in the
+      # The path sandbox gets the longest budget. A defect in the
       # others is a wrong directory name; a defect here is an agent reading or
       # deleting outside the workspace root, so it earns the extra time.
       - name: Fuzz SafePath sandbox
         run: scripts/fuzz.sh FuzzSafePathNeverEscapesRoot ./internal/mcp 120s
+      # Remote identity gates migration, prune and delete; the clone-config
+      # reader gates every git call in a clone corral did not create.
+      - name: Fuzz CanonicalRemote
+        run: scripts/fuzz.sh FuzzCanonicalRemote ./internal/git 60s
+      - name: Fuzz RiskyKeys
+        run: scripts/fuzz.sh FuzzRiskyKeys ./internal/git 60s
+      - name: Fuzz ForcedUpdates
+        run: scripts/fuzz.sh FuzzForcedUpdates ./internal/git 30s
