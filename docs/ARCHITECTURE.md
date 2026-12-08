@@ -229,12 +229,16 @@ Three rules govern everything the server returns:
 | Repository workers | `--concurrency`, default from CPU count | Each is a `git` subprocess; more is not faster past network limits |
 | GitHub page fetches | 5 in flight | Keeps a large org responsive without tripping secondary rate limits |
 | `exec` | `--concurrency`, default 4 | One shell per repository |
-| MCP scan | serial walk | Syscall-bound; see the note below |
+| MCP scan enrichment | a pool that grows with the queue, capped by `scanWorkers()` | The walk is serial; reading each clone's state is not |
 
-The MCP workspace scan is the one place where the current design is known
-to be leaving performance behind: it is 97% syscall wait and enriches each
-repository serially, so a 1,000-repository workspace takes ~140 ms per
-uncached scan.
+The MCP workspace scan walks the tree serially and hands each repository it
+finds to a worker pool (`newScanPool` in `internal/mcp/index.go`), which
+starts small and grows while work queues. `BenchmarkScan` measures it: on
+2026-12-08, a 1,000-repository synthetic workspace scanned uncached in
+about 8 ms on a 24-thread machine (`go test ./internal/mcp -bench
+BenchmarkScan`). Real clones cost more per repository than the benchmark's
+minimal ones, so treat that as the floor of the walk, not a workspace
+promise.
 
 ## Output discipline
 
