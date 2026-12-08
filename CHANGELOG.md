@@ -6,6 +6,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `corralctl sync --exact` makes each destination a replica of the local
+  clone: branches are forced as well as tags, every overwritten ref is
+  reported as `old...new`, and the destination's default branch follows
+  the local one. A clone with a branch behind its upstream is refused,
+  since forcing it would rewind the destination.
+- `corralctl sync --verify` lists every branch and tag on the destination
+  after the push and fails the repository on any missing, different or
+  extra ref. Together they cover what the maintainer's nightly Gitea
+  mirror needed a separate script for (align, force, verify); its retry
+  loop is left to the scheduler.
+- Three fuzz targets, run in CI: remote identity (every spelling of one
+  repository's remote names the same identity), the clone-config reader
+  (nothing earlier in a file can hide a risky key) and push output parsing.
+  The last found a whitespace-only ref name being reported as a forced
+  update before `--exact` shipped.
+
+### Fixed
+
+- `corralctl sync` stops dialling a destination it cannot reach. A Gitea
+  that kept advertising SSH port 22 after its host moved SSH to 2222 cost
+  307 identical "Connection refused" errors over eleven minutes. After five
+  consecutive connection failures to one destination the run now reports
+  the cause once, with a hint to use `--protocol https` over SSH, and marks
+  that destination's remaining repositories *not attempted*. Any successful
+  push resets the count, and an error about one repository (the wrong
+  visibility, say) does not count. The exit code is still non-zero.
+
+### Security
+
+- corralctl no longer runs a program named in a clone's own git config.
+  A clean filter in `.git/config` ran on the ordinary `git status` that
+  `status`, `prune`'s safety check and the MCP index run in every clone,
+  and the four `-c` hardening flags could not stop it. corralctl now
+  reads a clone's local and worktree config itself before running git
+  there, and refuses when it names a filter driver, credential helper,
+  `core.sshCommand`, diff or merge driver, `submodule.<name>.update`
+  command or include. The refusal names the keys, never their values.
+  Trust a clone from your global config with
+  `git config --global --add corral.trustLocalConfig <path>`, or `*`
+  for all. None of the 241 clones in the maintainer's workspace is
+  refused. Signing and signature checks are also forced off, so a
+  `gpg.program` a clone names never runs.
+
 ## [0.0.60] - 2026-12-08
 
 ### Fixed

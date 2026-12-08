@@ -35,188 +35,234 @@ func (rustExtractor) Extensions() []string { return []string{".rs"} }
 
 // Extract implements Extractor.
 func (r rustExtractor) Extract(path string, src []byte) ([]Symbol, error) {
-	lines := codeLines(src, rustStyle)
-	isTest := rustIsTest(path)
-
-	var out []Symbol
-	// inTest is per line rather than per file: a #[cfg(test)] mod inside
-	// an ordinary source file makes everything in it test code, and Rust
-	// puts its unit tests exactly there.
-	add := func(name string, kind Kind, receiver string, line int, exported, inTest bool) {
-		if name == "" || name == "_" {
-			return
-		}
-		out = append(out, Symbol{
-			Name:     name,
-			Kind:     kind,
-			File:     path,
-			Line:     line,
-			Receiver: receiver,
-			Exported: exported,
-			Language: r.Language(),
-			Test:     inTest,
-		})
+	s := &rustScan{
+		path:            path,
+		lang:            r.Language(),
+		isTest:          rustIsTest(path),
+		impls:           map[int]string{},
+		testModuleDepth: -1,
 	}
+	for n, raw := range codeLines(src, rustStyle) {
+		s.line(raw, n+1)
+	}
+	return s.out, nil
+}
 
+// rustScan is Extract's state from one line to the next.
+type rustScan struct {
+	path, lang string
+	isTest     bool
+	out        []Symbol
 	// impls maps the brace depth of an impl body to the type it is for, so
 	// a fn inside it is reported as a method on that type.
-	impls := map[int]string{}
-	depth := 0
+	impls map[int]string
+	depth int
 	// testModuleDepth is the brace depth of a `#[cfg(test)] mod tests`
 	// body, which is where Rust puts its unit tests — inside the file they
 	// test, so the filename cannot reveal them. -1 when not in one.
-	//
-	// pendingTest carries the attribute across the lines between it and the
-	// `mod` it applies to, since `#[cfg(test)]` sits on its own line.
-	testModuleDepth := -1
-	pendingTest := false
-	attributeBracketDepth := 0
-	inCfg := false
+	testModuleDepth int
+	// pendingTest carries the attribute across the lines between it and
+	// the `mod` it applies to, since `#[cfg(test)]` sits on its own line.
+	pendingTest bool
+	// attributeBracketDepth is non-zero while an attribute spans lines;
+	// inCfg says that attribute is a cfg(...).
+	attributeBracketDepth int
+	inCfg                 bool
+}
 
-	for n, raw := range lines {
-		indent := indentOf(raw)
-		if indent < 0 {
-			depth += braceDelta(raw)
-			continue
-		}
-		if attributeBracketDepth > 0 {
-			if strings.Contains(raw, "cfg(test)") || (inCfg && strings.Contains(raw, "test")) {
-				pendingTest = true
-			}
-			attributeBracketDepth = updateDepth(attributeBracketDepth, bracketDelta(raw))
-			if attributeBracketDepth == 0 {
-				inCfg = false
-			}
-			depth += braceDelta(raw)
-			continue
-		}
-		lineNo := n + 1
-		i := indent
+// add records one declaration. inTest is per line rather than per file:
+// a #[cfg(test)] mod inside an ordinary source file makes everything in
+// it test code, and Rust puts its unit tests exactly there.
+func (s *rustScan) add(name string, kind Kind, receiver string, line int, exported, inTest bool) {
+	if name == "" || name == "_" {
+		return
+	}
+	s.out = append(s.out, Symbol{
+		Name:     name,
+		Kind:     kind,
+		File:     s.path,
+		Line:     line,
+		Receiver: receiver,
+		Exported: exported,
+		Language: s.lang,
+		Test:     inTest,
+	})
+}
 
-		inTest := isTest || testModuleDepth >= 0
+// line folds one source line into the scan.
+func (s *rustScan) line(raw string, lineNo int) {
+	indent := indentOf(raw)
+	switch {
+	case indent < 0:
+		s.depth += braceDelta(raw)
+	case s.attributeBracketDepth > 0:
+		s.continueAttribute(raw)
+	case raw[indent] == '#':
+		s.attribute(raw, indent)
+	default:
+		s.item(raw, indent, lineNo)
+	}
+}
 
-		// An attribute declares nothing; the item is on a following line.
-		// #[cfg(test)] is the exception worth noticing, because what
-		// follows it is test code.
-		if raw[i] == '#' {
-			if strings.Contains(raw, "cfg(test)") {
-				pendingTest = true
-			}
-			if bd := bracketDelta(raw[i:]); bd > 0 {
-				attributeBracketDepth = bd
-				inCfg = strings.Contains(raw, "cfg(")
-			}
-			depth += braceDelta(raw)
-			continue
-		}
+// continueAttribute reads one more line of an attribute that spans lines.
+func (s *rustScan) continueAttribute(raw string) {
+	if strings.Contains(raw, "cfg(test)") || (s.inCfg && strings.Contains(raw, "test")) {
+		s.pendingTest = true
+	}
+	s.attributeBracketDepth = updateDepth(s.attributeBracketDepth, bracketDelta(raw))
+	if s.attributeBracketDepth == 0 {
+		s.inCfg = false
+	}
+	s.depth += braceDelta(raw)
+}
 
-		exported := false
-		if end, ok := keywordAt(raw, i, "pub"); ok {
-			exported = true
-			i = skipSpace(raw, end)
-			// pub(crate), pub(super), pub(in path) are narrower than
-			// public, but they are still the declared surface rather than
-			// a private detail.
-			if i < len(raw) && raw[i] == '(' {
-				if j := strings.IndexByte(raw[i:], ')'); j >= 0 {
-					i = skipSpace(raw, i+j+1)
-				}
-			}
-		}
-		for _, mod := range []string{"default", "const", "async", "unsafe", "extern"} {
-			// `const fn` is a function; a bare `const NAME` is a constant,
-			// and is handled below by looking at what follows.
-			if mod == "const" && !rustConstIsFnModifier(raw, i) {
-				continue
-			}
-			if end, ok := keywordAt(raw, i, mod); ok {
-				// The ABI string in `extern "C" fn` needs no handling: the
-				// blanking pass has already replaced it with spaces, and
-				// skipSpace walks over what is left.
-				i = skipSpace(raw, end)
-			}
-		}
+// attribute reads a line starting an attribute. An attribute declares
+// nothing; the item is on a following line. #[cfg(test)] is the exception
+// worth noticing, because what follows it is test code.
+func (s *rustScan) attribute(raw string, i int) {
+	if strings.Contains(raw, "cfg(test)") {
+		s.pendingTest = true
+	}
+	if bd := bracketDelta(raw[i:]); bd > 0 {
+		s.attributeBracketDepth = bd
+		s.inCfg = strings.Contains(raw, "cfg(")
+	}
+	s.depth += braceDelta(raw)
+}
 
-		switch {
-		case matchKeyword(raw, &i, "impl"):
-			// `impl Trait for Type` and `impl Type` both belong to Type.
-			// Generic parameters on the impl itself are skipped.
-			impls[depth+1] = rustImplTarget(raw, i)
+// item reads a line that may declare something, then tracks the scopes it
+// opens and closes.
+func (s *rustScan) item(raw string, indent, lineNo int) {
+	inTest := s.isTest || s.testModuleDepth >= 0
+	i, exported := rustVisibility(raw, indent)
+	s.declare(raw, rustSkipModifiers(raw, i), lineNo, exported, inTest)
+	// A `mod` body is a scope like any other, but not one that owns
+	// methods: clearing the entry stops the enclosing impl from claiming
+	// functions declared inside it.
+	if _, ok := keywordAt(raw, indent, "mod"); ok {
+		delete(s.impls, s.depth+1)
+	}
+	s.closeScopes(braceDelta(raw))
+}
 
-		case matchKeyword(raw, &i, "fn"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			kind, receiver := KindFunc, ""
-			if target, ok := impls[depth]; ok && target != "" {
-				kind, receiver = KindMethod, target
-			}
-			add(name, kind, receiver, lineNo, exported, inTest)
-
-		case matchKeyword(raw, &i, "trait"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			add(name, KindInterface, "", lineNo, exported, inTest)
-			// A trait's methods belong to the trait. `Fetch.fetch` is how
-			// somebody refers to one, so it is how they should find it.
-			impls[depth+1] = name
-
-		case matchKeyword(raw, &i, "struct"), matchKeyword(raw, &i, "enum"), matchKeyword(raw, &i, "union"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			add(name, KindType, "", lineNo, exported, inTest)
-
-		case matchKeyword(raw, &i, "type"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			// An associated type inside an impl or trait belongs to it.
-			// Reported bare, every `type Output = ...` in a crate collides
-			// into one meaningless name that nobody would ever search for;
-			// qualified, `DateTime.Err` is a thing somebody can look up.
-			add(name, KindType, impls[depth], lineNo, exported, inTest)
-
-		case matchKeyword(raw, &i, "const"), matchKeyword(raw, &i, "static"):
-			i = skipSpace(raw, i)
-			// `static mut X` and `const _: T = ...`.
-			if end, ok := keywordAt(raw, i, "mut"); ok {
-				i = skipSpace(raw, end)
-			}
-			name, _ := takeIdent(raw, i)
-			add(name, KindConst, "", lineNo, exported, inTest)
-
-		case matchKeyword(raw, &i, "macro_rules"):
-			i = skipSpace(raw, i)
-			if i < len(raw) && raw[i] == '!' {
-				i = skipSpace(raw, i+1)
-			}
-			name, _ := takeIdent(raw, i)
-			// A macro is invoked like a function and looked for like one.
-			add(name, KindFunc, "", lineNo, exported, inTest)
-		}
-
-		// A `mod` body is a scope like any other, but not one that owns
-		// methods: clearing the entry stops the enclosing impl from
-		// claiming functions declared inside it.
-		if _, ok := keywordAt(raw, indent, "mod"); ok {
-			delete(impls, depth+1)
-		}
-
-		opened := braceDelta(raw)
-		if pendingTest && opened > 0 {
-			testModuleDepth = depth + 1
-			pendingTest = false
-		}
-		depth += opened
-		// Everything scoped deeper than the current depth has closed.
-		for d := range impls {
-			if d > depth {
-				delete(impls, d)
-			}
-		}
-		if testModuleDepth >= 0 && depth < testModuleDepth {
-			testModuleDepth = -1
+// rustVisibility skips a `pub` and reports whether there was one.
+// pub(crate), pub(super) and pub(in path) are narrower than public, but
+// they are still the declared surface rather than a private detail.
+func rustVisibility(raw string, i int) (int, bool) {
+	end, ok := keywordAt(raw, i, "pub")
+	if !ok {
+		return i, false
+	}
+	i = skipSpace(raw, end)
+	if i < len(raw) && raw[i] == '(' {
+		if j := strings.IndexByte(raw[i:], ')'); j >= 0 {
+			i = skipSpace(raw, i+j+1)
 		}
 	}
-	return out, nil
+	return i, true
+}
+
+// rustModifiers are the qualifiers skipped before an item keyword.
+var rustModifiers = []string{"default", "const", "async", "unsafe", "extern"}
+
+// rustSkipModifiers skips qualifiers, in order. `const fn` is a function;
+// a bare `const NAME` is a constant, left for declare. The ABI string in
+// `extern "C" fn` needs no handling: the blanking pass has already
+// replaced it with spaces, and skipSpace walks over what is left.
+func rustSkipModifiers(raw string, i int) int {
+	for _, mod := range rustModifiers {
+		if mod == "const" && !rustConstIsFnModifier(raw, i) {
+			continue
+		}
+		if end, ok := keywordAt(raw, i, mod); ok {
+			i = skipSpace(raw, end)
+		}
+	}
+	return i
+}
+
+// declare records the item whose keyword starts at i, if any.
+func (s *rustScan) declare(raw string, i, lineNo int, exported, inTest bool) {
+	add := func(name string, kind Kind, receiver string) {
+		s.add(name, kind, receiver, lineNo, exported, inTest)
+	}
+	switch {
+	case matchKeyword(raw, &i, "impl"):
+		// `impl Trait for Type` and `impl Type` both belong to Type.
+		s.impls[s.depth+1] = rustImplTarget(raw, i)
+	case matchKeyword(raw, &i, "fn"):
+		kind, receiver := s.fnOwner()
+		add(rustNameAfter(raw, i), kind, receiver)
+	case matchKeyword(raw, &i, "trait"):
+		// A trait's methods belong to the trait. `Fetch.fetch` is how
+		// somebody refers to one, so it is how they should find it.
+		name := rustNameAfter(raw, i)
+		add(name, KindInterface, "")
+		s.impls[s.depth+1] = name
+	case matchKeyword(raw, &i, "struct"), matchKeyword(raw, &i, "enum"), matchKeyword(raw, &i, "union"):
+		add(rustNameAfter(raw, i), KindType, "")
+	case matchKeyword(raw, &i, "type"):
+		// An associated type inside an impl or trait belongs to it: bare,
+		// every `type Output = ...` in a crate collides into one name.
+		add(rustNameAfter(raw, i), KindType, s.impls[s.depth])
+	case matchKeyword(raw, &i, "const"), matchKeyword(raw, &i, "static"):
+		add(rustConstName(raw, i), KindConst, "")
+	case matchKeyword(raw, &i, "macro_rules"):
+		// A macro is invoked like a function and looked for like one.
+		add(rustMacroName(raw, i), KindFunc, "")
+	}
+}
+
+// fnOwner is the kind and receiver of a fn at the current depth.
+func (s *rustScan) fnOwner() (Kind, string) {
+	if target := s.impls[s.depth]; target != "" {
+		return KindMethod, target
+	}
+	return KindFunc, ""
+}
+
+// rustNameAfter is the identifier after the space following a keyword.
+func rustNameAfter(raw string, i int) string {
+	name, _ := takeIdent(raw, skipSpace(raw, i))
+	return name
+}
+
+// rustConstName names a const or static, past `static mut`.
+func rustConstName(raw string, i int) string {
+	i = skipSpace(raw, i)
+	if end, ok := keywordAt(raw, i, "mut"); ok {
+		i = skipSpace(raw, end)
+	}
+	name, _ := takeIdent(raw, i)
+	return name
+}
+
+// rustMacroName names a `macro_rules! name`.
+func rustMacroName(raw string, i int) string {
+	i = skipSpace(raw, i)
+	if i < len(raw) && raw[i] == '!' {
+		i = skipSpace(raw, i+1)
+	}
+	name, _ := takeIdent(raw, i)
+	return name
+}
+
+// closeScopes applies the braces a line opened or closed: it starts a
+// pending test module, and drops every impl and test scope now closed.
+func (s *rustScan) closeScopes(opened int) {
+	if s.pendingTest && opened > 0 {
+		s.testModuleDepth = s.depth + 1
+		s.pendingTest = false
+	}
+	s.depth += opened
+	for d := range s.impls {
+		if d > s.depth {
+			delete(s.impls, d)
+		}
+	}
+	if s.testModuleDepth >= 0 && s.depth < s.testModuleDepth {
+		s.testModuleDepth = -1
+	}
 }
 
 // rustConstIsFnModifier reports whether a `const` at i modifies a function

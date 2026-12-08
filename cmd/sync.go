@@ -25,6 +25,8 @@ var (
 	syncConcurrency int
 	syncTimeout     time.Duration
 	syncOutput      string
+	syncExact       bool
+	syncVerify      bool
 	syncWalk        = mirror.Walk
 	syncRun         = mirror.Run
 	syncToken       = forge.Token
@@ -47,7 +49,18 @@ var syncCmd = &cobra.Command{
 	Long: `Pushes every repository under base_dir to each destination named with --to,
 creating the destination repository when it does not exist and bringing its
 branches and tags to parity with the local clone: everything local exists
-there, and nothing else does. Branches are never forced.
+there, and nothing else does. Branches are never forced unless --exact
+is given.
+
+--exact makes each destination a replica of the local clone: branches are
+forced as well as tags, every overwritten ref is reported as old...new,
+and the destination's default branch follows the local one. Use it on a
+tree kept fresh from the source forge; a clone with a branch behind its
+upstream is refused, since forcing it would rewind the destination.
+
+--verify lists every branch and tag on the destination after the push and
+fails the repository on any difference from the local clone, so exit 0
+means parity was observed, not assumed.
 
 Local means the clone's own branches (refs/heads). An upstream branch the
 clone holds only as origin/<name> is not pushed, and the prune deletes it
@@ -130,6 +143,8 @@ uses your keys instead.`,
 			Concurrency:  syncConcurrency,
 			Timeout:      syncTimeout,
 			DryRun:       dryRun,
+			Exact:        syncExact,
+			Verify:       syncVerify,
 			Report:       printer.report,
 		})
 		if err := printer.finish(summary); err != nil {
@@ -272,6 +287,8 @@ func init() {
 	syncCmd.Flags().DurationVar(&syncTimeout, "timeout", 5*time.Minute, "deadline for one repository on one destination")
 	syncCmd.Flags().StringVar(&syncOutput, "output", string(engine.OutputText), "output format: text, json, ndjson")
 	syncCmd.Flags().StringVar(&authMode, "auth", string(github.AuthModeAuto), "GitHub authentication mode: auto, token, gh")
+	syncCmd.Flags().BoolVar(&syncExact, "exact", false, "force branches too, making each destination a replica of the local clone")
+	syncCmd.Flags().BoolVar(&syncVerify, "verify", false, "after pushing, compare every branch and tag on the destination with the local clone")
 	syncCmd.Flags().DurationVar(&apiRequestTimeout, "api-request-timeout", 30*time.Second, "deadline for a single forge API request")
 	rootCmd.AddCommand(syncCmd)
 }

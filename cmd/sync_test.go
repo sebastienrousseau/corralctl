@@ -44,6 +44,8 @@ func withSyncSeams(t *testing.T) {
 	t.Helper()
 	oldWalk, oldRun, oldToken := syncWalk, syncRun, syncToken
 	oldTo, oldProto, oldConc, oldTimeout, oldOut, oldDry, oldBase := syncTo, syncProtocol, syncConcurrency, syncTimeout, syncOutput, dryRun, baseDir
+	oldExact, oldVerify := syncExact, syncVerify
+	t.Cleanup(func() { syncExact, syncVerify = oldExact, oldVerify })
 	t.Cleanup(func() {
 		syncWalk, syncRun, syncToken = oldWalk, oldRun, oldToken
 		syncTo, syncProtocol, syncConcurrency, syncTimeout, syncOutput, dryRun, baseDir = oldTo, oldProto, oldConc, oldTimeout, oldOut, oldDry, oldBase
@@ -150,6 +152,7 @@ func TestSyncRunPassesEverythingThrough(t *testing.T) {
 	syncTo = []string{"gitlab:group", "gitea:org@https://git.example.com"}
 	syncProtocol = "ssh"
 	dryRun = true
+	syncExact, syncVerify = true, true
 	var got mirror.Options
 	syncRun = func(_ context.Context, opts mirror.Options) mirror.Summary {
 		got = opts
@@ -162,7 +165,7 @@ func TestSyncRunPassesEverythingThrough(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "1 mirror operation(s) failed") {
 		t.Fatalf("err = %v", err)
 	}
-	if len(got.Repos) != 1 || len(got.Destinations) != 2 || !got.DryRun || got.Concurrency != 2 || got.Timeout != time.Second {
+	if len(got.Repos) != 1 || len(got.Destinations) != 2 || !got.DryRun || !got.Exact || !got.Verify || got.Concurrency != 2 || got.Timeout != time.Second {
 		t.Fatalf("options = %+v", got)
 	}
 	gl, gt := got.Destinations[0], got.Destinations[1]

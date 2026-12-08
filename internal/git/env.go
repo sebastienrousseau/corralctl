@@ -112,11 +112,21 @@ func inheritedConfigCount(env []string) int {
 //     (CVE-2022-39253). git defaults to this from 2.30.6, 2.31.5 and
 //     2.38.1, so stating it covers older patch levels and a user who set
 //     "always" globally.
+//   - commit.gpgSign, push.gpgSign and log.showSignature off: corralctl
+//     never signs or verifies, and signing or verifying runs the program
+//     gpg.program names, which a clone's own config can set.
+//
+// Keys that cannot be disarmed here without discarding the user's own
+// global settings (filter drivers, credential helpers, core.sshCommand)
+// are handled by checkLocalConfig in trust.go.
 var hardeningArgs = []string{
 	"-c", "core.hooksPath=/dev/null",
 	"-c", "core.fsmonitor=false",
 	"-c", "protocol.ext.allow=never",
 	"-c", "protocol.file.allow=user",
+	"-c", "commit.gpgSign=false",
+	"-c", "push.gpgSign=false",
+	"-c", "log.showSignature=false",
 }
 
 // hardened prefixes args with hardeningArgs.

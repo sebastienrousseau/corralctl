@@ -47,141 +47,143 @@ func swiftIsTest(path string) bool {
 
 // extractSwift scans Swift source code for declarations.
 func extractSwift(path string, src []byte, lang string) ([]Symbol, error) {
-	lines := codeLines(src, swiftStyle)
-	isTest := swiftIsTest(path)
-
-	var out []Symbol
-
-	add := func(name string, kind Kind, receiver string, line int, exported bool) {
-		out = append(out, Symbol{
-			Name:     name,
-			Kind:     kind,
-			File:     path,
-			Line:     line,
-			Receiver: receiver,
-			Exported: exported,
-			Language: lang,
-			Test:     isTest,
-		})
+	s := &swiftScan{path: path, lang: lang, isTest: swiftIsTest(path), containers: map[int]string{}}
+	for n, raw := range codeLines(src, swiftStyle) {
+		s.line(raw, n+1)
 	}
+	return s.out, nil
+}
 
-	containers := map[int]string{}
-	depth := 0
+// swiftScan is extractSwift's state from one line to the next.
+type swiftScan struct {
+	path, lang string
+	isTest     bool
+	out        []Symbol
+	// containers names the type or extension whose body opens at each
+	// brace depth.
+	containers map[int]string
+	depth      int
+}
 
-	for n, raw := range lines {
-		indent := indentOf(raw)
-		if indent < 0 {
-			depth += braceDelta(raw)
-			continue
-		}
-		lineNo := n + 1
-		i := indent
+func (s *swiftScan) add(name string, kind Kind, receiver string, line int, exported bool) {
+	s.out = append(s.out, Symbol{
+		Name:     name,
+		Kind:     kind,
+		File:     s.path,
+		Line:     line,
+		Receiver: receiver,
+		Exported: exported,
+		Language: s.lang,
+		Test:     s.isTest,
+	})
+}
 
-		// Skip compiler directives or attributes like @objc, @main, @available
-		if raw[i] == '@' || raw[i] == '#' {
-			depth += braceDelta(raw)
-			continue
-		}
-
-		exported := true
-
-		// Parse Swift modifiers
-		for {
-			prev := i
-			if end, ok := keywordAt(raw, i, "public"); ok {
-				exported = true
-				i = skipSpace(raw, end)
-			} else if end, ok := keywordAt(raw, i, "open"); ok {
-				exported = true
-				i = skipSpace(raw, end)
-			} else if end, ok := keywordAt(raw, i, "private"); ok {
-				exported = false
-				i = skipSpace(raw, end)
-			} else if end, ok := keywordAt(raw, i, "fileprivate"); ok {
-				exported = false
-				i = skipSpace(raw, end)
-			} else {
-				for _, mod := range []string{
-					"internal", "final", "static", "class",
-					"mutating", "nonmutating", "override", "indirect",
-					"lazy", "weak", "unowned", "async", "throws", "rethrows",
-					"required", "convenience", "dynamic", "optional",
-				} {
-					if end, ok := keywordAt(raw, i, mod); ok {
-						if mod == "class" {
-							rest := skipSpace(raw, end)
-							_, isFunc := keywordAt(raw, rest, "func")
-							_, isVar := keywordAt(raw, rest, "var")
-							_, isLet := keywordAt(raw, rest, "let")
-							if !isFunc && !isVar && !isLet {
-								continue
-							}
-						}
-						i = skipSpace(raw, end)
-						break
-					}
-				}
-			}
-			if i == prev {
-				break
-			}
-		}
-
-		switch {
-		case matchKeyword(raw, &i, "struct"), matchKeyword(raw, &i, "class"),
-			matchKeyword(raw, &i, "actor"), matchKeyword(raw, &i, "enum"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				add(name, KindType, containers[depth], lineNo, exported)
-				containers[depth+1] = name
-			}
-
-		case matchKeyword(raw, &i, "protocol"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				add(name, KindInterface, containers[depth], lineNo, exported)
-				containers[depth+1] = name
-			}
-
-		case matchKeyword(raw, &i, "extension"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				// Extension targets an existing type
-				containers[depth+1] = name
-			}
-
-		case matchKeyword(raw, &i, "func"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				kind := KindFunc
-				parent := containers[depth]
-				if parent != "" {
-					kind = KindMethod
-				}
-				add(name, kind, parent, lineNo, exported)
-			}
-
-		case matchKeyword(raw, &i, "let"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				add(name, KindConst, containers[depth], lineNo, exported)
-			}
-
-		case matchKeyword(raw, &i, "var"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				add(name, KindVar, containers[depth], lineNo, exported)
-			}
-		}
-
-		depth += braceDelta(raw)
+// line folds one source line into the scan. Attributes (@objc, @main)
+// and compiler directives declare nothing.
+func (s *swiftScan) line(raw string, lineNo int) {
+	indent := indentOf(raw)
+	if indent >= 0 && raw[indent] != '@' && raw[indent] != '#' {
+		i, exported := swiftModifiers(raw, indent)
+		s.declare(raw, i, lineNo, exported)
 	}
+	s.depth += braceDelta(raw)
+}
 
-	return out, nil
+// swiftAccessMods set visibility; swiftOtherMods are skipped.
+var (
+	swiftAccessMods = []string{"public", "open", "private", "fileprivate"}
+	swiftOtherMods  = []string{
+		"internal", "final", "static", "class",
+		"mutating", "nonmutating", "override", "indirect",
+		"lazy", "weak", "unowned", "async", "throws", "rethrows",
+		"required", "convenience", "dynamic", "optional",
+	}
+)
+
+// swiftModifiers skips modifiers from i, one per step, until none
+// matches, and reports whether the declaration is visible.
+func swiftModifiers(raw string, i int) (int, bool) {
+	exported := true
+	for {
+		prev := i
+		i, exported = swiftModifier(raw, i, exported)
+		if i == prev {
+			return i, exported
+		}
+	}
+}
+
+// swiftModifier skips the first modifier that matches at i, if any.
+func swiftModifier(raw string, i int, exported bool) (int, bool) {
+	for _, mod := range swiftAccessMods {
+		if end, ok := keywordAt(raw, i, mod); ok {
+			return skipSpace(raw, end), mod == "public" || mod == "open"
+		}
+	}
+	for _, mod := range swiftOtherMods {
+		if end, ok := keywordAt(raw, i, mod); ok && (mod != "class" || swiftClassIsModifier(raw, end)) {
+			return skipSpace(raw, end), exported
+		}
+	}
+	return i, exported
+}
+
+// swiftClassIsModifier reports whether `class` ending at end modifies a
+// member (`class func`, `class var`) rather than declaring a class.
+func swiftClassIsModifier(raw string, end int) bool {
+	rest := skipSpace(raw, end)
+	_, isFunc := keywordAt(raw, rest, "func")
+	_, isVar := keywordAt(raw, rest, "var")
+	_, isLet := keywordAt(raw, rest, "let")
+	return isFunc || isVar || isLet
+}
+
+// declare records what the keyword at i declares.
+func (s *swiftScan) declare(raw string, i, lineNo int, exported bool) {
+	switch {
+	case matchKeyword(raw, &i, "struct"), matchKeyword(raw, &i, "class"),
+		matchKeyword(raw, &i, "actor"), matchKeyword(raw, &i, "enum"):
+		s.openType(raw, i, KindType, lineNo, exported)
+	case matchKeyword(raw, &i, "protocol"):
+		s.openType(raw, i, KindInterface, lineNo, exported)
+	case matchKeyword(raw, &i, "extension"):
+		// An extension declares nothing new, but its members belong to
+		// the type it extends.
+		if name := swiftNameAfter(raw, i); name != "" {
+			s.containers[s.depth+1] = name
+		}
+	case matchKeyword(raw, &i, "func"):
+		s.member(raw, i, KindFunc, lineNo, exported)
+	case matchKeyword(raw, &i, "let"):
+		s.member(raw, i, KindConst, lineNo, exported)
+	case matchKeyword(raw, &i, "var"):
+		s.member(raw, i, KindVar, lineNo, exported)
+	}
+}
+
+// openType records a type and the body it opens.
+func (s *swiftScan) openType(raw string, i int, kind Kind, lineNo int, exported bool) {
+	if name := swiftNameAfter(raw, i); name != "" {
+		s.add(name, kind, s.containers[s.depth], lineNo, exported)
+		s.containers[s.depth+1] = name
+	}
+}
+
+// member records a func, let or var; a func inside a type is a method.
+func (s *swiftScan) member(raw string, i int, kind Kind, lineNo int, exported bool) {
+	name := swiftNameAfter(raw, i)
+	if name == "" {
+		return
+	}
+	parent := s.containers[s.depth]
+	if kind == KindFunc && parent != "" {
+		kind = KindMethod
+	}
+	s.add(name, kind, parent, lineNo, exported)
+}
+
+// swiftNameAfter is the identifier after the space following a keyword.
+func swiftNameAfter(raw string, i int) string {
+	name, _ := takeIdent(raw, skipSpace(raw, i))
+	return name
 }

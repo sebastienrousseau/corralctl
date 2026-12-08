@@ -430,6 +430,24 @@ Every local branch and tag exists on the destination afterwards, and nothing
 else does. Branches are never forced: a destination that has moved on is
 refused and reported, not overwritten. Tags follow the local namespace.
 
+Two flags turn a parity push into a replica you can rely on:
+
+- `--exact` forces branches as well as tags, so a branch rewritten at the
+  source, or moved on the destination, ends up where the local clone has it.
+  Every overwritten ref is reported as `old...new`, and the destination's
+  default branch follows the local one. It is meant for a tree kept fresh
+  from the source forge (for instance, clones refreshed with
+  `git fetch --prune origin '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'`):
+  a clone with a branch behind its upstream is refused, because forcing it
+  would rewind the destination.
+- `--verify` lists every branch and tag on the destination after the push
+  and fails the repository on any difference — missing, different or extra
+  refs, each named — so exit 0 means parity was observed, not assumed.
+
+```bash
+corralctl sync ~/mirror --to gitea@https://git.example.com --exact --verify
+```
+
 "Local" means the clone's own branches (`refs/heads/*`), so a destination
 mirrors your clone, not its origin. A clone made by `corralctl clone` or
 `git clone` holds only the default branch locally; every other upstream
@@ -473,6 +491,14 @@ repository is never pushed to the forge its `origin` lives on — corral clones 
 clone whose origin *is* a destination, and pruning against your own upstream
 is not a mirror. And a destination that already holds a same-named
 repository with the other visibility is an error, never a silent reuse.
+
+A destination that cannot be reached stops being dialled. The credential is
+checked once before any push; after five consecutive connection failures
+(refused, unreachable, unresolvable, an unknown host key) the run reports the
+cause once for that destination and marks its remaining repositories *not
+attempted*, rather than repeating one error for every repository. A forge
+that advertises an SSH port its host no longer listens on is the usual
+cause; `--protocol https` sidesteps it.
 
 Results go to stdout in `--output text`, `json` or `ndjson`; the exit code is
 non-zero if any repository failed, so a cron job can alert on it. This
@@ -1083,6 +1109,12 @@ crossing a privilege boundary. Full detail in
   omit their arguments so a URL-embedded credential cannot reach a log.
 - **Git runs non-interactively, always.** `GIT_TERMINAL_PROMPT=0` and
   friends, so an unattended run fails rather than hanging on a prompt.
+- **A clone's own config cannot run a program.** Hooks and fsmonitor are
+  disarmed on every call. A clone whose local config names a filter
+  driver, credential helper, `core.sshCommand` or include is refused, with
+  the keys named, until you trust it from your global config:
+  `git config --global --add corral.trustLocalConfig /path/to/clone`
+  (or `*` for every clone).
 - **Destructive operations refuse without evidence.** `prune` and
   `corral_delete_repo` decline when a clone holds uncommitted, unpushed,
   stashed, submodule or *gitignored* work — the last because `git status`
@@ -1096,8 +1128,10 @@ crossing a privilege boundary. Full detail in
   coupling.
 
 **Fuzzing.** Fuzz targets cover the parsing and path-resolution boundaries —
-layout evaluation, language normalisation, remote-URL parsing, and the
-sandbox check that must never let a path escape its root. They run on every
+layout evaluation, language normalisation, remote-URL parsing, remote
+identity, the clone-config reader that decides whether git may run in a
+clone, push output parsing, and the sandbox check that must never let a
+path escape its root. They run on every
 push for a fixed duration. corralctl is not enrolled in OSS-Fuzz.
 
 **Supply chain.** Releases are signed with keyless cosign, carry SLSA build

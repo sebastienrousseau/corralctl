@@ -163,7 +163,9 @@ repositories a command would run against without running it.
 
 `corralctl sync` pushes the organised tree out to other forges, creating each
 destination repository when it is missing and bringing its branches and tags
-to parity with the local clone. Branches are never forced.
+to parity with the local clone. Branches are never forced unless `--exact`
+asks for a replica, and `--verify` checks every branch and tag on the
+destination afterwards.
 
 ```bash
 export GITLAB_TOKEN=glpat-…

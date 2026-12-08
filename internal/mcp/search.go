@@ -77,14 +77,7 @@ func (s *Server) registerSearchTool() {
 // handleSearchCode runs one content search.
 func (s *Server) handleSearchCode(ctx context.Context, _ *mcp.CallToolRequest, in searchCodeInput) (*mcp.CallToolResult, SearchCodeOutput, error) {
 	s.noteSymbolQuery()
-	limit := in.MaxResults
-	switch {
-	case limit <= 0:
-		limit = 50
-	case limit > maxSearchHits:
-		limit = maxSearchHits
-	}
-
+	limit := clampSearchLimit(in.MaxResults)
 	matcher, err := search.Compile(search.Query{
 		Pattern:       in.Query,
 		Regex:         in.Regex,
@@ -104,183 +97,234 @@ func (s *Server) handleSearchCode(ctx context.Context, _ *mcp.CallToolRequest, i
 	if err != nil {
 		return nil, SearchCodeOutput{}, fmt.Errorf("scan workspace: %v", err)
 	}
+	targets, err := searchTargets(idx, in)
+	if err != nil {
+		return nil, SearchCodeOutput{}, err
+	}
 
-	targets := idx.Repos
+	run := &searchRun{remaining: limit}
+	s.runSearch(ctx, targets, matcher, run)
+	body := run.output(in)
+	return jsonResult(body), body, nil
+}
+
+// clampSearchLimit turns max_results into the hit budget: 50 by default,
+// never more than maxSearchHits.
+func clampSearchLimit(requested int) int {
+	switch {
+	case requested <= 0:
+		return 50
+	case requested > maxSearchHits:
+		return maxSearchHits
+	}
+	return requested
+}
+
+// searchTargets narrows the workspace to the repositories a query names:
+// one repository, every repository of one language, or all of them.
+func searchTargets(idx *Index, in searchCodeInput) ([]RepoEntry, error) {
 	if in.Repo != "" {
-		match, findErr := idx.Find(in.Repo)
-		if findErr != nil {
-			return nil, SearchCodeOutput{}, findErr
+		match, err := idx.Find(in.Repo)
+		if err != nil {
+			return nil, err
 		}
-		targets = []RepoEntry{*match}
-	} else if in.Language != "" {
-		want := lowerTrim(in.Language)
-		var filtered []RepoEntry
-		for _, r := range targets {
-			if lowerTrim(r.Language) == want {
-				filtered = append(filtered, r)
-			}
+		return []RepoEntry{*match}, nil
+	}
+	if in.Language == "" {
+		return idx.Repos, nil
+	}
+	want := lowerTrim(in.Language)
+	var filtered []RepoEntry
+	for _, r := range idx.Repos {
+		if lowerTrim(r.Language) == want {
+			filtered = append(filtered, r)
 		}
-		if len(filtered) == 0 {
-			return nil, SearchCodeOutput{}, fmt.Errorf("no repositories with language %q; call corral_status_summary for the languages present", in.Language)
-		}
-		targets = filtered
 	}
-
-	var (
-		hits            []SearchHit
-		partial         []string
-		scanned         int
-		repoLimitHit    bool
-		indexedRepos    int
-		filesSearched   int
-		stoppedEarly    bool
-		remainingBudget = limit
-	)
-
-	// Repositories are searched in bounded parallel batches, in order.
-	//
-	// This loop used to be sequential while the symbol tools fanned out to
-	// sixteen workers, so a content search read one repository at a time —
-	// 11-17s on a 234-repository workspace, almost all of it waiting on the
-	// filesystem. The cost is dominated by repositories that contain no match
-	// at all, which cannot be skipped without an index and can be overlapped.
-	//
-	// Batching in order rather than racing every repository is what keeps the
-	// answer deterministic. Hits are merged in repository order and the limit
-	// is applied to that merged list, so two identical queries return the same
-	// results regardless of which worker happened to finish first — the
-	// property the symbol tools sort to recover after their fan-out.
-	//
-	// The early exit survives: the budget is checked between batches, so a
-	// query whose answer fills up stops after at most one extra batch rather
-	// than reading the rest of the workspace. Any hits that batch collected
-	// beyond the limit are discarded in order, which is the same set the
-	// sequential loop would have produced.
-	batch := repoFanOut()
-	if batch > len(targets) {
-		batch = len(targets)
+	if len(filtered) == 0 {
+		return nil, fmt.Errorf("no repositories with language %q; call corral_status_summary for the languages present", in.Language)
 	}
+	return filtered, nil
+}
 
-	type repoResult struct {
-		res     *search.Result
-		indexed bool
-		err     error
-	}
+// searchRun accumulates one query's results across batches.
+type searchRun struct {
+	hits         []SearchHit
+	partial      []string
+	scanned      int
+	indexed      int
+	files        int
+	repoLimitHit bool
+	stoppedEarly bool
+	remaining    int
+}
 
+// repoResult is one repository's outcome within a batch.
+type repoResult struct {
+	res     *search.Result
+	indexed bool
+	err     error
+}
+
+// runSearch searches targets in bounded parallel batches, in order.
+//
+// This loop used to be sequential while the symbol tools fanned out to
+// sixteen workers, so a content search read one repository at a time —
+// 11-17s on a 234-repository workspace, almost all of it waiting on the
+// filesystem. The cost is dominated by repositories that contain no match
+// at all, which cannot be skipped without an index and can be overlapped.
+//
+// Batching in order rather than racing every repository is what keeps the
+// answer deterministic. Hits are merged in repository order and the limit
+// is applied to that merged list, so two identical queries return the same
+// results regardless of which worker happened to finish first — the
+// property the symbol tools sort to recover after their fan-out.
+//
+// The early exit survives: the budget is checked between batches, so a
+// query whose answer fills up stops after at most one extra batch rather
+// than reading the rest of the workspace. Any hits that batch collected
+// beyond the limit are discarded in order, which is the same set the
+// sequential loop would have produced.
+func (s *Server) runSearch(ctx context.Context, targets []RepoEntry, matcher *search.Matcher, run *searchRun) {
+	batch := min(repoFanOut(), len(targets))
 	for start := 0; start < len(targets); start += batch {
-		if err := ctx.Err(); err != nil {
-			stoppedEarly = true
-			break
+		if !run.canContinue(ctx) {
+			return
 		}
-		if scanned >= maxSearchRepos {
-			repoLimitHit = true
-			break
-		}
-		if remainingBudget <= 0 {
-			// The answer is already full. Stopping here rather than
-			// reading every remaining repository is the difference
-			// between a fast common case and a slow one.
-			stoppedEarly = true
-			break
-		}
-
-		stop := start + batch
-		if stop > len(targets) {
-			stop = len(targets)
-		}
-		results := make([]repoResult, stop-start)
-		var wg sync.WaitGroup
-		for j := start; j < stop; j++ {
-			wg.Add(1)
-			go func(slot int, repo *RepoEntry) {
-				defer wg.Done()
-				res, indexed, err := s.searchOneRepo(ctx, repo, matcher)
-				results[slot] = repoResult{res: res, indexed: indexed, err: err}
-			}(j-start, &targets[j])
-		}
-		wg.Wait()
-
-		for j := start; j < stop; j++ {
-			r := results[j-start]
-			if r.err != nil {
-				// One unreadable repository must not fail the whole search.
-				continue
-			}
-			if scanned >= maxSearchRepos {
-				repoLimitHit = true
+		stop := min(start+batch, len(targets))
+		for j, r := range s.searchBatch(ctx, targets[start:stop], matcher) {
+			if !run.absorb(&targets[start+j], r) {
 				break
 			}
-			repo := &targets[j]
-			scanned++
-			if r.indexed {
-				indexedRepos++
-			}
-			filesSearched += r.res.Files
-			if r.res.Truncated {
-				partial = append(partial, repo.Redacted().RelPath)
-			}
-			red := repo.Redacted()
-			for _, h := range r.res.Hits {
-				if remainingBudget <= 0 {
-					stoppedEarly = true
-					break
-				}
-				hits = append(hits, SearchHit{
-					Repo:   red.RelPath,
-					File:   sanitize.Untrusted(h.File, maxEntryPath),
-					Line:   h.Line,
-					Column: h.Column,
-					// The matching line is source written by whoever owns
-					// the repository. It reaches a model's context verbatim
-					// otherwise, which is exactly the runtime half of the
-					// trust gap the server instructions describe.
-					Text: sanitize.Untrusted(h.Text, maxHitText),
-				})
-				remainingBudget--
-			}
 		}
 	}
+}
 
+// searchBatch searches every repository in batch at once and returns the
+// outcomes in batch order.
+func (s *Server) searchBatch(ctx context.Context, batch []RepoEntry, matcher *search.Matcher) []repoResult {
+	results := make([]repoResult, len(batch))
+	var wg sync.WaitGroup
+	for i := range batch {
+		wg.Add(1)
+		go func(slot int, repo *RepoEntry) {
+			defer wg.Done()
+			res, indexed, err := s.searchOneRepo(ctx, repo, matcher)
+			results[slot] = repoResult{res: res, indexed: indexed, err: err}
+		}(i, &batch[i])
+	}
+	wg.Wait()
+	return results
+}
+
+// canContinue decides, between batches, whether another is worth reading.
+func (run *searchRun) canContinue(ctx context.Context) bool {
+	switch {
+	case ctx.Err() != nil:
+		run.stoppedEarly = true
+	case run.scanned >= maxSearchRepos:
+		run.repoLimitHit = true
+	case run.remaining <= 0:
+		// The answer is already full. Stopping here rather than reading
+		// every remaining repository is the difference between a fast
+		// common case and a slow one.
+		run.stoppedEarly = true
+	default:
+		return true
+	}
+	return false
+}
+
+// absorb folds one repository's outcome in. It returns false when the
+// repository bound is reached, which ends the batch.
+func (run *searchRun) absorb(repo *RepoEntry, r repoResult) bool {
+	if r.err != nil {
+		// One unreadable repository must not fail the whole search.
+		return true
+	}
+	if run.scanned >= maxSearchRepos {
+		run.repoLimitHit = true
+		return false
+	}
+	run.scanned++
+	if r.indexed {
+		run.indexed++
+	}
+	run.files += r.res.Files
+	red := repo.Redacted()
+	if r.res.Truncated {
+		run.partial = append(run.partial, red.RelPath)
+	}
+	run.addHits(red.RelPath, r.res.Hits)
+	return true
+}
+
+// addHits appends hits until the budget runs out.
+func (run *searchRun) addHits(repo string, hits []search.Hit) {
+	for _, h := range hits {
+		if run.remaining <= 0 {
+			run.stoppedEarly = true
+			return
+		}
+		run.hits = append(run.hits, SearchHit{
+			Repo:   repo,
+			File:   sanitize.Untrusted(h.File, maxEntryPath),
+			Line:   h.Line,
+			Column: h.Column,
+			// The matching line is source written by whoever owns the
+			// repository. It reaches a model's context verbatim otherwise,
+			// which is exactly the runtime half of the trust gap the server
+			// instructions describe.
+			Text: sanitize.Untrusted(h.Text, maxHitText),
+		})
+		run.remaining--
+	}
+}
+
+// output renders the run as the tool's result.
+func (run *searchRun) output(in searchCodeInput) SearchCodeOutput {
 	// A nil slice marshals to `null`, and the output schema says `array`.
 	// "No matches" is the most common answer this tool gives, so the empty
 	// case is the one that must be right: a client reading hits.length should
 	// see 0, not trip over a null.
+	hits := run.hits
 	if hits == nil {
 		hits = []SearchHit{}
 	}
-
 	body := SearchCodeOutput{
 		Query:                sanitize.Untrusted(in.Query, maxEntryName),
-		RepositoriesSearched: scanned,
-		FilesSearched:        filesSearched,
+		RepositoriesSearched: run.scanned,
+		FilesSearched:        run.files,
 		Returned:             len(hits),
 		Hits:                 hits,
 		Regex:                in.Regex,
-		IndexedRepositories:  indexedRepos,
+		IndexedRepositories:  run.indexed,
 	}
+	run.annotate(&body)
+	return body
+}
 
+// annotate sets Truncated and Note: why the answer is incomplete, or
+// where an empty one looked.
+func (run *searchRun) annotate(body *SearchCodeOutput) {
 	switch {
-	case repoLimitHit:
+	case run.repoLimitHit:
 		body.Truncated = true
 		body.Note = "Stopped after " + strconv.Itoa(maxSearchRepos) +
 			" repositories. Narrow the search with repo, language or path_glob."
-	case stoppedEarly:
+	case run.stoppedEarly:
 		body.Truncated = true
 		body.Note = "Stopped at the result limit; more matches exist. " +
 			"Raise max_results, or narrow with repo, language or path_glob."
-	case len(partial) > 0:
+	case len(run.partial) > 0:
 		body.Truncated = true
-		body.PartialRepositories = capList(partial, 10)
+		body.PartialRepositories = capList(run.partial, 10)
 		body.Note = "Some repositories hit a file or size bound, so their results are incomplete."
 	}
-
-	if len(hits) == 0 && !repoLimitHit && !stoppedEarly {
-		body.Note = "No match in " + strconv.Itoa(filesSearched) + " files across " +
-			strconv.Itoa(scanned) + " repositories. Only files the file resource would serve are searched, " +
+	if len(body.Hits) == 0 && !run.repoLimitHit && !run.stoppedEarly {
+		body.Note = "No match in " + strconv.Itoa(run.files) + " files across " +
+			strconv.Itoa(run.scanned) + " repositories. Only files the file resource would serve are searched, " +
 			"and test files are excluded unless include_tests is set."
 	}
-
-	return jsonResult(body), body, nil
 }
 
 // searchRepo is the seam tests replace to drive failure paths that a real
