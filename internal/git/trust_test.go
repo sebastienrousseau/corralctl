@@ -211,7 +211,7 @@ func TestLoadTrustedLocalConfig(t *testing.T) {
 	writeFile(t, global, "[corral]\n\ttrustLocalConfig = /a/b/../c\n\ttrustLocalConfig = *\n\ttrustLocalConfig =\n")
 	t.Setenv("GIT_CONFIG_GLOBAL", global)
 	got := loadTrustedLocalConfig()
-	if !got["*"] || !got[filepath.Clean("/a/c")] || len(got) != 2 {
+	if !got["*"] || !got[cleanAbs("/a/c")] || len(got) != 2 {
 		t.Fatalf("loadTrustedLocalConfig = %v", got)
 	}
 	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(t.TempDir(), "absent"))

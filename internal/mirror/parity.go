@@ -24,24 +24,24 @@ type parity struct {
 
 // compareRefs diffs two ref -> object maps, with each list sorted.
 func compareRefs(local, remote map[string]string) parity {
-	var p parity
-	for ref, id := range local {
-		switch theirs, ok := remote[ref]; {
-		case !ok:
-			p.missing = append(p.missing, ref)
-		case theirs != id:
-			p.differ = append(p.differ, ref)
+	missing, differ := diffAgainst(local, remote)
+	extra, _ := diffAgainst(remote, local)
+	return parity{missing: missing, differ: differ, extra: extra}
+}
+
+// diffAgainst returns, sorted, the refs of a that b lacks and those b
+// holds at a different object.
+func diffAgainst(a, b map[string]string) (absent, differ []string) {
+	for ref, id := range a {
+		if theirs, ok := b[ref]; !ok {
+			absent = append(absent, ref)
+		} else if theirs != id {
+			differ = append(differ, ref)
 		}
 	}
-	for ref := range remote {
-		if _, ok := local[ref]; !ok {
-			p.extra = append(p.extra, ref)
-		}
-	}
-	slices.Sort(p.missing)
-	slices.Sort(p.differ)
-	slices.Sort(p.extra)
-	return p
+	slices.Sort(absent)
+	slices.Sort(differ)
+	return absent, differ
 }
 
 // empty reports exact parity.
