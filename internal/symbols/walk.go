@@ -164,22 +164,33 @@ func ExtractRepoCached(ctx context.Context, root string, cache Cache) (*Result, 
 	}
 
 	res := &Result{Files: len(paths), Truncated: truncated}
-	if len(paths) == 0 {
-		if cache != nil {
-			cache.Put(root, fp, res)
+	if len(paths) > 0 {
+		res.Symbols = parseAll(ctx, root, paths)
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		return res, nil
+		capAndSort(res)
 	}
 
+	if cache != nil {
+		// Stored after the sort, so a cache hit and a cache miss return
+		// results in the same order. A cache that changed the answer
+		// would be worse than no cache.
+		cache.Put(root, fp, res)
+	}
+	return res, nil
+}
+
+// parseAll parses paths on a bounded pool and merges what every worker
+// found, in no particular order.
+func parseAll(ctx context.Context, root string, paths []string) []Symbol {
 	var (
 		mu   sync.Mutex
 		next atomic.Int64
 		wg   sync.WaitGroup
+		all  []Symbol
 	)
-	workers := walkWorkers()
-	if workers > len(paths) {
-		workers = len(paths)
-	}
+	workers := min(walkWorkers(), len(paths))
 
 	wg.Add(workers)
 	for w := 0; w < workers; w++ {
@@ -187,25 +198,33 @@ func ExtractRepoCached(ctx context.Context, root string, cache Cache) (*Result, 
 			defer wg.Done()
 			// Each worker accumulates locally and merges once, so the
 			// mutex is contended per worker rather than per file.
-			var local []Symbol
-			for ctx.Err() == nil {
-				i := int(next.Add(1)) - 1
-				if i >= len(paths) {
-					break
-				}
-				local = append(local, parseOne(root, paths[i])...)
-			}
+			local := parseClaimed(ctx, root, paths, &next)
 			mu.Lock()
-			res.Symbols = append(res.Symbols, local...)
+			all = append(all, local...)
 			mu.Unlock()
 		}()
 	}
 	wg.Wait()
+	return all
+}
 
-	if err := ctx.Err(); err != nil {
-		return nil, err
+// parseClaimed is one worker's loop: claim the next unparsed path until
+// none are left or ctx is done.
+func parseClaimed(ctx context.Context, root string, paths []string, next *atomic.Int64) []Symbol {
+	var local []Symbol
+	for ctx.Err() == nil {
+		i := int(next.Add(1)) - 1
+		if i >= len(paths) {
+			break
+		}
+		local = append(local, parseOne(root, paths[i])...)
 	}
+	return local
+}
 
+// capAndSort applies the symbol bound and puts res.Symbols in file then
+// line order.
+func capAndSort(res *Result) {
 	if len(res.Symbols) > maxSymbolsPerRepoVar {
 		// Sort before truncating, or which symbols survive would depend on
 		// which worker finished first.
@@ -216,14 +235,6 @@ func ExtractRepoCached(ctx context.Context, root string, cache Cache) (*Result, 
 	// Workers finish in an arbitrary order, so the merged slice is
 	// arbitrary until sorted. Two identical queries must not disagree.
 	Sort(res.Symbols)
-
-	if cache != nil {
-		// Stored after the sort, so a cache hit and a cache miss return
-		// results in the same order. A cache that changed the answer
-		// would be worse than no cache.
-		cache.Put(root, fp, res)
-	}
-	return res, nil
 }
 
 // discover collects the source files an extractor claims, in walk order,
@@ -236,68 +247,82 @@ func ExtractRepoCached(ctx context.Context, root string, cache Cache) (*Result, 
 // fingerprint that can be computed without parsing is exactly what lets a
 // cache skip the parsing.
 func discover(ctx context.Context, root string) ([]string, bool, Fingerprint, error) {
-	var (
-		paths     []string
-		truncated bool
-		fp        Fingerprint
-	)
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if walkErr != nil {
-			// Unreadable subtree: skip it rather than abandon the walk.
-			if d != nil && d.IsDir() {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		if d.IsDir() {
-			if path != root && skipDir(d.Name()) {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		// A symlink is never indexed: a clone can commit one pointing
-		// anywhere on disk. parseOne refuses links too, for a path swapped
-		// after this walk.
-		if d.Type()&fs.ModeSymlink != 0 {
-			return nil
-		}
-		if len(paths) >= maxFilesPerRepoVar {
-			truncated = true
-			return fs.SkipAll
-		}
-		// filepath.Rel cannot fail here: WalkDir builds every path by
-		// joining root with an entry name, so the two are always relatable.
-		// The error is discarded rather than guarded, because a branch that
-		// can never be taken is a branch that can never be tested.
-		rel, _ := filepath.Rel(root, path)
-		rel = filepath.ToSlash(rel)
-		if _, ok := ExtractorFor(rel); !ok {
-			return nil
-		}
-		if skipSourceFile(rel) {
-			return nil
-		}
-		if info, statErr := d.Info(); statErr == nil {
-			fp.Bytes += info.Size()
-			if mod := info.ModTime().UnixNano(); mod > fp.ModUnixNano {
-				fp.ModUnixNano = mod
-			}
-		}
-		paths = append(paths, rel)
-		return nil
-	})
+	w := &repoWalk{ctx: ctx, root: root}
+	err := filepath.WalkDir(root, w.visit)
 	if err != nil && ctx.Err() != nil {
 		return nil, false, Fingerprint{}, err
 	}
-	fp.Files = len(paths)
+	w.fp.Files = len(w.paths)
 	// Any other walk error is best-effort: a partial file list still
 	// produces a useful index, and the root being unreadable shows up as
 	// an empty result rather than a failure the agent must handle.
-	sort.Strings(paths)
-	return paths, truncated, fp, nil
+	sort.Strings(w.paths)
+	return w.paths, w.truncated, w.fp, nil
+}
+
+// repoWalk is discover's state across one filepath.WalkDir.
+type repoWalk struct {
+	ctx       context.Context
+	root      string
+	paths     []string
+	truncated bool
+	fp        Fingerprint
+}
+
+// visit is the filepath.WalkDirFunc for one repository.
+func (w *repoWalk) visit(path string, d fs.DirEntry, walkErr error) error {
+	if w.ctx.Err() != nil {
+		return w.ctx.Err()
+	}
+	if walkErr != nil {
+		// Unreadable subtree: skip it rather than abandon the walk.
+		return skipUnreadable(d)
+	}
+	if d.IsDir() {
+		if path != w.root && skipDir(d.Name()) {
+			return fs.SkipDir
+		}
+		return nil
+	}
+	return w.file(path, d)
+}
+
+// skipUnreadable prunes a directory the walk could not read, and passes
+// over a file it could not.
+func skipUnreadable(d fs.DirEntry) error {
+	if d != nil && d.IsDir() {
+		return fs.SkipDir
+	}
+	return nil
+}
+
+// file records one non-directory entry if an extractor claims it.
+func (w *repoWalk) file(path string, d fs.DirEntry) error {
+	// A symlink is never indexed: a clone can commit one pointing
+	// anywhere on disk. parseOne refuses links too, for a path swapped
+	// after this walk.
+	if d.Type()&fs.ModeSymlink != 0 {
+		return nil
+	}
+	if len(w.paths) >= maxFilesPerRepoVar {
+		w.truncated = true
+		return fs.SkipAll
+	}
+	// filepath.Rel cannot fail here: WalkDir builds every path by
+	// joining root with an entry name, so the two are always relatable.
+	// The error is discarded rather than guarded, because a branch that
+	// can never be taken is a branch that can never be tested.
+	rel, _ := filepath.Rel(w.root, path)
+	rel = filepath.ToSlash(rel)
+	if _, ok := ExtractorFor(rel); !ok || skipSourceFile(rel) {
+		return nil
+	}
+	if info, statErr := d.Info(); statErr == nil {
+		w.fp.Bytes += info.Size()
+		w.fp.ModUnixNano = max(w.fp.ModUnixNano, info.ModTime().UnixNano())
+	}
+	w.paths = append(w.paths, rel)
+	return nil
 }
 
 // parseOne reads and extracts a single file. Every failure is silent by

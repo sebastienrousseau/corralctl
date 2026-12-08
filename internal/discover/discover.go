@@ -71,65 +71,83 @@ func Discover(ctx context.Context, opts Options) ([]Candidate, error) {
 		return nil, errors.New("base path is not a directory")
 	}
 
-	var candidates []Candidate
-
-	err = walkDir(cleanBase, func(path string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			if filepath.Clean(path) == cleanBase {
-				return walkErr
-			}
-			return nil
-		}
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if path == cleanBase {
-			return nil
-		}
-		if !d.IsDir() {
-			return nil
-		}
-
-		if shouldPrune(d.Name()) {
-			return fs.SkipDir
-		}
-
-		if opts.MaxDepth > 0 {
-			rel, relErr := filepath.Rel(cleanBase, path)
-			if relErr == nil && strings.Count(filepath.ToSlash(rel), "/") >= opts.MaxDepth {
-				return fs.SkipDir
-			}
-		}
-
-		pathSlash := filepath.ToSlash(path)
-		for _, excl := range opts.ExcludePaths {
-			if strings.HasPrefix(pathSlash, filepath.ToSlash(filepath.Clean(excl))) {
-				return fs.SkipDir
-			}
-		}
-
-		if isRepository(path) {
-			cand, candErr := inspectCandidate(ctx, path)
-			if candErr == nil {
-				if !opts.UntrackedOnly || !cand.HasRemote {
-					candidates = append(candidates, cand)
-				}
-			}
-			return fs.SkipDir
-		}
-
-		return nil
-	})
-
-	if err != nil {
+	w := &crawl{ctx: ctx, opts: opts, base: cleanBase}
+	if err := walkDir(cleanBase, w.visit); err != nil {
 		return nil, err
 	}
 
+	candidates := w.candidates
 	sort.Slice(candidates, func(i, j int) bool {
 		return candidates[i].Path < candidates[j].Path
 	})
 
 	return candidates, nil
+}
+
+// crawl is Discover's state across one walk of the base directory.
+type crawl struct {
+	ctx        context.Context
+	opts       Options
+	base       string
+	candidates []Candidate
+}
+
+// visit is the fs.WalkDirFunc for one discovery walk.
+func (w *crawl) visit(path string, d fs.DirEntry, walkErr error) error {
+	if walkErr != nil {
+		if filepath.Clean(path) == w.base {
+			return walkErr
+		}
+		return nil
+	}
+	if w.ctx.Err() != nil {
+		return w.ctx.Err()
+	}
+	if path == w.base || !d.IsDir() {
+		return nil
+	}
+	if w.prune(path, d.Name()) {
+		return fs.SkipDir
+	}
+	if isRepository(path) {
+		w.collect(path)
+		return fs.SkipDir
+	}
+	return nil
+}
+
+// prune reports a directory that must not be descended into: a known
+// build or dependency tree, one past MaxDepth, or one under an exclusion.
+func (w *crawl) prune(path, name string) bool {
+	return shouldPrune(name) || w.tooDeep(path) || w.excluded(path)
+}
+
+// tooDeep reports a directory at or beyond opts.MaxDepth below the base.
+func (w *crawl) tooDeep(path string) bool {
+	if w.opts.MaxDepth <= 0 {
+		return false
+	}
+	rel, relErr := filepath.Rel(w.base, path)
+	return relErr == nil && strings.Count(filepath.ToSlash(rel), "/") >= w.opts.MaxDepth
+}
+
+// excluded reports a directory under one of opts.ExcludePaths.
+func (w *crawl) excluded(path string) bool {
+	pathSlash := filepath.ToSlash(path)
+	for _, excl := range w.opts.ExcludePaths {
+		if strings.HasPrefix(pathSlash, filepath.ToSlash(filepath.Clean(excl))) {
+			return true
+		}
+	}
+	return false
+}
+
+// collect inspects a repository and keeps it if the options allow.
+func (w *crawl) collect(path string) {
+	cand, candErr := inspectCandidate(w.ctx, path)
+	if candErr == nil && (!w.opts.UntrackedOnly || !cand.HasRemote) {
+		w.candidates = append(w.candidates, cand)
+	}
 }
 
 func inspectCandidate(ctx context.Context, path string) (Candidate, error) {

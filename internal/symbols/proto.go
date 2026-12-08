@@ -45,74 +45,82 @@ func protoIsTest(path string) bool {
 
 // extractProto scans Protocol Buffer (.proto) source code for declarations.
 func extractProto(path string, src []byte, lang string) ([]Symbol, error) {
-	lines := codeLines(src, protoStyle)
-	isTest := protoIsTest(path)
-
-	var out []Symbol
-
-	add := func(name string, kind Kind, receiver string, line int) {
-		out = append(out, Symbol{
-			Name:     name,
-			Kind:     kind,
-			File:     path,
-			Line:     line,
-			Receiver: receiver,
-			Exported: true,
-			Language: lang,
-			Test:     isTest,
-		})
+	s := &protoScan{
+		path:     path,
+		lang:     lang,
+		isTest:   protoIsTest(path),
+		services: map[int]string{},
+		messages: map[int]string{},
 	}
+	for n, raw := range codeLines(src, protoStyle) {
+		s.line(raw, n+1)
+	}
+	return s.out, nil
+}
 
-	services := map[int]string{}
-	messages := map[int]string{}
-	depth := 0
+// protoScan is extractProto's state from one line to the next.
+type protoScan struct {
+	path, lang string
+	isTest     bool
+	out        []Symbol
+	// services and messages name the declaration whose body opens at each
+	// brace depth, so an rpc or a nested type finds its receiver.
+	services map[int]string
+	messages map[int]string
+	depth    int
+}
 
-	for n, raw := range lines {
-		indent := indentOf(raw)
-		if indent < 0 {
-			depth += braceDelta(raw)
+// protoKeywords are the declaration keywords, in the order they are tried.
+var protoKeywords = []string{"message", "enum", "service", "rpc"}
+
+// add records one declaration.
+func (s *protoScan) add(name string, kind Kind, receiver string, line int) {
+	s.out = append(s.out, Symbol{
+		Name:     name,
+		Kind:     kind,
+		File:     s.path,
+		Line:     line,
+		Receiver: receiver,
+		Exported: true,
+		Language: s.lang,
+		Test:     s.isTest,
+	})
+}
+
+// line processes one line of code, then moves the brace depth past it.
+func (s *protoScan) line(raw string, lineNo int) {
+	if indent := indentOf(raw); indent >= 0 {
+		s.decl(raw, indent, lineNo)
+	}
+	s.depth += braceDelta(raw)
+}
+
+// decl records the declaration a line opens with, if any.
+func (s *protoScan) decl(raw string, indent, lineNo int) {
+	for _, kw := range protoKeywords {
+		i := indent
+		if !matchKeyword(raw, &i, kw) {
 			continue
 		}
-		lineNo := n + 1
-		i := indent
-
-		switch {
-		case matchKeyword(raw, &i, "message"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				receiver := messages[depth]
-				add(name, KindType, receiver, lineNo)
-				messages[depth+1] = name
-			}
-
-		case matchKeyword(raw, &i, "enum"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				receiver := messages[depth]
-				add(name, KindType, receiver, lineNo)
-			}
-
-		case matchKeyword(raw, &i, "service"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				add(name, KindInterface, "", lineNo)
-				services[depth+1] = name
-			}
-
-		case matchKeyword(raw, &i, "rpc"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				receiver := services[depth]
-				add(name, KindMethod, receiver, lineNo)
-			}
+		if name, _ := takeIdent(raw, skipSpace(raw, i)); name != "" {
+			s.named(kw, name, lineNo)
 		}
-
-		depth += braceDelta(raw)
+		return
 	}
+}
 
-	return out, nil
+// named records a declaration introduced by keyword kw.
+func (s *protoScan) named(kw, name string, lineNo int) {
+	switch kw {
+	case "message":
+		s.add(name, KindType, s.messages[s.depth], lineNo)
+		s.messages[s.depth+1] = name
+	case "enum":
+		s.add(name, KindType, s.messages[s.depth], lineNo)
+	case "service":
+		s.add(name, KindInterface, "", lineNo)
+		s.services[s.depth+1] = name
+	default: // rpc
+		s.add(name, KindMethod, s.services[s.depth], lineNo)
+	}
 }
