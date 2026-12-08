@@ -78,15 +78,22 @@ func (s *swiftScan) add(name string, kind Kind, receiver string, line int, expor
 	})
 }
 
-// line folds one source line into the scan. Attributes (@objc, @main)
-// and compiler directives declare nothing.
+// line folds one source line into the scan. Attributes (@objc, @main),
+// compiler directives and lines inside function bodies declare nothing.
 func (s *swiftScan) line(raw string, lineNo int) {
 	indent := indentOf(raw)
-	if indent >= 0 && raw[indent] != '@' && raw[indent] != '#' {
+	if indent >= 0 && raw[indent] != '@' && raw[indent] != '#' && s.atDeclarationLevel() {
 		i, exported := swiftModifiers(raw, indent)
 		s.declare(raw, i, lineNo, exported)
 	}
-	s.depth += braceDelta(raw)
+	s.depth = closeContainers(s.containers, s.depth, braceDelta(raw))
+}
+
+// atDeclarationLevel reports whether the current depth is the file's top
+// level or directly inside a type or extension body. A let or var inside
+// a function, closure or accessor body is local, not a member.
+func (s *swiftScan) atDeclarationLevel() bool {
+	return s.depth == 0 || s.containers[s.depth] != ""
 }
 
 // swiftAccessMods set visibility; swiftOtherMods are skipped.

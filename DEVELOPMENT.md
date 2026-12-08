@@ -145,6 +145,13 @@ Seams are package-level `var`s holding function values (`gitClone`,
 That is why the suite needs no interfaces for what are, in production,
 direct calls.
 
+Coverage shows that a line ran, not that a test would notice it change.
+`make mutation PKG=./internal/<pkg>` runs gremlins over one package and
+lists each surviving mutant (`LIVED`): a missing boundary test, or an
+equivalent change no input can observe. It is run by hand on the packages
+that guard refusals, not in CI; `internal/mirror` kills 87 of 91 viable
+mutants, and the four that live are equivalent.
+
 Two properties the suite deliberately enforces:
 
 - **Order independence.** `-shuffle=on` plus three fixed seeds. A

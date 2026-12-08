@@ -96,12 +96,16 @@ func bound(s string, n int) string {
 
 func isRuneStart(b byte) bool { return b&0xC0 != 0x80 }
 
+// sshPortHint follows a connection failure over SSH, where the usual
+// cause is a forge advertising a port its host no longer listens on.
+const sshPortHint = "; if the forge advertises an SSH port its host does not listen on, " +
+	"push over HTTPS with --protocol https, or set the port for that host in ~/.ssh/config"
+
 // tripMessage is the one destination-level line a tripped breaker emits.
 func tripMessage(d resolved, cause string) string {
 	hint := ""
 	if d.Protocol == "ssh" {
-		hint = "; if the forge advertises an SSH port its host does not listen on, " +
-			"push over HTTPS with --protocol https, or set the port for that host in ~/.ssh/config"
+		hint = sshPortHint
 	}
 	return fmt.Sprintf("stopped pushing to %s after %d consecutive connection failures; "+
 		"its remaining repositories are not attempted: %s%s", d.Name, breakerThreshold, cause, hint)

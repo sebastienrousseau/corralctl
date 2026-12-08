@@ -448,6 +448,17 @@ Two flags turn a parity push into a replica you can rely on:
 corralctl sync ~/mirror --to gitea@https://git.example.com --exact --verify
 ```
 
+`--check` pushes nothing. For each destination it confirms the token
+authenticates, then that git can reach the forge, with a read-only
+`ls-remote` of the URL a clone already records for it. A forge can answer its
+API while its git transport is down, as when it advertises an SSH port its
+host no longer listens on; `--check` names that before a run does. A
+destination no clone has been mirrored to yet is reported as untested.
+
+```bash
+corralctl sync ~/mirror --to gitea@https://git.example.com --check
+```
+
 "Local" means the clone's own branches (`refs/heads/*`), so a destination
 mirrors your clone, not its origin. A clone made by `corralctl clone` or
 `git clone` holds only the default branch locally; every other upstream

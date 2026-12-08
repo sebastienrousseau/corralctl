@@ -165,7 +165,8 @@ repositories a command would run against without running it.
 destination repository when it is missing and bringing its branches and tags
 to parity with the local clone. Branches are never forced unless `--exact`
 asks for a replica, and `--verify` checks every branch and tag on the
-destination afterwards.
+destination afterwards. `--check` pushes nothing: it confirms each
+destination authenticates and that git can reach it.
 
 ```bash
 export GITLAB_TOKEN=glpat-…

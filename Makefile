@@ -38,7 +38,7 @@ LDFLAGS = -s -w \
 
 .PHONY: all build docs install uninstall install-smoke test test-race vet lint \
         clean format sbom-check sbom-fix example-check doc-check spdx-check pkg-check eval staticcheck race-hard bench claims-check \
-        docs-lint help demo vuln-check check complexity-check complexity-update
+        docs-lint help demo vuln-check check complexity-check complexity-update mutation
 
 VHS ?= $(shell which vhs 2>/dev/null || echo /opt/homebrew/bin/vhs)
 
@@ -162,6 +162,20 @@ staticcheck:
 GOVULNCHECK_VERSION ?= v1.7.0
 vuln-check:
 	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
+
+## mutation: mutation-test one package (PKG=./internal/mirror), by hand
+#
+# Coverage says a line ran; a surviving mutant says no test would notice
+# it changing. gremlins flips comparisons, arithmetic and conditions one
+# at a time and runs the package's tests against each. Read the LIVED
+# lines: most are a missing boundary test, some are equivalent (a change
+# no input can observe) and stay. Not a CI gate: a run takes minutes per
+# package, and an equivalent mutant would hold the gate red for no
+# defect. Pinned like the other tools.
+GREMLINS_VERSION ?= v0.8.0
+PKG ?= ./internal/mirror
+mutation:
+	go run github.com/go-gremlins/gremlins/cmd/gremlins@$(GREMLINS_VERSION) unleash --workers 4 $(PKG)
 
 ## lint: run golangci-lint
 lint:

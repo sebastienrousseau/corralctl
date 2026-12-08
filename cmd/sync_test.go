@@ -44,8 +44,8 @@ func withSyncSeams(t *testing.T) {
 	t.Helper()
 	oldWalk, oldRun, oldToken := syncWalk, syncRun, syncToken
 	oldTo, oldProto, oldConc, oldTimeout, oldOut, oldDry, oldBase := syncTo, syncProtocol, syncConcurrency, syncTimeout, syncOutput, dryRun, baseDir
-	oldExact, oldVerify := syncExact, syncVerify
-	t.Cleanup(func() { syncExact, syncVerify = oldExact, oldVerify })
+	oldExact, oldVerify, oldCheck, oldCheckRun := syncExact, syncVerify, syncCheck, syncCheckRun
+	t.Cleanup(func() { syncExact, syncVerify, syncCheck, syncCheckRun = oldExact, oldVerify, oldCheck, oldCheckRun })
 	t.Cleanup(func() {
 		syncWalk, syncRun, syncToken = oldWalk, oldRun, oldToken
 		syncTo, syncProtocol, syncConcurrency, syncTimeout, syncOutput, dryRun, baseDir = oldTo, oldProto, oldConc, oldTimeout, oldOut, oldDry, oldBase
@@ -268,5 +268,56 @@ func TestSyncPrinterWriteFailure(t *testing.T) {
 	syncOutput = "json"
 	if err := syncCmd.RunE(syncCmd, nil); err == nil {
 		t.Fatal("expected the run to report the unwritable output")
+	}
+}
+
+func TestSyncCheckReportsEachDestination(t *testing.T) {
+	withSyncSeams(t)
+	syncCheck = true
+	syncRun = func(context.Context, mirror.Options) mirror.Summary {
+		t.Fatal("--check must not run a sync")
+		return mirror.Summary{}
+	}
+	var got mirror.Options
+	syncCheckRun = func(_ context.Context, opts mirror.Options) mirror.Summary {
+		got = opts
+		opts.Report(mirror.Result{Repo: "a", Destination: "gitlab", Action: mirror.ActionOK, Message: "authenticated as me; git reached gitlab"})
+		return mirror.Summary{Checked: 1}
+	}
+	var err error
+	out := captureSyncStdout(t, func() { err = syncCmd.RunE(syncCmd, []string{t.TempDir()}) })
+	if err != nil || len(got.Repos) != 1 || len(got.Destinations) != 1 || !strings.Contains(out, "OK       gitlab     a") {
+		t.Fatalf("err = %v, options = %+v, out = %q", err, got, out)
+	}
+}
+
+func TestSyncCheckFailsOnAnError(t *testing.T) {
+	withSyncSeams(t)
+	syncCheck = true
+	syncWalk = func(string) ([]mirror.Repo, error) { return nil, nil } // checks run even with no clones
+	syncCheckRun = func(_ context.Context, opts mirror.Options) mirror.Summary {
+		opts.Report(mirror.Result{Destination: "gitlab", Action: mirror.ActionError, Message: "cannot authenticate"})
+		return mirror.Summary{Errors: 1}
+	}
+	var err error
+	captureSyncStdout(t, func() { err = syncCmd.RunE(syncCmd, nil) })
+	if err == nil || !strings.Contains(err.Error(), "1 destination(s) failed the check") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestSyncCheckJSONWriteFailure(t *testing.T) {
+	withSyncSeams(t)
+	syncCheck, syncOutput = true, "json"
+	syncCheckRun = func(context.Context, mirror.Options) mirror.Summary { return mirror.Summary{Checked: 1} }
+	f, err := os.Open(os.DevNull)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := os.Stdout
+	os.Stdout = f // read-only: the write fails
+	t.Cleanup(func() { os.Stdout = old; _ = f.Close() })
+	if err := syncCmd.RunE(syncCmd, nil); err == nil {
+		t.Fatal("a failed JSON write must fail the check")
 	}
 }

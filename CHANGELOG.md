@@ -6,6 +6,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `corralctl sync --check` checks each destination without pushing: that
+  the token authenticates, and that git can reach the forge, with a
+  read-only `ls-remote` of the URL a clone already records for it. The API
+  answering does not show the second: the Gitea that advertised SSH port 22
+  after its host moved to 2222 passed authentication and failed every
+  push. A destination no clone has been mirrored to yet is reported as
+  untested rather than passed. Exit status is non-zero when any check
+  fails.
+- `make mutation PKG=./internal/<pkg>` runs gremlins (pinned) over one
+  package and lists the mutants no test kills. It is a by-hand check, not
+  a CI gate. Its first run on `internal/mirror` found six untested
+  boundaries, now tested: 87 of 91 viable mutants are killed, and the
+  four that live cannot change behaviour.
+- Release pull requests run the release workflow's dry run in CI
+  (Release Snapshot): every archive, package, the multi-arch image and
+  the cask are built, with nothing published or signed, so a packaging
+  break fails the pull request rather than the tag.
+
 ### Fixed
 
 - Java symbol search no longer reports calls as declarations. The Java
@@ -17,6 +37,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is new. A method is now recorded only when written directly in a type
   body. Methods of anonymous classes, which have no type name to look
   them up by, are no longer recorded either.
+- Kotlin and Swift symbol search no longer reports local variables as
+  declarations. A `val`, `var` or `let` inside a function body was
+  indexed as a top-level constant, or credited to a type that had
+  already closed (a local in a function after `struct S` became `S.y`).
+  Only the file's top level and a type's own body are read for
+  declarations now. On every Kotlin source on the maintainer's disk,
+  3,749 symbols became 2,346; on the workspace's Swift, 2,609 became
+  1,583. Kotlin extension functions are named for themselves and belong
+  to the type they extend: `fun String.shout()` is `String.shout`, where
+  it was indexed as a function called `String`.
+- TypeScript and JavaScript symbol search no longer reports locals as
+  declarations. Every `const`, `let`, `var` and nested `function`
+  inside a function body was indexed as if declared at module level:
+  React hooks, callbacks and helpers made up 179,079 of the 233,148
+  symbols in the maintainer's workspace (9,436 files). A declaration is
+  now recorded when it is exported or starts in the first column; brace
+  depth does not decide, because it drifts on JavaScript the scanner
+  cannot fully read, and none of the dropped lines is exported or
+  unindented. A class that has closed no longer owns calls written
+  after it, `namespace` and `module` blocks are recorded, and a class
+  method called `type` is a method rather than a type alias.
 
 ## [0.0.61] - 2026-12-08
 
