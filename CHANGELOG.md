@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.60] - 2026-12-08
+
 ### Fixed
 
 - The docs site's logo and favicon display again. They moved to
@@ -27,6 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The docs Worker no longer takes the doc.corrallib.com route. The
   zone's redirect sends that host to docs.corrallib.com before any
   Worker runs, so the route was never reached.
+
+### Security
+
+- The release job, which signs artefacts and can write packages, no
+  longer restores the shared Go build cache that another workflow
+  could have written (zizmor cache-poisoning).
+- The fuzzing workflow no longer leaves the checkout token in
+  `.git/config` (zizmor artipacked).
 
 ## [0.0.59] - 2026-12-07
 
@@ -3359,7 +3369,8 @@ cron-safety overhaul.
   100 % doc coverage.
 - All tests green under `-race -count=1`.
 
-[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.59...HEAD
+[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.60...HEAD
+[0.0.60]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.59...v0.0.60
 [0.0.59]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.58...v0.0.59
 [0.0.58]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.57...v0.0.58
 [0.0.57]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.56...v0.0.57
