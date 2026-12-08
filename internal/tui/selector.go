@@ -190,50 +190,82 @@ func (m *selectorModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd, bool) {
 		m.quitting = true
 		return m, tea.Quit, true
 	case "esc":
-		if m.showHelp {
-			m.showHelp = false
-			return m, nil, true
-		}
-		m.quitting = true
-		return m, tea.Quit, true
+		return m.handleEsc()
 	case "?":
-		if !m.loading {
-			m.showHelp = !m.showHelp
-			return m, nil, true
-		}
+		return m.handleHelpKey()
 	case "right", "tab":
-		if completed, ok := completeSlashCommand(m.filter); ok {
-			m.filter = completed
-			return m, nil, true
-		}
+		return m.handleComplete()
 	case "enter":
 		return m.handleEnter()
 	case " ", "space":
 		return m.handleSpace()
 	case "backspace":
-		if m.loading {
-			return m, nil, true
-		}
-		if len(m.filter) > 0 {
-			m.filter = m.filter[:len(m.filter)-1]
-			m.applyFilter()
-		}
-		return m, nil, true
+		return m.handleBackspace()
 	case "ctrl+a":
 		return m.setFilteredSelection(true)
 	case "ctrl+n":
 		return m.setFilteredSelection(false)
 	default:
-		if m.loading {
-			return m, nil, true
-		}
-		if len(msg.String()) == 1 && len(msg.Runes) > 0 && msg.Runes[0] >= 32 && msg.Runes[0] <= 126 {
-			m.filter += msg.String()
-			m.applyFilter()
-			return m, nil, true
-		}
+		return m.handleTyped(msg)
 	}
-	return m, nil, false
+}
+
+// handleEsc closes the help panel if it is open, and otherwise quits.
+func (m *selectorModel) handleEsc() (tea.Model, tea.Cmd, bool) {
+	if m.showHelp {
+		m.showHelp = false
+		return m, nil, true
+	}
+	m.quitting = true
+	return m, tea.Quit, true
+}
+
+// handleHelpKey toggles the help panel once the listing has loaded.
+func (m *selectorModel) handleHelpKey() (tea.Model, tea.Cmd, bool) {
+	handled := !m.loading
+	if handled {
+		m.showHelp = !m.showHelp
+	}
+	return m, nil, handled
+}
+
+// handleComplete completes a partial slash command, if there is one to
+// complete.
+func (m *selectorModel) handleComplete() (tea.Model, tea.Cmd, bool) {
+	completed, ok := completeSlashCommand(m.filter)
+	if ok {
+		m.filter = completed
+	}
+	return m, nil, ok
+}
+
+// handleBackspace removes the last filter character and re-filters.
+func (m *selectorModel) handleBackspace() (tea.Model, tea.Cmd, bool) {
+	if !m.loading && len(m.filter) > 0 {
+		m.filter = m.filter[:len(m.filter)-1]
+		m.applyFilter()
+	}
+	return m, nil, true
+}
+
+// handleTyped appends a printable ASCII character to the filter. Keys that
+// are not one are left for the table, except while loading, when every key
+// is swallowed.
+func (m *selectorModel) handleTyped(msg tea.KeyMsg) (tea.Model, tea.Cmd, bool) {
+	if m.loading {
+		return m, nil, true
+	}
+	if !isPrintableKey(msg) {
+		return m, nil, false
+	}
+	m.filter += msg.String()
+	m.applyFilter()
+	return m, nil, true
+}
+
+// isPrintableKey reports whether msg is a single printable ASCII character.
+func isPrintableKey(msg tea.KeyMsg) bool {
+	return len(msg.String()) == 1 && len(msg.Runes) > 0 && msg.Runes[0] >= 32 && msg.Runes[0] <= 126
 }
 
 // handleEnter either runs the slash command being typed or confirms the

@@ -67,7 +67,7 @@ func managedFinderTags(path string, repo github.Repo, result RepoResult) []strin
 
 func determineOperationalTag(status git.RepoStatus, repo github.Repo, result RepoResult) string {
 	switch {
-	case result.Action == "ERROR" || strings.HasPrefix(result.Action, "FAIL") || status.HasConflict || status.IsDiverged:
+	case needsFix(status, result):
 		return "Needs Fix"
 	case status.IsDirty || status.HasUnpushed || status.HasStash:
 		return "In-Flight"
@@ -75,13 +75,23 @@ func determineOperationalTag(status git.RepoStatus, repo github.Repo, result Rep
 		return "Worktree"
 	case repo.Archived:
 		return "On Hold"
-	case repo.Fork || repo.IsTemplate || repo.IsMirror:
+	case isExperiment(repo):
 		return "Experiment"
 	case status.IsDormant:
 		return "Dormant"
 	default:
 		return ""
 	}
+}
+
+// needsFix reports a failed run or a clone stuck in a conflict or divergence.
+func needsFix(status git.RepoStatus, result RepoResult) bool {
+	return result.Action == "ERROR" || strings.HasPrefix(result.Action, "FAIL") || status.HasConflict || status.IsDiverged
+}
+
+// isExperiment reports a fork, template or mirror.
+func isExperiment(repo github.Repo) bool {
+	return repo.Fork || repo.IsTemplate || repo.IsMirror
 }
 
 func extractFinderColor(tags []string) int {

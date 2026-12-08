@@ -141,44 +141,7 @@ func (s *Server) handleRepoTreeResource(ctx context.Context, req *mcp.ReadResour
 	if err != nil {
 		return nil, err
 	}
-	var lines []string
-	err = walkResource(repo.Path, func(path string, d os.DirEntry, walkErr error) error {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		if len(lines) >= maxTreeEntries {
-			return filepath.SkipAll
-		}
-		// One unreadable entry should not empty the whole tree listing.
-		if walkErr != nil {
-			return nil //nolint:nilerr // deliberate: skip this entry, keep walking
-		}
-		rel, _ := filepath.Rel(repo.Path, path)
-		if rel == "." {
-			return nil
-		}
-		depth := strings.Count(rel, string(filepath.Separator))
-		if depth >= 2 {
-			if d.IsDir() {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		// Hide the .git internals — the agent doesn't need them and
-		// they overwhelm the listing.
-		if d.IsDir() && d.Name() == ".git" {
-			return filepath.SkipDir
-		}
-		suffix := ""
-		if d.IsDir() {
-			suffix = "/"
-		}
-		// Filenames inside a cloned repository are entirely the remote's
-		// choice, so the listing is an untrusted channel just as the
-		// repository name is.
-		lines = append(lines, sanitize.Untrusted(filepath.ToSlash(rel)+suffix, maxEntryPath))
-		return nil
-	})
+	lines, err := listRepoTree(ctx, repo.Path)
 	if err != nil {
 		return nil, err
 	}
@@ -192,6 +155,64 @@ func (s *Server) handleRepoTreeResource(ctx context.Context, req *mcp.ReadResour
 			Text:     strings.Join(lines, "\n"),
 		}},
 	}, nil
+}
+
+// listRepoTree walks root two levels deep and returns one sanitised line
+// per entry, stopping once maxTreeEntries lines are collected.
+func listRepoTree(ctx context.Context, root string) ([]string, error) {
+	var lines []string
+	err := walkResource(root, func(path string, d os.DirEntry, walkErr error) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if len(lines) >= maxTreeEntries {
+			return filepath.SkipAll
+		}
+		// One unreadable entry should not empty the whole tree listing.
+		if walkErr != nil {
+			return nil //nolint:nilerr // deliberate: skip this entry, keep walking
+		}
+		line, listed, err := treeLine(root, path, d)
+		if listed {
+			lines = append(lines, line)
+		}
+		return err
+	})
+	return lines, err
+}
+
+// treeLine renders one walked entry of the tree listing. listed is false
+// for an entry that is not shown, and err is filepath.SkipDir when the
+// walk must not descend into it.
+func treeLine(root, path string, d os.DirEntry) (line string, listed bool, err error) {
+	rel, _ := filepath.Rel(root, path)
+	if rel == "." {
+		return "", false, nil
+	}
+	if strings.Count(rel, string(filepath.Separator)) >= 2 {
+		return "", false, skipIfDir(d)
+	}
+	// Hide the .git internals — the agent doesn't need them and
+	// they overwhelm the listing.
+	if d.IsDir() && d.Name() == ".git" {
+		return "", false, filepath.SkipDir
+	}
+	suffix := ""
+	if d.IsDir() {
+		suffix = "/"
+	}
+	// Filenames inside a cloned repository are entirely the remote's
+	// choice, so the listing is an untrusted channel just as the
+	// repository name is.
+	return sanitize.Untrusted(filepath.ToSlash(rel)+suffix, maxEntryPath), true, nil
+}
+
+// skipIfDir returns filepath.SkipDir for a directory and nil otherwise.
+func skipIfDir(d os.DirEntry) error {
+	if d.IsDir() {
+		return filepath.SkipDir
+	}
+	return nil
 }
 
 // repoFileResource reads one file inside a clone. This is the highest-
@@ -324,17 +345,34 @@ func blockedRepoFile(rel string) (string, bool) {
 	// Anything inside the git directory: config carries the remote URL and any
 	// token embedded in it, and the object store is not useful to an agent.
 	for _, seg := range strings.Split(clean, "/") {
-		if strings.EqualFold(seg, ".git") {
-			return "git internals are not readable", true
+		if reason, ok := blockedRepoSegment(seg); ok {
+			return reason, true
 		}
-		if strings.EqualFold(seg, ".ssh") || strings.EqualFold(seg, ".aws") ||
-			strings.EqualFold(seg, ".gnupg") || strings.EqualFold(seg, ".kube") ||
-			strings.EqualFold(seg, ".gcloud") || strings.EqualFold(seg, ".docker") {
+	}
+	return blockedRepoBase(strings.ToLower(filepath.Base(clean)))
+}
+
+// credentialDirs are directory names whose contents are never served,
+// matched case-insensitively.
+var credentialDirs = []string{".ssh", ".aws", ".gnupg", ".kube", ".gcloud", ".docker"}
+
+// blockedRepoSegment reports whether one path segment puts a file out of
+// bounds: the git directory or a well-known credential directory.
+func blockedRepoSegment(seg string) (string, bool) {
+	if strings.EqualFold(seg, ".git") {
+		return "git internals are not readable", true
+	}
+	for _, dir := range credentialDirs {
+		if strings.EqualFold(seg, dir) {
 			return "credential directory", true
 		}
 	}
+	return "", false
+}
 
-	base := strings.ToLower(filepath.Base(clean))
+// blockedRepoBase applies the name-based refusals to a lower-cased
+// basename.
+func blockedRepoBase(base string) (string, bool) {
 	if reason, ok := blockedRepoFileNames[base]; ok {
 		return reason, true
 	}
@@ -369,12 +407,31 @@ func blockedRepoFile(rel string) (string, bool) {
 // concatenates them via path.Join semantics to avoid the double-slash
 // pitfall that broke the first naive implementation.
 func (s *Server) resolveURIRepo(uri string) (*RepoEntry, error) {
+	owner, name, err := parseRepoURI(uri)
+	if err != nil {
+		return nil, err
+	}
+
+	idx, err := s.scan()
+	if err != nil {
+		return nil, err
+	}
+	for i := range idx.Repos {
+		if r := &idx.Repos[i]; r.Name == name && repoHasOwner(r, owner) {
+			return r, nil
+		}
+	}
+	return nil, fmt.Errorf("no repository %s/%s in workspace", owner, name)
+}
+
+// parseRepoURI extracts the owner and name segments from a corral:// URI.
+func parseRepoURI(uri string) (owner, name string, err error) {
 	u, err := url.Parse(uri)
 	if err != nil {
-		return nil, fmt.Errorf("invalid uri: %w", err)
+		return "", "", fmt.Errorf("invalid uri: %w", err)
 	}
 	if u.Scheme != "corral" {
-		return nil, fmt.Errorf("unsupported scheme %q (want corral)", u.Scheme)
+		return "", "", fmt.Errorf("unsupported scheme %q (want corral)", u.Scheme)
 	}
 	combined := strings.Trim(u.Host, "/") + "/" + strings.TrimPrefix(u.Path, "/")
 	combined = strings.Trim(combined, "/")
@@ -383,26 +440,17 @@ func (s *Server) resolveURIRepo(uri string) (*RepoEntry, error) {
 		parts = parts[1:]
 	}
 	if len(parts) < 2 || parts[0] == "" || parts[1] == "" {
-		return nil, fmt.Errorf("uri %q is missing owner/name segments", uri)
+		return "", "", fmt.Errorf("uri %q is missing owner/name segments", uri)
 	}
-	owner, name := parts[0], parts[1]
+	return parts[0], parts[1], nil
+}
 
-	idx, err := s.scan()
-	if err != nil {
-		return nil, err
-	}
-	for i := range idx.Repos {
-		r := &idx.Repos[i]
-		if r.Name != name {
-			continue
-		}
-		if strings.EqualFold(r.Visibility, owner) ||
-			strings.EqualFold(firstSegment(r.RelPath), owner) ||
-			ownerMatchesURL(r.RemoteURL, owner) {
-			return r, nil
-		}
-	}
-	return nil, fmt.Errorf("no repository %s/%s in workspace", owner, name)
+// repoHasOwner reports whether owner names r's visibility bucket, its
+// first path segment, or any namespace in its origin URL.
+func repoHasOwner(r *RepoEntry, owner string) bool {
+	return strings.EqualFold(r.Visibility, owner) ||
+		strings.EqualFold(firstSegment(r.RelPath), owner) ||
+		ownerMatchesURL(r.RemoteURL, owner)
 }
 
 // ownerMatchesURL reports whether owner equals ANY namespace segment

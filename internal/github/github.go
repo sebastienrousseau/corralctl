@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	gh "github.com/google/go-github/v90/github"
 )
@@ -129,19 +130,28 @@ func FetchReposWithClientOptions(ctx context.Context, client *gh.Client, owner s
 	}
 	collector.absorb(repos)
 
-	switch {
-	case resp.LastPage > 1 && collector.wants():
-		if err := collectConcurrently(ctx, owner, fetchPage, resp.LastPage, collector); err != nil {
-			return nil, err
-		}
-	case resp.NextPage > 0 && collector.wants():
-		if err := collectSequentially(owner, fetchPage, resp.NextPage, collector); err != nil {
-			return nil, err
-		}
+	if err := collectRemaining(ctx, owner, fetchPage, resp, collector); err != nil {
+		return nil, err
 	}
 
 	sortRepos(collector.repos, opts.Sort)
 	return collector.repos, nil
+}
+
+// collectRemaining fetches the pages after the first, concurrently when the
+// listing reports its last page and by following NextPage otherwise, unless
+// the collector is already full.
+func collectRemaining(ctx context.Context, owner string, fetchPage pageFetcher, resp *gh.Response, collector *repoCollector) error {
+	if !collector.wants() {
+		return nil
+	}
+	switch {
+	case resp.LastPage > 1:
+		return collectConcurrently(ctx, owner, fetchPage, resp.LastPage, collector)
+	case resp.NextPage > 0:
+		return collectSequentially(owner, fetchPage, resp.NextPage, collector)
+	}
+	return nil
 }
 
 // resolveListingKind determines which listing endpoint owner should be read
@@ -209,49 +219,58 @@ func newPageFetcher(ctx context.Context, client *gh.Client, owner string, opts F
 }
 
 func normalizeFetchOptions(opts FetchOptions) FetchOptions {
-	if opts.Limit < 0 {
-		opts.Limit = 0
-	}
-	if opts.Visibility == "" {
-		opts.Visibility = "all"
-	}
-	opts.Visibility = strings.ToLower(strings.TrimSpace(opts.Visibility))
-	if opts.Visibility != "all" && opts.Visibility != "public" && opts.Visibility != "private" {
-		opts.Visibility = "all"
-	}
+	opts.Limit = max(opts.Limit, 0)
+	opts.Visibility = normalizeVisibility(opts.Visibility)
 	opts.AuthMode = normalizeAuthMode(opts.AuthMode)
-	if opts.RetryMax < 0 {
+	normalizeRetry(&opts)
+	normalizeTimeouts(&opts)
+	return opts
+}
+
+// normalizeVisibility lower-cases v and maps anything other than "public"
+// or "private" to "all".
+func normalizeVisibility(v string) string {
+	switch v = strings.ToLower(strings.TrimSpace(v)); v {
+	case "public", "private":
+		return v
+	default:
+		return "all"
+	}
+}
+
+// normalizeRetry applies the retry defaults: a negative RetryMax disables
+// retries, zero means the default, and the backoff bounds are made positive
+// with the maximum never below the minimum.
+func normalizeRetry(opts *FetchOptions) {
+	switch {
+	case opts.RetryMax < 0:
 		opts.RetryMax = 0
-	} else if opts.RetryMax == 0 {
+	case opts.RetryMax == 0:
 		opts.RetryMax = defaultRetryMax
 	}
-	if opts.RetryMinBackoff <= 0 {
-		opts.RetryMinBackoff = defaultRetryMinBackoff
-	}
-	if opts.RetryMaxBackoff <= 0 {
-		opts.RetryMaxBackoff = defaultRetryMaxBackoff
-	}
-	if opts.RetryMaxBackoff < opts.RetryMinBackoff {
-		opts.RetryMaxBackoff = opts.RetryMinBackoff
-	}
+	opts.RetryMinBackoff = positiveOr(opts.RetryMinBackoff, defaultRetryMinBackoff)
+	opts.RetryMaxBackoff = positiveOr(opts.RetryMaxBackoff, defaultRetryMaxBackoff)
+	opts.RetryMaxBackoff = max(opts.RetryMaxBackoff, opts.RetryMinBackoff)
+}
+
+// normalizeTimeouts fills the request and total timeouts from Timeout, then
+// from the defaults, and keeps the total at least one request long.
+func normalizeTimeouts(opts *FetchOptions) {
 	if opts.Timeout > 0 {
-		if opts.RequestTimeout <= 0 {
-			opts.RequestTimeout = opts.Timeout
-		}
-		if opts.TotalTimeout <= 0 {
-			opts.TotalTimeout = opts.Timeout
-		}
+		opts.RequestTimeout = positiveOr(opts.RequestTimeout, opts.Timeout)
+		opts.TotalTimeout = positiveOr(opts.TotalTimeout, opts.Timeout)
 	}
-	if opts.RequestTimeout <= 0 {
-		opts.RequestTimeout = defaultRequestTimeout
+	opts.RequestTimeout = positiveOr(opts.RequestTimeout, defaultRequestTimeout)
+	opts.TotalTimeout = positiveOr(opts.TotalTimeout, defaultTotalTimeout)
+	opts.TotalTimeout = max(opts.TotalTimeout, opts.RequestTimeout)
+}
+
+// positiveOr returns d, or fallback when d is not positive.
+func positiveOr(d, fallback time.Duration) time.Duration {
+	if d <= 0 {
+		return fallback
 	}
-	if opts.TotalTimeout <= 0 {
-		opts.TotalTimeout = defaultTotalTimeout
-	}
-	if opts.TotalTimeout < opts.RequestTimeout {
-		opts.TotalTimeout = opts.RequestTimeout
-	}
-	return opts
+	return d
 }
 
 func orgTypeForVisibility(v string) string {
@@ -307,15 +326,21 @@ func levenshtein(a, b string) int {
 		prev[j] = j
 	}
 	for i := 1; i <= len(ar); i++ {
-		cur[0] = i
-		for j := 1; j <= len(br); j++ {
-			cost := 1
-			if ar[i-1] == br[j-1] {
-				cost = 0
-			}
-			cur[j] = min(prev[j]+1, min(cur[j-1]+1, prev[j-1]+cost))
-		}
+		levenshteinRow(ar[i-1], i, br, prev, cur)
 		prev, cur = cur, prev
 	}
 	return prev[len(br)]
+}
+
+// levenshteinRow fills cur with the distances from the first i runes of a,
+// the last of which is r, to each prefix of br, given prev for i-1 runes.
+func levenshteinRow(r rune, i int, br []rune, prev, cur []int) {
+	cur[0] = i
+	for j := 1; j <= len(br); j++ {
+		cost := 1
+		if r == br[j-1] {
+			cost = 0
+		}
+		cur[j] = min(prev[j]+1, min(cur[j-1]+1, prev[j-1]+cost))
+	}
 }

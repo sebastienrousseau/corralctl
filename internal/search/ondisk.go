@@ -111,61 +111,79 @@ type DiskFingerprint struct {
 // index or the previous one. A half-written index that mapped cleanly and
 // described the wrong files would be the worst outcome available: a search
 // that silently looks in the wrong places.
-func WriteIndex(path string, ix *Index, fp DiskFingerprint) (err error) {
+func WriteIndex(path string, ix *Index, fp DiskFingerprint) error {
 	if ix == nil {
 		return errors.New("search: no index to write")
 	}
 	if err := osMkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return err
 	}
+	buf, err := encodeIndex(ix, fp)
+	if err != nil {
+		return err
+	}
+	return writeFileAtomic(path, buf)
+}
 
+// encodeIndex lays ix and fp out in the on-disk format.
+func encodeIndex(ix *Index, fp DiskFingerprint) ([]byte, error) {
 	// Every count below is written as a uint32 and every fingerprint field as
 	// a uint64, so refuse anything that would not survive the round trip.
 	// These limits cannot be reached by a real repository — four billion files
 	// or postings — but an index that silently wrapped would describe the
 	// wrong files, which is the failure this format exists to make impossible.
 	if err := fitsUint32(len(ix.files), len(ix.trigrams), len(ix.posts), len(ix.foldRisk)); err != nil {
-		return err
+		return nil, err
 	}
 	if fp.Files < 0 || fp.Bytes < 0 || fp.ModUnixNano < 0 {
-		return fmt.Errorf("search: negative fingerprint field: %+v", fp)
+		return nil, fmt.Errorf("search: negative fingerprint field: %+v", fp)
 	}
 
-	pathBlock := make([]byte, 0, len(ix.files)*24)
-	for _, f := range ix.files {
-		pathBlock = append(pathBlock, f...)
-		pathBlock = append(pathBlock, 0)
-	}
-
+	pathBlock := joinPaths(ix.files)
 	buf := make([]byte, headerSize, headerSize+
 		4*(len(ix.trigrams)+len(ix.offs)+len(ix.posts)+len(ix.foldRisk))+len(pathBlock))
 
 	if err := fitsUint32(len(pathBlock)); err != nil {
-		return err
+		return nil, err
 	}
+	putHeader(buf, ix, fp, len(pathBlock))
 
+	buf = appendUint32s(buf, ix.trigrams)
+	buf = appendUint32s(buf, ix.offs)
+	buf = appendUint32s(buf, ix.posts)
+	buf = appendUint32s(buf, ix.foldRisk)
+	return append(buf, pathBlock...), nil
+}
+
+// joinPaths is the path block: every path followed by a NUL.
+func joinPaths(files []string) []byte {
+	pathBlock := make([]byte, 0, len(files)*24)
+	for _, f := range files {
+		pathBlock = append(pathBlock, f...)
+		pathBlock = append(pathBlock, 0)
+	}
+	return pathBlock
+}
+
+// putHeader writes the fixed-size header into buf[:headerSize]. The caller
+// has already checked every count with fitsUint32 and every fingerprint
+// field for sign.
+func putHeader(buf []byte, ix *Index, fp DiskFingerprint, pathLen int) {
 	copy(buf[0:], indexMagic)
 	le := binary.LittleEndian
-	// Each conversion is guarded by the fitsUint32 call above; the
+	// Each conversion is guarded by the caller's fitsUint32 calls; the
 	// suppressions are per-line because that is the only form the linter
 	// honours, not because each was judged separately.
 	le.PutUint32(buf[8:], formatVersion)
-	le.PutUint32(buf[12:], uint32(len(ix.files)))    //nolint:gosec // bounds-checked above
-	le.PutUint32(buf[16:], uint32(len(ix.trigrams))) //nolint:gosec // bounds-checked above
-	le.PutUint32(buf[20:], uint32(len(ix.posts)))    //nolint:gosec // bounds-checked above
-	le.PutUint32(buf[24:], uint32(len(ix.foldRisk))) //nolint:gosec // bounds-checked above
-	var flags uint32
-	if ix.truncated {
-		flags |= 1
-	}
-	if ix.incomplete {
-		flags |= 2
-	}
-	le.PutUint32(buf[28:], flags)
-	le.PutUint64(buf[32:], uint64(fp.Files))       //nolint:gosec // non-negative, checked above
-	le.PutUint64(buf[40:], uint64(fp.Bytes))       //nolint:gosec // non-negative, checked above
-	le.PutUint64(buf[48:], uint64(fp.ModUnixNano)) //nolint:gosec // non-negative, checked above
-	le.PutUint32(buf[56:], uint32(len(pathBlock))) //nolint:gosec // bounds-checked above
+	le.PutUint32(buf[12:], uint32(len(ix.files)))    //nolint:gosec // bounds-checked by the caller
+	le.PutUint32(buf[16:], uint32(len(ix.trigrams))) //nolint:gosec // bounds-checked by the caller
+	le.PutUint32(buf[20:], uint32(len(ix.posts)))    //nolint:gosec // bounds-checked by the caller
+	le.PutUint32(buf[24:], uint32(len(ix.foldRisk))) //nolint:gosec // bounds-checked by the caller
+	le.PutUint32(buf[28:], indexFlags(ix))
+	le.PutUint64(buf[32:], uint64(fp.Files))       //nolint:gosec // non-negative, checked by the caller
+	le.PutUint64(buf[40:], uint64(fp.Bytes))       //nolint:gosec // non-negative, checked by the caller
+	le.PutUint64(buf[48:], uint64(fp.ModUnixNano)) //nolint:gosec // non-negative, checked by the caller
+	le.PutUint32(buf[56:], uint32(pathLen))        //nolint:gosec // bounds-checked by the caller
 	// The pruning threshold is part of what the file MEANS, not just how it
 	// was made: an index built at 0.05 keeps a quarter of the postings one
 	// built at 0.5 does, and answers the same query by reading four times as
@@ -173,13 +191,23 @@ func WriteIndex(path string, ix *Index, fp DiskFingerprint) (err error) {
 	// index in place and silently ignored — which is exactly what happened,
 	// and cost a profiling run that measured the old shape.
 	le.PutUint32(buf[60:], uint32(commonTrigramFraction*10000)) //nolint:gosec // a fraction in (0,1]
+}
 
-	buf = appendUint32s(buf, ix.trigrams)
-	buf = appendUint32s(buf, ix.offs)
-	buf = appendUint32s(buf, ix.posts)
-	buf = appendUint32s(buf, ix.foldRisk)
-	buf = append(buf, pathBlock...)
+// indexFlags is the header's flags word for ix.
+func indexFlags(ix *Index) uint32 {
+	var flags uint32
+	if ix.truncated {
+		flags |= 1
+	}
+	if ix.incomplete {
+		flags |= 2
+	}
+	return flags
+}
 
+// writeFileAtomic writes buf to a temporary file beside path and renames it
+// into place, removing the temporary file if any step fails.
+func writeFileAtomic(path string, buf []byte) (err error) {
 	tmp, err := osCreateTemp(filepath.Dir(path), ".idx-*")
 	if err != nil {
 		return err
@@ -264,55 +292,106 @@ func OpenIndex(path string, want DiskFingerprint) (mi *MappedIndex, err error) {
 		}
 	}()
 
+	ix, err := decodeIndex(data, want)
+	if err != nil {
+		return nil, err
+	}
+	return &MappedIndex{Index: ix, data: data, file: f}, nil
+}
+
+// indexHeader is the decoded fixed-size header of an index file.
+type indexHeader struct {
+	nFiles, nTri, nPosts, nFold, pathLen int
+	flags                                uint32
+	builtCommon                          uint32
+	fp                                   DiskFingerprint
+}
+
+// parseHeader decodes and range-checks the header of data.
+func parseHeader(data []byte) (indexHeader, error) {
 	if len(data) < headerSize || string(data[:8]) != indexMagic {
-		return nil, errWrongFormat
+		return indexHeader{}, errWrongFormat
 	}
 	le := binary.LittleEndian
 	if le.Uint32(data[8:]) != formatVersion {
-		return nil, fmt.Errorf("%w: version %d", errWrongFormat, le.Uint32(data[8:]))
+		return indexHeader{}, fmt.Errorf("%w: version %d", errWrongFormat, le.Uint32(data[8:]))
 	}
-	nFiles := int(le.Uint32(data[12:]))
-	nTri := int(le.Uint32(data[16:]))
-	nPosts := int(le.Uint32(data[20:]))
-	nFold := int(le.Uint32(data[24:]))
-	flags := le.Uint32(data[28:])
 	// The writer refuses negative fingerprint fields, so anything above the
 	// signed range came from a corrupt or foreign file rather than from us.
 	fpFiles, fpBytes, fpMod := le.Uint64(data[32:]), le.Uint64(data[40:]), le.Uint64(data[48:])
 	if fpFiles > math.MaxInt64 || fpBytes > math.MaxInt64 || fpMod > math.MaxInt64 {
-		return nil, fmt.Errorf("%w: fingerprint out of range", errWrongFormat)
+		return indexHeader{}, fmt.Errorf("%w: fingerprint out of range", errWrongFormat)
 	}
-	got := DiskFingerprint{
-		Files:       int64(fpFiles),
-		Bytes:       int64(fpBytes),
-		ModUnixNano: int64(fpMod),
-	}
-	pathLen := int(le.Uint32(data[56:]))
-	builtCommon := le.Uint32(data[60:])
+	return indexHeader{
+		nFiles:      int(le.Uint32(data[12:])),
+		nTri:        int(le.Uint32(data[16:])),
+		nPosts:      int(le.Uint32(data[20:])),
+		nFold:       int(le.Uint32(data[24:])),
+		flags:       le.Uint32(data[28:]),
+		fp:          DiskFingerprint{Files: int64(fpFiles), Bytes: int64(fpBytes), ModUnixNano: int64(fpMod)},
+		pathLen:     int(le.Uint32(data[56:])),
+		builtCommon: le.Uint32(data[60:]),
+	}, nil
+}
 
-	if builtCommon != uint32(commonTrigramFraction*10000) {
+// decodeIndex builds an Index over the mapped bytes of an index file,
+// checking that it describes want and that every offset lies inside data.
+func decodeIndex(data []byte, want DiskFingerprint) (*Index, error) {
+	h, err := parseHeader(data)
+	if err != nil {
+		return nil, err
+	}
+	if h.builtCommon != uint32(commonTrigramFraction*10000) {
 		return nil, fmt.Errorf("search: index was built with a different pruning threshold")
 	}
-	if got != want {
+	if h.fp != want {
 		return nil, fmt.Errorf("search: index is stale")
 	}
 
 	// Every offset is checked against the file's actual length before any
 	// slice is built over it. A truncated or corrupt file must fail here, not
 	// by reading past the mapping.
-	need := headerSize + 4*(nTri+(nTri+1)+nPosts+nFold) + pathLen
+	need := headerSize + 4*(h.nTri+(h.nTri+1)+h.nPosts+h.nFold) + h.pathLen
 	if need != len(data) {
 		return nil, fmt.Errorf("%w: says %d bytes, file is %d", errWrongFormat, need, len(data))
 	}
 
 	off := headerSize
-	trigrams, off := uint32sAt(data, off, nTri)
-	offs, off := uint32sAt(data, off, nTri+1)
-	posts, off := uint32sAt(data, off, nPosts)
-	foldRisk, off := uint32sAt(data, off, nFold)
+	trigrams, off := uint32sAt(data, off, h.nTri)
+	offs, off := uint32sAt(data, off, h.nTri+1)
+	posts, off := uint32sAt(data, off, h.nPosts)
+	foldRisk, off := uint32sAt(data, off, h.nFold)
 
+	files, err := splitPaths(data[off:off+h.pathLen], h.nFiles)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkOffsets(offs, h.nTri, h.nPosts); err != nil {
+		return nil, err
+	}
+
+	ix := &Index{
+		files:      files,
+		trigrams:   trigrams,
+		offs:       offs,
+		posts:      posts,
+		foldRisk:   foldRisk,
+		truncated:  h.flags&1 != 0,
+		incomplete: h.flags&2 != 0,
+	}
+	// The mapped arrays are not on the heap, so they do not count toward the
+	// in-memory budget. What the process holds is the path list.
+	ix.bytes = 0
+	for _, p := range files {
+		ix.bytes += len(p) + 16
+	}
+	return ix, nil
+}
+
+// splitPaths splits the NUL-terminated path block, which must hold exactly
+// nFiles paths.
+func splitPaths(block []byte, nFiles int) ([]string, error) {
 	files := make([]string, 0, nFiles)
-	block := data[off : off+pathLen]
 	start := 0
 	for i, b := range block {
 		if b == 0 {
@@ -323,34 +402,21 @@ func OpenIndex(path string, want DiskFingerprint) (mi *MappedIndex, err error) {
 	if len(files) != nFiles {
 		return nil, fmt.Errorf("%w: %d paths, header says %d", errWrongFormat, len(files), nFiles)
 	}
+	return files, nil
+}
 
-	// offs must be non-decreasing and end at len(posts), or a lookup could
-	// slice outside the postings array.
+// checkOffsets verifies the offset table: offs must be non-decreasing and
+// end at nPosts, or a lookup could slice outside the postings array.
+func checkOffsets(offs []uint32, nTri, nPosts int) error {
 	if len(offs) != nTri+1 || (nTri > 0 && int(offs[nTri]) != nPosts) {
-		return nil, fmt.Errorf("%w: offset table does not close", errWrongFormat)
+		return fmt.Errorf("%w: offset table does not close", errWrongFormat)
 	}
 	for i := 1; i < len(offs); i++ {
 		if offs[i] < offs[i-1] || int(offs[i]) > nPosts {
-			return nil, fmt.Errorf("%w: offset table is not ordered", errWrongFormat)
+			return fmt.Errorf("%w: offset table is not ordered", errWrongFormat)
 		}
 	}
-
-	ix := &Index{
-		files:      files,
-		trigrams:   trigrams,
-		offs:       offs,
-		posts:      posts,
-		foldRisk:   foldRisk,
-		truncated:  flags&1 != 0,
-		incomplete: flags&2 != 0,
-	}
-	// The mapped arrays are not on the heap, so they do not count toward the
-	// in-memory budget. What the process holds is the path list.
-	ix.bytes = 0
-	for _, p := range files {
-		ix.bytes += len(p) + 16
-	}
-	return &MappedIndex{Index: ix, data: data, file: f}, nil
+	return nil
 }
 
 // uint32sAt builds a uint32 slice over the mapped bytes, without copying.

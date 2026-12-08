@@ -287,31 +287,34 @@ func rustImplTarget(line string, i int) string {
 	// Skip generic parameters on the impl itself: impl<T, U>.
 	i = skipSpace(line, i)
 	if i < len(line) && line[i] == '<' {
-		depth := 0
-		for ; i < len(line); i++ {
-			if line[i] == '<' {
-				depth++
-			} else if line[i] == '>' {
-				depth--
-				if depth == 0 {
-					i++
-					break
-				}
-			}
-		}
+		i = rustSkipGenerics(line, i)
 	}
 	rest := line[min(i, len(line)):]
 	// Everything up to the body, or the where clause.
-	if j := strings.IndexByte(rest, '{'); j >= 0 {
-		rest = rest[:j]
-	}
-	if j := strings.Index(rest, " where"); j >= 0 {
-		rest = rest[:j]
-	}
-	if j := strings.Index(rest, " for "); j >= 0 {
-		rest = rest[j+len(" for "):]
+	rest, _, _ = strings.Cut(rest, "{")
+	rest, _, _ = strings.Cut(rest, " where")
+	if _, after, found := strings.Cut(rest, " for "); found {
+		rest = after
 	}
 	return rustBareTypeName(rest)
+}
+
+// rustSkipGenerics returns the offset just past the balanced <...> group
+// that opens at line[i], or len(line) when it never closes.
+func rustSkipGenerics(line string, i int) int {
+	depth := 0
+	for ; i < len(line); i++ {
+		if line[i] == '<' {
+			depth++
+		} else if line[i] == '>' {
+			depth--
+			if depth == 0 {
+				i++
+				break
+			}
+		}
+	}
+	return i
 }
 
 // rustBareTypeName reduces a type expression to its last path segment

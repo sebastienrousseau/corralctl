@@ -248,21 +248,28 @@ func filterRepos(repos []RepoEntry, in listReposInput) []RepoEntry {
 
 	var out []RepoEntry
 	for _, r := range repos {
-		if visibility != "" && lowerTrim(r.Visibility) != visibility {
-			continue
+		if keepRepo(r, visibility, language, nameSubstr) && (!in.SyncedOnly || isSynced(r)) {
+			out = append(out, r)
 		}
-		if language != "" && lowerTrim(r.Language) != language {
-			continue
-		}
-		if nameSubstr != "" && !containsFold(r.Name, nameSubstr) {
-			continue
-		}
-		if in.SyncedOnly && (r.State == nil || r.State.LastSyncedAt == "") {
-			continue
-		}
-		out = append(out, r)
 	}
 	return out
+}
+
+// keepRepo applies corral_list_repos' normalised visibility, language and
+// name filters to r; an empty filter accepts everything.
+func keepRepo(r RepoEntry, visibility, language, nameSubstr string) bool {
+	if visibility != "" && lowerTrim(r.Visibility) != visibility {
+		return false
+	}
+	if language != "" && lowerTrim(r.Language) != language {
+		return false
+	}
+	return nameSubstr == "" || containsFold(r.Name, nameSubstr)
+}
+
+// isSynced reports whether r has a recorded sync time.
+func isSynced(r RepoEntry) bool {
+	return r.State != nil && r.State.LastSyncedAt != ""
 }
 
 func sortedLangCounts(m map[string]int) []LanguageCount {

@@ -143,14 +143,25 @@ func ValidatePushURL(raw string) error {
 		return errors.New("invalid push URL")
 	}
 	if !strings.Contains(raw, "://") {
-		// scp-like: user@host:path, with all three parts present.
-		at := strings.IndexByte(raw, '@')
-		colon := strings.IndexByte(raw, ':')
-		if at <= 0 || colon <= at+1 || colon == len(raw)-1 || strings.HasPrefix(raw[colon+1:], "/") {
-			return errors.New("invalid SSH push URL")
-		}
-		return nil
+		return validateSCPPushURL(raw)
 	}
+	return validateSchemePushURL(raw)
+}
+
+// validateSCPPushURL accepts the scp-like form user@host:path, with all
+// three parts present and a relative path.
+func validateSCPPushURL(raw string) error {
+	at := strings.IndexByte(raw, '@')
+	colon := strings.IndexByte(raw, ':')
+	if at <= 0 || colon <= at+1 || colon == len(raw)-1 || strings.HasPrefix(raw[colon+1:], "/") {
+		return errors.New("invalid SSH push URL")
+	}
+	return nil
+}
+
+// validateSchemePushURL accepts a URL with a host that is either HTTPS
+// without a credential or SSH naming a user.
+func validateSchemePushURL(raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" {
 		return errors.New("invalid push URL")

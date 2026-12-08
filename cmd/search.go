@@ -79,25 +79,9 @@ func runSearch(ctx context.Context, root, pattern string) error {
 		return err
 	}
 
-	targets := idx.Repos
-	if searchRepoFlag != "" {
-		match, findErr := idx.Find(searchRepoFlag)
-		if findErr != nil {
-			return fmt.Errorf("repository %q: %w", searchRepoFlag, findErr)
-		}
-		targets = []corralmcp.RepoEntry{*match}
-	} else if searchLangFlag != "" {
-		want := strings.ToLower(strings.TrimSpace(searchLangFlag))
-		var filtered []corralmcp.RepoEntry
-		for _, r := range targets {
-			if strings.ToLower(strings.TrimSpace(r.Language)) == want {
-				filtered = append(filtered, r)
-			}
-		}
-		if len(filtered) == 0 {
-			return fmt.Errorf("no repositories found with language %q", searchLangFlag)
-		}
-		targets = filtered
+	targets, err := selectSearchTargets(idx)
+	if err != nil {
+		return err
 	}
 
 	matcher, err := search.Compile(search.Query{
@@ -123,68 +107,100 @@ func runSearch(ctx context.Context, root, pattern string) error {
 		return nil
 	}
 
-	var (
-		allHits       = []SearchHitDetail{}
-		reposSearched int
-		filesSearched int
-		truncated     bool
-	)
+	report := searchTargets(ctx, targets, matcher)
+	report.Pattern = pattern
+	report.TotalHits = len(report.Hits)
 
+	if searchJSON || searchOutput == "json" {
+		return writeJSON(os.Stdout, report)
+	}
+	printSearchReport(report)
+	return nil
+}
+
+// selectSearchTargets narrows the index to --repo, or to --language, or
+// returns every repository. A language that matches nothing is an error.
+func selectSearchTargets(idx *corralmcp.Index) ([]corralmcp.RepoEntry, error) {
+	if searchRepoFlag != "" {
+		match, findErr := idx.Find(searchRepoFlag)
+		if findErr != nil {
+			return nil, fmt.Errorf("repository %q: %w", searchRepoFlag, findErr)
+		}
+		return []corralmcp.RepoEntry{*match}, nil
+	}
+	if searchLangFlag == "" {
+		return idx.Repos, nil
+	}
+	want := strings.ToLower(strings.TrimSpace(searchLangFlag))
+	var filtered []corralmcp.RepoEntry
+	for _, r := range idx.Repos {
+		if strings.ToLower(strings.TrimSpace(r.Language)) == want {
+			filtered = append(filtered, r)
+		}
+	}
+	if len(filtered) == 0 {
+		return nil, fmt.Errorf("no repositories found with language %q", searchLangFlag)
+	}
+	return filtered, nil
+}
+
+// searchTargets searches each target in turn until --max hits are
+// collected, skipping repositories that cannot be searched. Pattern and
+// TotalHits are left for the caller.
+func searchTargets(ctx context.Context, targets []corralmcp.RepoEntry, matcher *search.Matcher) SearchResultReport {
+	report := SearchResultReport{Hits: []SearchHitDetail{}}
 	for _, repo := range targets {
-		if len(allHits) >= searchMax {
-			truncated = true
+		if len(report.Hits) >= searchMax {
+			report.Truncated = true
 			break
 		}
 		res, searchErr := searchRepoOp(ctx, repo.Path, matcher, corralmcp.FileAllowed)
 		if searchErr != nil {
 			continue
 		}
-		filesSearched += res.Files
-		reposSearched++
-		for _, h := range res.Hits {
-			allHits = append(allHits, SearchHitDetail{
-				Repo:   repo.Name,
-				File:   h.File,
-				Line:   h.Line,
-				Column: h.Column,
-				Text:   h.Text,
-			})
-			if len(allHits) >= searchMax {
-				truncated = true
-				break
-			}
-		}
+		report.FilesSearched += res.Files
+		report.ReposSearched++
+		appendSearchHits(&report, repo.Name, res.Hits)
 		if res.Truncated {
-			truncated = true
+			report.Truncated = true
 		}
 	}
+	return report
+}
 
-	if searchJSON || searchOutput == "json" {
-		report := SearchResultReport{
-			Pattern:       pattern,
-			TotalHits:     len(allHits),
-			ReposSearched: reposSearched,
-			FilesSearched: filesSearched,
-			Truncated:     truncated,
-			Hits:          allHits,
+// appendSearchHits adds one repository's hits to report, stopping and
+// marking it truncated once --max hits are collected.
+func appendSearchHits(report *SearchResultReport, repoName string, hits []search.Hit) {
+	for _, h := range hits {
+		report.Hits = append(report.Hits, SearchHitDetail{
+			Repo:   repoName,
+			File:   h.File,
+			Line:   h.Line,
+			Column: h.Column,
+			Text:   h.Text,
+		})
+		if len(report.Hits) >= searchMax {
+			report.Truncated = true
+			return
 		}
-		return writeJSON(os.Stdout, report)
 	}
+}
 
-	if len(allHits) == 0 {
+// printSearchReport prints the hits as text, with the truncation notice
+// on stderr.
+func printSearchReport(report SearchResultReport) {
+	if len(report.Hits) == 0 {
 		fmt.Println("No matches found.")
-		return nil
+		return
 	}
 
-	for _, hit := range allHits {
+	for _, hit := range report.Hits {
 		fmt.Printf("%s/%s:%d:%d: %s\n", hit.Repo, hit.File, hit.Line, hit.Column, hit.Text)
 	}
 
-	if truncated {
+	if report.Truncated {
 		fmt.Fprintf(os.Stderr, "corralctl search: results truncated at %d matches\n", searchMax)
 	}
-
-	return nil
 }
 
 func init() {

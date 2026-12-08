@@ -282,17 +282,7 @@ func (i *Index) Find(query string) (*RepoEntry, error) {
 	suffix := "/" + q
 	var matches []*RepoEntry
 	for idx := range i.Repos {
-		r := &i.Repos[idx]
-		name, rel := r.nameLower, r.relPathLower
-		if name == "" && rel == "" {
-			if strings.EqualFold(r.Name, q) ||
-				strings.EqualFold(r.RelPath, q) ||
-				strings.HasSuffix(strings.ToLower(r.RelPath), suffix) {
-				matches = append(matches, r)
-			}
-			continue
-		}
-		if name == q || rel == q || strings.HasSuffix(rel, suffix) {
+		if r := &i.Repos[idx]; entryMatches(r, q, suffix) {
 			matches = append(matches, r)
 		}
 	}
@@ -302,12 +292,30 @@ func (i *Index) Find(query string) (*RepoEntry, error) {
 	case 1:
 		return matches[0], nil
 	default:
-		names := make([]string, 0, len(matches))
-		for _, m := range matches {
-			names = append(names, sanitize.Untrusted(m.RelPath, maxEntryPath))
-		}
-		return nil, fmt.Errorf("%w: %s", ErrAmbiguous, strings.Join(names, ", "))
+		return nil, ambiguousMatch(matches)
 	}
+}
+
+// entryMatches reports whether r is named q, sits at relative path q, or
+// has a relative path ending in suffix ("/" + q). It uses the precomputed
+// lower-case fields when present and folds case on the fly when not.
+func entryMatches(r *RepoEntry, q, suffix string) bool {
+	name, rel := r.nameLower, r.relPathLower
+	if name == "" && rel == "" {
+		return strings.EqualFold(r.Name, q) ||
+			strings.EqualFold(r.RelPath, q) ||
+			strings.HasSuffix(strings.ToLower(r.RelPath), suffix)
+	}
+	return name == q || rel == q || strings.HasSuffix(rel, suffix)
+}
+
+// ambiguousMatch builds the ErrAmbiguous error naming every match.
+func ambiguousMatch(matches []*RepoEntry) error {
+	names := make([]string, 0, len(matches))
+	for _, m := range matches {
+		names = append(names, sanitize.Untrusted(m.RelPath, maxEntryPath))
+	}
+	return fmt.Errorf("%w: %s", ErrAmbiguous, strings.Join(names, ", "))
 }
 
 // ErrRepoNotFound is returned by Index.Find when no entry matches.

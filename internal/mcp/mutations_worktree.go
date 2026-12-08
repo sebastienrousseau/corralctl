@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/sebastienrousseau/corralctl/internal/git"
 	"github.com/sebastienrousseau/corralctl/internal/sanitize"
 )
 
@@ -19,22 +20,13 @@ func (s *Server) handleCreateWorktree(ctx context.Context, _ *mcp.CallToolReques
 	if in.Repo == "" {
 		return nil, MutationOutput{}, fmt.Errorf("repo is required")
 	}
-	branch := strings.TrimSpace(in.Branch)
-	if branch == "" || strings.HasPrefix(branch, "-") || strings.Contains(branch, "..") {
-		return nil, MutationOutput{}, fmt.Errorf("invalid branch name %q", in.Branch)
-	}
-
-	idx, err := s.scan()
+	branch, err := cleanBranch(in.Branch)
 	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, MutationOutput{}, err
 	}
-	repo, err := idx.Find(in.Repo)
+	_, repo, safeRepo, err := s.resolveMutationRepo(in.Repo)
 	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("%v", err)
-	}
-	safeRepo, err := idx.SafeMutationPath(repo.Path)
-	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("%v", err)
+		return nil, MutationOutput{}, err
 	}
 
 	worktreeDir := filepath.Join(safeRepo, ".git", "corral-worktrees", filepath.FromSlash(filepath.Clean(branch)))
@@ -53,18 +45,10 @@ func (s *Server) handleCreateWorktree(ctx context.Context, _ *mcp.CallToolReques
 	}
 
 	if err := mkdirMutation(filepath.Dir(worktreeDir), 0o750); err != nil {
-		if auditErr := s.completeMutation(rec, "error", err.Error()); auditErr != nil {
-			return nil, MutationOutput{}, fmt.Errorf("create worktree parent: %v; audit completion failed: %v", err, auditErr)
-		}
-		return nil, MutationOutput{}, fmt.Errorf("create worktree parent: %v", err)
+		return nil, MutationOutput{}, s.failMutation(rec, "create worktree parent: ", err)
 	}
-
-	createErr := gitCreateWorktree(ctx, safeRepo, worktreeDir, branch)
-	if createErr != nil {
-		if auditErr := s.completeMutation(rec, "error", createErr.Error()); auditErr != nil {
-			return nil, MutationOutput{}, fmt.Errorf("%v; audit completion failed: %v", createErr, auditErr)
-		}
-		return nil, MutationOutput{}, fmt.Errorf("%v", createErr)
+	if createErr := gitCreateWorktree(ctx, safeRepo, worktreeDir, branch); createErr != nil {
+		return nil, MutationOutput{}, s.failMutation(rec, "", createErr)
 	}
 
 	if err := s.completeMutation(rec, "ok", ""); err != nil {
@@ -79,42 +63,29 @@ func (s *Server) handleCreateWorktree(ctx context.Context, _ *mcp.CallToolReques
 	return jsonResult(out), out, nil
 }
 
+// cleanBranch trims a requested branch name and refuses one that is empty,
+// could be read as a git option, or could climb out of the worktree
+// directory.
+func cleanBranch(raw string) (string, error) {
+	branch := strings.TrimSpace(raw)
+	if branch == "" || strings.HasPrefix(branch, "-") || strings.Contains(branch, "..") {
+		return "", fmt.Errorf("invalid branch name %q", raw)
+	}
+	return branch, nil
+}
+
 // handleReleaseWorktree removes an agent worktree and prunes worktree metadata.
 func (s *Server) handleReleaseWorktree(ctx context.Context, _ *mcp.CallToolRequest, in releaseWorktreeInput) (*mcp.CallToolResult, MutationOutput, error) {
 	if in.Repo == "" {
 		return nil, MutationOutput{}, fmt.Errorf("repo is required")
 	}
-
-	idx, err := s.scan()
+	_, repo, safeRepo, err := s.resolveMutationRepo(in.Repo)
 	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, MutationOutput{}, err
 	}
-	repo, err := idx.Find(in.Repo)
+	targetWorktree, err := releaseTarget(safeRepo, in)
 	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("%v", err)
-	}
-	safeRepo, err := idx.SafeMutationPath(repo.Path)
-	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("%v", err)
-	}
-
-	allowedBase := filepath.Join(safeRepo, ".git", "corral-worktrees")
-	var targetWorktree string
-	if in.Branch != "" {
-		branch := strings.TrimSpace(in.Branch)
-		if branch == "" || strings.HasPrefix(branch, "-") || strings.Contains(branch, "..") {
-			return nil, MutationOutput{}, fmt.Errorf("invalid branch name %q", in.Branch)
-		}
-		targetWorktree = filepath.Join(allowedBase, filepath.FromSlash(filepath.Clean(branch)))
-	} else if in.Path != "" {
-		targetWorktree = filepath.Clean(in.Path)
-	} else {
-		return nil, MutationOutput{}, fmt.Errorf("either branch or path must be specified")
-	}
-
-	rel, err := filepath.Rel(allowedBase, targetWorktree)
-	if err != nil || strings.HasPrefix(rel, "..") || rel == "." {
-		return nil, MutationOutput{}, fmt.Errorf("worktree path %q is not inside %s", targetWorktree, allowedBase)
+		return nil, MutationOutput{}, err
 	}
 
 	rec := AuditRecord{
@@ -128,21 +99,13 @@ func (s *Server) handleReleaseWorktree(ctx context.Context, _ *mcp.CallToolReque
 	}
 
 	if !in.Force {
-		if hasChanges, reason := hasLocalChanges(ctx, targetWorktree); hasChanges {
-			msg := fmt.Sprintf("refusing to release dirty worktree: %s (pass force=true to override)", reason)
-			if auditErr := s.auditRefusal(rec, msg); auditErr != nil {
-				return nil, MutationOutput{}, fmt.Errorf("%s; audit refusal failed: %v", msg, auditErr)
-			}
-			return nil, MutationOutput{}, fmt.Errorf("%s", msg)
+		if err := s.refuseDirtyWorktree(ctx, rec, targetWorktree); err != nil {
+			return nil, MutationOutput{}, err
 		}
 	}
 
-	removeErr := gitRemoveWorktree(ctx, safeRepo, targetWorktree, in.Force)
-	if removeErr != nil {
-		if auditErr := s.completeMutation(rec, "error", removeErr.Error()); auditErr != nil {
-			return nil, MutationOutput{}, fmt.Errorf("%v; audit completion failed: %v", removeErr, auditErr)
-		}
-		return nil, MutationOutput{}, fmt.Errorf("%v", removeErr)
+	if removeErr := gitRemoveWorktree(ctx, safeRepo, targetWorktree, in.Force); removeErr != nil {
+		return nil, MutationOutput{}, s.failMutation(rec, "", removeErr)
 	}
 	_ = gitPruneWorktrees(ctx, safeRepo)
 
@@ -156,6 +119,52 @@ func (s *Server) handleReleaseWorktree(ctx context.Context, _ *mcp.CallToolReque
 		Result: "released",
 	}
 	return jsonResult(out), out, nil
+}
+
+// releaseTarget resolves the worktree corral_release_worktree is asked to
+// remove, by branch or by path, and refuses one outside the agent
+// worktree directory of safeRepo.
+func releaseTarget(safeRepo string, in releaseWorktreeInput) (string, error) {
+	allowedBase := filepath.Join(safeRepo, ".git", "corral-worktrees")
+	targetWorktree, err := requestedWorktree(allowedBase, in)
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(allowedBase, targetWorktree)
+	if err != nil || strings.HasPrefix(rel, "..") || rel == "." {
+		return "", fmt.Errorf("worktree path %q is not inside %s", targetWorktree, allowedBase)
+	}
+	return targetWorktree, nil
+}
+
+// requestedWorktree returns the worktree path in names: its branch under
+// allowedBase when a branch is given, else its cleaned path.
+func requestedWorktree(allowedBase string, in releaseWorktreeInput) (string, error) {
+	if in.Branch != "" {
+		branch, err := cleanBranch(in.Branch)
+		if err != nil {
+			return "", err
+		}
+		return filepath.Join(allowedBase, filepath.FromSlash(filepath.Clean(branch))), nil
+	}
+	if in.Path != "" {
+		return filepath.Clean(in.Path), nil
+	}
+	return "", fmt.Errorf("either branch or path must be specified")
+}
+
+// refuseDirtyWorktree audits and returns a refusal when the worktree at
+// path has local changes, and returns nil when it is clean.
+func (s *Server) refuseDirtyWorktree(ctx context.Context, rec AuditRecord, path string) error {
+	hasChanges, reason := hasLocalChanges(ctx, path)
+	if !hasChanges {
+		return nil
+	}
+	msg := fmt.Sprintf("refusing to release dirty worktree: %s (pass force=true to override)", reason)
+	if auditErr := s.auditRefusal(rec, msg); auditErr != nil {
+		return fmt.Errorf("%s; audit refusal failed: %v", msg, auditErr)
+	}
+	return fmt.Errorf("%s", msg)
 }
 
 // pruneWorktreesInput is the argument set for corral_prune_worktrees.
@@ -221,70 +230,80 @@ func (s *Server) handlePruneWorktrees(ctx context.Context, _ *mcp.CallToolReques
 		DryRun: in.DryRun,
 		Pruned: []WorktreePrunedItem{},
 	}
-
 	for _, repo := range targets {
-		safeRepo, safeErr := idx.SafeMutationPath(repo.Path)
-		if safeErr != nil {
-			continue
-		}
-		wts, listErr := gitListWorktrees(ctx, safeRepo)
-		if listErr != nil {
-			continue
-		}
-		for _, wt := range wts {
-			output.TotalChecked++
-			if wt.Bare || wt.Path == safeRepo || wt.Path == repo.Path {
-				continue
-			}
-
-			_, statErr := statPath(wt.Path)
-			isMissing := statErr != nil
-			isTemp := isTempWorktreePath(wt.Path)
-
-			if in.TempOnly && !isTemp {
-				continue
-			}
-
-			var reason string
-			switch {
-			case isMissing:
-				reason = "stale worktree (path missing on disk)"
-			case isTemp:
-				reason = "temporary worktree path"
-			default:
-				reason = "linked worktree pruned"
-			}
-
-			item := WorktreePrunedItem{
-				Repo:   repo.Name,
-				Path:   sanitize.Untrusted(wt.Path, 1024),
-				Branch: wt.Branch,
-				Reason: reason,
-			}
-
-			if in.DryRun {
-				item.Pruned = false
-				output.Pruned = append(output.Pruned, item)
-				output.PrunedCount++
-			} else {
-				if !isMissing {
-					if rmErr := gitRemoveWorktree(ctx, safeRepo, wt.Path, in.Force); rmErr != nil {
-						item.Reason = fmt.Sprintf("failed to remove: %v", rmErr)
-						item.Pruned = false
-						output.Pruned = append(output.Pruned, item)
-						continue
-					}
-				}
-				_ = gitPruneWorktrees(ctx, safeRepo)
-				item.Pruned = true
-				output.Pruned = append(output.Pruned, item)
-				output.PrunedCount++
-			}
-		}
+		pruneRepoWorktrees(ctx, idx, repo, in, &output)
 	}
 
 	if err := s.completeMutation(rec, "ok", ""); err != nil {
 		return nil, PruneWorktreesOutput{}, fmt.Errorf("audit completion failed: %v", err)
 	}
 	return jsonResult(output), output, nil
+}
+
+// pruneRepoWorktrees checks every linked worktree of one repository and
+// prunes, or in a dry run reports, each one in scope. A repository that
+// cannot be sandboxed or listed is skipped.
+func pruneRepoWorktrees(ctx context.Context, idx *Index, repo RepoEntry, in pruneWorktreesInput, out *PruneWorktreesOutput) {
+	safeRepo, safeErr := idx.SafeMutationPath(repo.Path)
+	if safeErr != nil {
+		return
+	}
+	wts, listErr := gitListWorktrees(ctx, safeRepo)
+	if listErr != nil {
+		return
+	}
+	for _, wt := range wts {
+		out.TotalChecked++
+		if wt.Bare || wt.Path == safeRepo || wt.Path == repo.Path {
+			continue
+		}
+		pruneWorktree(ctx, safeRepo, repo.Name, wt, in, out)
+	}
+}
+
+// pruneWorktree prunes, or in a dry run reports, one linked worktree of
+// the repository at safeRepo, recording the outcome in out. With
+// in.TempOnly, a worktree outside a temporary path is left alone.
+func pruneWorktree(ctx context.Context, safeRepo, repoName string, wt git.WorktreeInfo, in pruneWorktreesInput, out *PruneWorktreesOutput) {
+	_, statErr := statPath(wt.Path)
+	isMissing := statErr != nil
+	isTemp := isTempWorktreePath(wt.Path)
+	if in.TempOnly && !isTemp {
+		return
+	}
+
+	item := WorktreePrunedItem{
+		Repo:   repoName,
+		Path:   sanitize.Untrusted(wt.Path, 1024),
+		Branch: wt.Branch,
+		Reason: pruneReason(isMissing, isTemp),
+	}
+	if in.DryRun {
+		out.Pruned = append(out.Pruned, item)
+		out.PrunedCount++
+		return
+	}
+	if !isMissing {
+		if rmErr := gitRemoveWorktree(ctx, safeRepo, wt.Path, in.Force); rmErr != nil {
+			item.Reason = fmt.Sprintf("failed to remove: %v", rmErr)
+			out.Pruned = append(out.Pruned, item)
+			return
+		}
+	}
+	_ = gitPruneWorktrees(ctx, safeRepo)
+	item.Pruned = true
+	out.Pruned = append(out.Pruned, item)
+	out.PrunedCount++
+}
+
+// pruneReason says why a worktree is being pruned.
+func pruneReason(isMissing, isTemp bool) string {
+	switch {
+	case isMissing:
+		return "stale worktree (path missing on disk)"
+	case isTemp:
+		return "temporary worktree path"
+	default:
+		return "linked worktree pruned"
+	}
 }

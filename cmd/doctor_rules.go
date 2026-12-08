@@ -67,26 +67,30 @@ func evaluateDoctorRules(report *DoctorReport, rules *DoctorRules, repos []corra
 		report.Violations = append(report.Violations,
 			fmt.Sprintf("disk usage %s exceeds budget %s", report.TotalSize, formatHumanSize(rules.DiskBudgetBytes)))
 	}
-	if rules.MaxDirtyRepos != nil && len(report.DirtyRepos) > *rules.MaxDirtyRepos {
-		report.Violations = append(report.Violations,
-			fmt.Sprintf("dirty repos (%d) exceed allowed limit (%d)", len(report.DirtyRepos), *rules.MaxDirtyRepos))
-	}
-	if rules.MaxUnpushedRepos != nil && len(report.UnpushedRepos) > *rules.MaxUnpushedRepos {
-		report.Violations = append(report.Violations,
-			fmt.Sprintf("unpushed repos (%d) exceed allowed limit (%d)", len(report.UnpushedRepos), *rules.MaxUnpushedRepos))
-	}
-	if rules.MaxWorktrees != nil && len(report.Worktrees) > *rules.MaxWorktrees {
-		report.Violations = append(report.Violations,
-			fmt.Sprintf("linked worktrees (%d) exceed allowed limit (%d)", len(report.Worktrees), *rules.MaxWorktrees))
-	}
+	appendLimitViolation(report, "dirty repos", len(report.DirtyRepos), rules.MaxDirtyRepos)
+	appendLimitViolation(report, "unpushed repos", len(report.UnpushedRepos), rules.MaxUnpushedRepos)
+	appendLimitViolation(report, "linked worktrees", len(report.Worktrees), rules.MaxWorktrees)
 	if rules.RequireCaches && (!report.CacheStatus.IndexCacheValid || !report.CacheStatus.SymbolCacheValid) {
 		report.Violations = append(report.Violations, "cache integrity check failed: missing required index or symbol cache")
 	}
 	if rules.WarnOnMissingOrigin {
-		for _, repo := range repos {
-			if repo.RemoteURL == "" {
-				report.Violations = append(report.Violations, fmt.Sprintf("repository %s has no remote origin configured", repo.Name))
-			}
+		appendMissingOriginViolations(report, repos)
+	}
+}
+
+// appendLimitViolation records a violation when count exceeds a configured limit.
+func appendLimitViolation(report *DoctorReport, label string, count int, limit *int) {
+	if limit != nil && count > *limit {
+		report.Violations = append(report.Violations,
+			fmt.Sprintf("%s (%d) exceed allowed limit (%d)", label, count, *limit))
+	}
+}
+
+// appendMissingOriginViolations records a violation for every repo with no remote.
+func appendMissingOriginViolations(report *DoctorReport, repos []corralmcp.RepoEntry) {
+	for _, repo := range repos {
+		if repo.RemoteURL == "" {
+			report.Violations = append(report.Violations, fmt.Sprintf("repository %s has no remote origin configured", repo.Name))
 		}
 	}
 }

@@ -70,28 +70,38 @@ func (m GraphBrowserModel) View() string {
 
 	var b strings.Builder
 	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#0288D1"))
-	selectedStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FF8A7A"))
 	dimStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#888888"))
 	boxStyle := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).Padding(0, 1).BorderForeground(lipgloss.Color("#0288D1"))
 
 	b.WriteString(titleStyle.Render("corralctl graph explorer") + "  " + dimStyle.Render("(navigate: ↑/↓/j/k, toggle worktrees: w, quit: q)") + "\n\n")
 
-	curr := m.graph.Nodes[m.cursor]
+	leftBox := boxStyle.Render(m.renderNodeList(dimStyle))
+	rightBox := boxStyle.Render(m.renderDetails(m.graph.Nodes[m.cursor]))
 
-	// Left panel: repository list
+	b.WriteString(lipgloss.JoinHorizontal(lipgloss.Top, leftBox, rightBox))
+	b.WriteString("\n")
+	return b.String()
+}
+
+// renderNodeList renders the left panel: every repository with its
+// dependency count, the one under the cursor highlighted.
+func (m GraphBrowserModel) renderNodeList(dimStyle lipgloss.Style) string {
+	selectedStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FF8A7A"))
 	var left strings.Builder
 	for i, n := range m.graph.Nodes {
-		prefix := "  "
 		line := fmt.Sprintf("%-20s [%d deps]", n.Name, len(n.Dependencies))
 		if i == m.cursor {
-			prefix = "> "
-			left.WriteString(selectedStyle.Render(prefix+line) + "\n")
+			left.WriteString(selectedStyle.Render("> "+line) + "\n")
 		} else {
-			left.WriteString(dimStyle.Render(prefix) + line + "\n")
+			left.WriteString(dimStyle.Render("  ") + line + "\n")
 		}
 	}
+	return left.String()
+}
 
-	// Right panel: selected repo details
+// renderDetails renders the right panel for curr: its identity, then either
+// its linked worktrees or its dependencies and dependents.
+func (m GraphBrowserModel) renderDetails(curr graph.Node) string {
 	var right strings.Builder
 	fmt.Fprintf(&right, "Repository:   %s\n", curr.Name)
 	fmt.Fprintf(&right, "Path:         %s\n", curr.Path)
@@ -104,49 +114,51 @@ func (m GraphBrowserModel) View() string {
 
 	if m.showWorktrees {
 		right.WriteString("\nLinked Worktrees:\n")
-		wts, err := listWorktreesOp(context.Background(), curr.Path)
-		if err != nil || len(wts) == 0 {
-			right.WriteString("  none\n")
-		} else {
-			for _, wt := range wts {
-				branch := wt.Branch
-				if branch == "" {
-					if wt.Bare {
-						branch = "(bare)"
-					} else {
-						branch = "(detached)"
-					}
-				}
-				fmt.Fprintf(&right, "  - %s [%s]\n", branch, wt.Path)
-			}
-		}
+		writeWorktrees(&right, curr.Path)
 	} else {
 		right.WriteString("\nDependencies:\n")
-		if len(curr.Dependencies) == 0 {
-			right.WriteString("  none\n")
-		} else {
-			for _, d := range curr.Dependencies {
-				fmt.Fprintf(&right, "  - %s\n", d)
-			}
-		}
-
-		dependents := m.graph.Dependents[curr.Name]
+		writeBulletList(&right, curr.Dependencies)
 		right.WriteString("\nDependents:\n")
-		if len(dependents) == 0 {
-			right.WriteString("  none\n")
-		} else {
-			for _, dep := range dependents {
-				fmt.Fprintf(&right, "  - %s\n", dep)
-			}
-		}
+		writeBulletList(&right, m.graph.Dependents[curr.Name])
 	}
+	return right.String()
+}
 
-	leftBox := boxStyle.Render(left.String())
-	rightBox := boxStyle.Render(right.String())
+// writeBulletList writes each item as "  - item", or "  none" when empty.
+func writeBulletList(w *strings.Builder, items []string) {
+	if len(items) == 0 {
+		w.WriteString("  none\n")
+		return
+	}
+	for _, item := range items {
+		fmt.Fprintf(w, "  - %s\n", item)
+	}
+}
 
-	b.WriteString(lipgloss.JoinHorizontal(lipgloss.Top, leftBox, rightBox))
-	b.WriteString("\n")
-	return b.String()
+// writeWorktrees lists the worktrees linked to the repository at path, or
+// "  none" when there are none or they cannot be listed.
+func writeWorktrees(w *strings.Builder, path string) {
+	wts, err := listWorktreesOp(context.Background(), path)
+	if err != nil || len(wts) == 0 {
+		w.WriteString("  none\n")
+		return
+	}
+	for _, wt := range wts {
+		fmt.Fprintf(w, "  - %s [%s]\n", worktreeLabel(wt), wt.Path)
+	}
+}
+
+// worktreeLabel is the worktree's branch, or (bare) / (detached) when it has
+// none.
+func worktreeLabel(wt git.WorktreeInfo) string {
+	switch {
+	case wt.Branch != "":
+		return wt.Branch
+	case wt.Bare:
+		return "(bare)"
+	default:
+		return "(detached)"
+	}
 }
 
 var runGraphProgram = func(m tea.Model) error {

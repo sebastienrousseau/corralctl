@@ -153,20 +153,26 @@ func settingToString(v any) (string, error) {
 	case int64:
 		return strconv.FormatInt(t, 10), nil
 	case []any:
-		parts := make([]string, 0, len(t))
-		for _, e := range t {
-			s, err := settingToString(e)
-			if err != nil {
-				return "", err
-			}
-			parts = append(parts, s)
-		}
-		return strings.Join(parts, ","), nil
+		return joinSettings(t)
 	case nil:
 		return "", fmt.Errorf("value is null")
 	default:
 		return "", fmt.Errorf("unsupported value type %T", v)
 	}
+}
+
+// joinSettings renders each element of a JSON array and joins them with
+// commas, failing on the first element that cannot be rendered.
+func joinSettings(values []any) (string, error) {
+	parts := make([]string, 0, len(values))
+	for _, e := range values {
+		s, err := settingToString(e)
+		if err != nil {
+			return "", err
+		}
+		parts = append(parts, s)
+	}
+	return strings.Join(parts, ","), nil
 }
 
 // configuredDefaults loads the config file and applies its defaults block to

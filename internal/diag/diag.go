@@ -219,31 +219,7 @@ func emitContext(ctx context.Context, l Level, formatStr string, args ...any) {
 	ti, hasTrace := FromContext(ctx)
 
 	if fmtMode == FormatJSON {
-		var slogLvl slog.Level
-		switch l {
-		case LevelError:
-			slogLvl = slog.LevelError
-		case LevelWarn:
-			slogLvl = slog.LevelWarn
-		case LevelInfo:
-			slogLvl = slog.LevelInfo
-		case LevelDebug:
-			slogLvl = slog.LevelDebug
-		}
-		h := slog.NewJSONHandler(w, &slog.HandlerOptions{Level: slogLvl})
-		rec := slog.NewRecord(timeNow(), slogLvl, msg, 0)
-		if hasTrace {
-			if ti.TraceID != "" {
-				rec.AddAttrs(slog.String("trace_id", ti.TraceID))
-			}
-			if ti.SpanID != "" {
-				rec.AddAttrs(slog.String("span_id", ti.SpanID))
-			}
-		}
-		if ctx == nil {
-			ctx = context.Background()
-		}
-		_ = h.Handle(ctx, rec)
+		emitJSON(ctx, w, l, msg, ti, hasTrace)
 		return
 	}
 
@@ -254,6 +230,47 @@ func emitContext(ctx context.Context, l Level, formatStr string, args ...any) {
 		return
 	}
 	_, _ = fmt.Fprintf(w, "%s: %s\n", strings.ToUpper(l.String()), msg)
+}
+
+// emitJSON writes one diagnostic as a slog JSON record, with the trace and
+// span IDs when ctx carries them.
+func emitJSON(ctx context.Context, w io.Writer, l Level, msg string, ti TraceInfo, hasTrace bool) {
+	slogLvl := slogLevel(l)
+	h := slog.NewJSONHandler(w, &slog.HandlerOptions{Level: slogLvl})
+	rec := slog.NewRecord(timeNow(), slogLvl, msg, 0)
+	if hasTrace {
+		addTraceAttrs(&rec, ti)
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	_ = h.Handle(ctx, rec)
+}
+
+// slogLevel maps a Level to its slog equivalent.
+func slogLevel(l Level) slog.Level {
+	var slogLvl slog.Level
+	switch l {
+	case LevelError:
+		slogLvl = slog.LevelError
+	case LevelWarn:
+		slogLvl = slog.LevelWarn
+	case LevelInfo:
+		slogLvl = slog.LevelInfo
+	case LevelDebug:
+		slogLvl = slog.LevelDebug
+	}
+	return slogLvl
+}
+
+// addTraceAttrs adds whichever of the trace and span IDs are set.
+func addTraceAttrs(rec *slog.Record, ti TraceInfo) {
+	if ti.TraceID != "" {
+		rec.AddAttrs(slog.String("trace_id", ti.TraceID))
+	}
+	if ti.SpanID != "" {
+		rec.AddAttrs(slog.String("span_id", ti.SpanID))
+	}
 }
 
 // Errorf reports a failure that stopped something from working.

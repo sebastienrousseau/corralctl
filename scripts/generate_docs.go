@@ -296,22 +296,15 @@ func discoverPackages() ([]string, error) {
 		if !d.IsDir() {
 			return nil
 		}
-		name := d.Name()
-		if path != "." && (skipDirs[name] || strings.HasPrefix(name, ".")) {
+		if skipWalkDir(path, d.Name()) {
 			return filepath.SkipDir
 		}
-		entries, readErr := os.ReadDir(path)
+		found, readErr := hasGoSource(path)
 		if readErr != nil {
 			return readErr
 		}
-		for _, e := range entries {
-			n := e.Name()
-			if !e.IsDir() && strings.HasSuffix(n, ".go") && !strings.HasSuffix(n, "_test.go") {
-				if path != "." {
-					paths = append(paths, filepath.ToSlash(path))
-				}
-				break
-			}
+		if found && path != "." {
+			paths = append(paths, filepath.ToSlash(path))
 		}
 		return nil
 	})
@@ -323,6 +316,27 @@ func discoverPackages() ([]string, error) {
 	}
 	sort.Strings(paths)
 	return paths, nil
+}
+
+// skipWalkDir reports whether the walk should not descend into the directory
+// at path: a listed non-package directory or a hidden one, never the root.
+func skipWalkDir(path, name string) bool {
+	return path != "." && (skipDirs[name] || strings.HasPrefix(name, "."))
+}
+
+// hasGoSource reports whether dir directly holds a non-test Go file.
+func hasGoSource(dir string) (bool, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return false, err
+	}
+	for _, e := range entries {
+		n := e.Name()
+		if !e.IsDir() && strings.HasSuffix(n, ".go") && !strings.HasSuffix(n, "_test.go") {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // importable reports whether code outside this module may import the
@@ -353,15 +367,71 @@ func anchor(scope, name string) string {
 	return b.String()
 }
 
-func main() {
-	fset := token.NewFileSet()
-	var docData DocData
-
-	paths, err := discoverPackages()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "discovering packages: %v\n", err)
-		os.Exit(1)
+// kindOf returns the ImportPath and Kind for a package: an import path when
+// it is importable, otherwise "program" for a main package or "internal".
+func kindOf(p, name string, isImportable bool) (importPath, kind string) {
+	switch {
+	case isImportable:
+		return modulePath + "/" + p, ""
+	case name == "main":
+		return "", "program"
+	default:
+		return "", "internal"
 	}
+}
+
+// newPkgDoc builds the documentation record for one parsed package.
+func newPkgDoc(fset *token.FileSet, p, name string, d *doc.Package) PkgDoc {
+	var pkgDoc PkgDoc
+	pkgDoc.Name = name
+	pkgDoc.Path = p
+	pkgDoc.Doc = subheadings(d.Doc, 4)
+	pkgDoc.Anchor = anchor("pkg", p)
+	pkgDoc.Slug = headingSlug(p)
+	pkgDoc.SourceURL = sourceRoot + "/" + p
+	pkgDoc.Importable = importable(p, name)
+	pkgDoc.ImportPath, pkgDoc.Kind = kindOf(p, name, pkgDoc.Importable)
+
+	// Functions
+	for _, f := range d.Funcs {
+		pkgDoc.Funcs = append(pkgDoc.Funcs, FuncDoc{
+			Name:   f.Name,
+			Decl:   formatFuncDecl(fset, f.Decl),
+			Doc:    subheadings(f.Doc, 5),
+			Anchor: anchor(p, f.Name),
+		})
+	}
+
+	// Types
+	for _, t := range d.Types {
+		pkgDoc.Types = append(pkgDoc.Types, newTypeDoc(fset, p, t))
+	}
+	return pkgDoc
+}
+
+// newTypeDoc builds the documentation record for one type and its methods.
+func newTypeDoc(fset *token.FileSet, p string, t *doc.Type) TypeDoc {
+	typeDoc := TypeDoc{
+		Name:   t.Name,
+		Doc:    subheadings(t.Doc, 5),
+		Decl:   formatDecl(fset, t.Decl),
+		Anchor: anchor(p, t.Name),
+	}
+	for _, m := range t.Methods {
+		typeDoc.Methods = append(typeDoc.Methods, FuncDoc{
+			Name:   m.Name,
+			Decl:   formatFuncDecl(fset, m.Decl),
+			Doc:    subheadings(m.Doc, 5),
+			Anchor: anchor(p, t.Name+"."+m.Name),
+		})
+	}
+	return typeDoc
+}
+
+// collectDocs parses every path and returns the package records, reporting
+// and skipping directories that fail to parse.
+func collectDocs(fset *token.FileSet, paths []string) []PkgDoc {
+	var out []PkgDoc
 	for _, p := range paths {
 		pkgs, err := parser.ParseDir(fset, p, func(info os.FileInfo) bool {
 			return !strings.HasSuffix(info.Name(), "_test.go")
@@ -380,69 +450,27 @@ func main() {
 			// several with no doc comment at all, which rendered as
 			// empty paragraphs.
 			d := doc.New(pkg, p, 0)
-			var pkgDoc PkgDoc
-			pkgDoc.Name = name
-			pkgDoc.Path = p
-			pkgDoc.Doc = subheadings(d.Doc, 4)
-			pkgDoc.Anchor = anchor("pkg", p)
-			pkgDoc.Slug = headingSlug(p)
-			pkgDoc.SourceURL = sourceRoot + "/" + p
-			pkgDoc.Importable = importable(p, name)
-			switch {
-			case pkgDoc.Importable:
-				pkgDoc.ImportPath = modulePath + "/" + p
-			case name == "main":
-				pkgDoc.Kind = "program"
-			default:
-				pkgDoc.Kind = "internal"
-			}
-
-			// Functions
-			for _, f := range d.Funcs {
-				pkgDoc.Funcs = append(pkgDoc.Funcs, FuncDoc{
-					Name:   f.Name,
-					Decl:   formatFuncDecl(fset, f.Decl),
-					Doc:    subheadings(f.Doc, 5),
-					Anchor: anchor(p, f.Name),
-				})
-			}
-
-			// Types
-			for _, t := range d.Types {
-				typeDoc := TypeDoc{
-					Name:   t.Name,
-					Doc:    subheadings(t.Doc, 5),
-					Decl:   formatDecl(fset, t.Decl),
-					Anchor: anchor(p, t.Name),
-				}
-				for _, m := range t.Methods {
-					typeDoc.Methods = append(typeDoc.Methods, FuncDoc{
-						Name:   m.Name,
-						Decl:   formatFuncDecl(fset, m.Decl),
-						Doc:    subheadings(m.Doc, 5),
-						Anchor: anchor(p, t.Name+"."+m.Name),
-					})
-				}
-				pkgDoc.Types = append(pkgDoc.Types, typeDoc)
-			}
-
-			docData.Packages = append(docData.Packages, pkgDoc)
+			out = append(out, newPkgDoc(fset, p, name, d))
 		}
 	}
+	return out
+}
 
-	// Counted before rendering: the front matter quotes both numbers, and a
-	// figure printed after the fact could disagree with the page.
+// countDecls counts the exported functions, types and methods.
+func countDecls(pkgs []PkgDoc) int {
 	exported := 0
-	for _, pkg := range docData.Packages {
+	for _, pkg := range pkgs {
 		exported += len(pkg.Funcs)
 		for _, t := range pkg.Types {
 			exported += 1 + len(t.Methods)
 		}
 	}
-	docData.PackageCount = len(docData.Packages)
-	docData.DeclCount = exported
-	docData.Date = time.Now().UTC().Format("2006-01-02")
+	return exported
+}
 
+// writeReference renders docData into docs-site/content/reference.md,
+// exiting on any failure, and returns the path written.
+func writeReference(docData DocData) string {
 	outDir := filepath.Join("docs-site", "content")
 	if err := os.MkdirAll(outDir, 0o750); err != nil {
 		fmt.Printf("Error creating %s: %v\n", outDir, err)
@@ -470,6 +498,27 @@ func main() {
 		fmt.Printf("Error executing template: %v\n", err)
 		os.Exit(1)
 	}
+	return outPath
+}
+
+func main() {
+	fset := token.NewFileSet()
+	var docData DocData
+
+	paths, err := discoverPackages()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "discovering packages: %v\n", err)
+		os.Exit(1)
+	}
+	docData.Packages = collectDocs(fset, paths)
+
+	// Counted before rendering: the front matter quotes both numbers, and a
+	// figure printed after the fact could disagree with the page.
+	docData.PackageCount = len(docData.Packages)
+	docData.DeclCount = countDecls(docData.Packages)
+	docData.Date = time.Now().UTC().Format("2006-01-02")
+
+	outPath := writeReference(docData)
 
 	// A count, not a cheer. An earlier version reported success while
 	// publishing five of eight packages and 173 unexported helpers, so the

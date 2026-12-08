@@ -246,12 +246,21 @@ func isTransportToken(s string) bool {
 		return false
 	}
 	for i, r := range s {
-		switch {
-		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z':
-		case i > 0 && (r >= '0' && r <= '9' || r == '+' || r == '.' || r == '-'):
-		default:
+		if !isASCIILetter(r) && (i == 0 || !isTransportTail(r)) {
 			return false
 		}
 	}
 	return true
+}
+
+// isASCIILetter reports whether r is an ASCII letter, the only rune a
+// transport name may start with.
+func isASCIILetter(r rune) bool {
+	return r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z'
+}
+
+// isTransportTail reports whether r is a digit, '+', '.' or '-': the
+// non-letter runes allowed after the first in a transport name.
+func isTransportTail(r rune) bool {
+	return r >= '0' && r <= '9' || r == '+' || r == '.' || r == '-'
 }

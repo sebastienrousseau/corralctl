@@ -100,36 +100,12 @@ var worktreeListCmd = &cobra.Command{
 }
 
 func runWorktreeList(ctx context.Context, root string) error {
-	idx, err := worktreeScan(root)
+	targets, err := worktreeTargets(root)
 	if err != nil {
 		return err
 	}
 
-	targets := idx.Repos
-	if worktreeRepoFilter != "" {
-		match, findErr := idx.Find(worktreeRepoFilter)
-		if findErr != nil {
-			return fmt.Errorf("repository %q: %w", worktreeRepoFilter, findErr)
-		}
-		targets = []corralmcp.RepoEntry{*match}
-	}
-
-	var allEntries []WorktreeEntry
-	for _, repo := range targets {
-		wts, listErr := worktreeListOp(ctx, repo.Path)
-		if listErr != nil {
-			continue
-		}
-		for _, wt := range wts {
-			allEntries = append(allEntries, WorktreeEntry{
-				Repo:   repo.Name,
-				Path:   wt.Path,
-				Branch: wt.Branch,
-				Commit: wt.Commit,
-				Bare:   wt.Bare,
-			})
-		}
-	}
+	allEntries := collectWorktreeEntries(ctx, targets)
 
 	if worktreeJSON || worktreeOutput == "json" {
 		if allEntries == nil {
@@ -149,21 +125,64 @@ func runWorktreeList(ctx context.Context, root string) error {
 	}
 
 	for _, entry := range allEntries {
-		branchDisplay := entry.Branch
-		if branchDisplay == "" {
-			if entry.Bare {
-				branchDisplay = "(bare)"
-			} else {
-				branchDisplay = "(detached)"
-			}
-		}
-		commitDisplay := entry.Commit
-		if len(commitDisplay) > 8 {
-			commitDisplay = commitDisplay[:8]
-		}
-		fmt.Printf("%-20s %-20s %-10s %s\n", entry.Repo, branchDisplay, commitDisplay, entry.Path)
+		printWorktreeEntry(entry)
 	}
 	return nil
+}
+
+// worktreeTargets scans root and narrows it to --repo when given.
+func worktreeTargets(root string) ([]corralmcp.RepoEntry, error) {
+	idx, err := worktreeScan(root)
+	if err != nil {
+		return nil, err
+	}
+	if worktreeRepoFilter == "" {
+		return idx.Repos, nil
+	}
+	match, findErr := idx.Find(worktreeRepoFilter)
+	if findErr != nil {
+		return nil, fmt.Errorf("repository %q: %w", worktreeRepoFilter, findErr)
+	}
+	return []corralmcp.RepoEntry{*match}, nil
+}
+
+// collectWorktreeEntries lists every worktree of each target, skipping
+// repositories whose worktrees cannot be listed.
+func collectWorktreeEntries(ctx context.Context, targets []corralmcp.RepoEntry) []WorktreeEntry {
+	var allEntries []WorktreeEntry
+	for _, repo := range targets {
+		wts, listErr := worktreeListOp(ctx, repo.Path)
+		if listErr != nil {
+			continue
+		}
+		for _, wt := range wts {
+			allEntries = append(allEntries, WorktreeEntry{
+				Repo:   repo.Name,
+				Path:   wt.Path,
+				Branch: wt.Branch,
+				Commit: wt.Commit,
+				Bare:   wt.Bare,
+			})
+		}
+	}
+	return allEntries
+}
+
+// printWorktreeEntry prints one worktree as a text row.
+func printWorktreeEntry(entry WorktreeEntry) {
+	branchDisplay := entry.Branch
+	if branchDisplay == "" {
+		if entry.Bare {
+			branchDisplay = "(bare)"
+		} else {
+			branchDisplay = "(detached)"
+		}
+	}
+	commitDisplay := entry.Commit
+	if len(commitDisplay) > 8 {
+		commitDisplay = commitDisplay[:8]
+	}
+	fmt.Printf("%-20s %-20s %-10s %s\n", entry.Repo, branchDisplay, commitDisplay, entry.Path)
 }
 
 var worktreeCreateCmd = &cobra.Command{
@@ -314,18 +333,9 @@ var worktreePruneCmd = &cobra.Command{
 }
 
 func runWorktreePrune(ctx context.Context, root string) error {
-	idx, err := worktreeScan(root)
+	targets, err := worktreeTargets(root)
 	if err != nil {
 		return err
-	}
-
-	targets := idx.Repos
-	if worktreeRepoFilter != "" {
-		match, findErr := idx.Find(worktreeRepoFilter)
-		if findErr != nil {
-			return fmt.Errorf("repository %q: %w", worktreeRepoFilter, findErr)
-		}
-		targets = []corralmcp.RepoEntry{*match}
 	}
 
 	res := WorktreePruneResult{
@@ -334,55 +344,7 @@ func runWorktreePrune(ctx context.Context, root string) error {
 	}
 
 	for _, repo := range targets {
-		wts, listErr := worktreeListOp(ctx, repo.Path)
-		if listErr != nil {
-			continue
-		}
-		repoNeedsPrune := false
-		for _, wt := range wts {
-			if wt.Bare || wt.Path == repo.Path {
-				continue
-			}
-			res.TotalChecked++
-
-			_, statErr := worktreeStat(wt.Path)
-			isMissing := statErr != nil
-			isTemp := isTemporaryPath(wt.Path)
-
-			var reason string
-			switch {
-			case isMissing:
-				reason = "path does not exist on disk"
-			case isTemp:
-				reason = "ephemeral scratchpad location"
-			case !worktreePruneTempOnly:
-				reason = "linked worktree pruned"
-			default:
-				continue
-			}
-
-			entry := WorktreePruneEntry{
-				Repo:   repo.Name,
-				Path:   wt.Path,
-				Branch: wt.Branch,
-				Reason: reason,
-			}
-
-			if worktreePruneDryRun {
-				entry.Pruned = false
-			} else {
-				if isTemp && !isMissing {
-					_ = worktreeRemoveOp(ctx, repo.Path, wt.Path, worktreeForce)
-				}
-				repoNeedsPrune = true
-				entry.Pruned = true
-				res.TotalPruned++
-			}
-			res.Worktrees = append(res.Worktrees, entry)
-		}
-		if repoNeedsPrune && !worktreePruneDryRun {
-			_ = worktreePruneOp(ctx, repo.Path)
-		}
+		pruneRepoWorktrees(ctx, repo, &res)
 	}
 
 	if worktreeJSON || worktreeOutput == "json" {
@@ -399,6 +361,84 @@ func runWorktreePrune(ctx context.Context, root string) error {
 		return nil
 	}
 
+	printWorktreePrune(res, len(targets))
+	return nil
+}
+
+// pruneRepoWorktrees checks every linked worktree of repo, recording and,
+// unless --dry-run, pruning each one that qualifies. A repository whose
+// worktrees cannot be listed is skipped.
+func pruneRepoWorktrees(ctx context.Context, repo corralmcp.RepoEntry, res *WorktreePruneResult) {
+	wts, listErr := worktreeListOp(ctx, repo.Path)
+	if listErr != nil {
+		return
+	}
+	repoNeedsPrune := false
+	for _, wt := range wts {
+		if wt.Bare || wt.Path == repo.Path {
+			continue
+		}
+		res.TotalChecked++
+		if pruneLinkedWorktree(ctx, repo, wt, res) {
+			repoNeedsPrune = true
+		}
+	}
+	if repoNeedsPrune && !worktreePruneDryRun {
+		_ = worktreePruneOp(ctx, repo.Path)
+	}
+}
+
+// pruneLinkedWorktree records one linked worktree when it qualifies for
+// pruning, removing a temporary one that still exists unless --dry-run.
+// It reports whether the repository now needs `git worktree prune`.
+func pruneLinkedWorktree(ctx context.Context, repo corralmcp.RepoEntry, wt git.WorktreeInfo, res *WorktreePruneResult) bool {
+	_, statErr := worktreeStat(wt.Path)
+	isMissing := statErr != nil
+	isTemp := isTemporaryPath(wt.Path)
+
+	reason, ok := worktreePruneReason(isMissing, isTemp)
+	if !ok {
+		return false
+	}
+
+	entry := WorktreePruneEntry{
+		Repo:   repo.Name,
+		Path:   wt.Path,
+		Branch: wt.Branch,
+		Reason: reason,
+	}
+
+	needsPrune := false
+	if !worktreePruneDryRun {
+		if isTemp && !isMissing {
+			_ = worktreeRemoveOp(ctx, repo.Path, wt.Path, worktreeForce)
+		}
+		needsPrune = true
+		entry.Pruned = true
+		res.TotalPruned++
+	}
+	res.Worktrees = append(res.Worktrees, entry)
+	return needsPrune
+}
+
+// worktreePruneReason explains why a worktree qualifies for pruning, or
+// reports false when --temp-only excludes it.
+func worktreePruneReason(isMissing, isTemp bool) (string, bool) {
+	switch {
+	case isMissing:
+		return "path does not exist on disk", true
+	case isTemp:
+		return "ephemeral scratchpad location", true
+	case !worktreePruneTempOnly:
+		return "linked worktree pruned", true
+	default:
+		return "", false
+	}
+}
+
+// printWorktreePrune prints each pruned (or would-be pruned) worktree and
+// the summary line.
+func printWorktreePrune(res WorktreePruneResult, repoCount int) {
 	action := "Pruned"
 	if worktreePruneDryRun {
 		action = "Would prune"
@@ -408,8 +448,7 @@ func runWorktreePrune(ctx context.Context, root string) error {
 		fmt.Printf("%s %s (%s) in %s: %s\n", action, wt.Path, wt.Branch, wt.Repo, wt.Reason)
 	}
 	fmt.Printf("\nSummary: %d checked, %d %s across %d repositories.\n",
-		res.TotalChecked, len(res.Worktrees), strings.ToLower(action), len(targets))
-	return nil
+		res.TotalChecked, len(res.Worktrees), strings.ToLower(action), repoCount)
 }
 
 func init() {

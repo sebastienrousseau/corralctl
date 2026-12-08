@@ -289,28 +289,12 @@ func cppFunctionOrMethod(line, currentClass string) (name, receiver string, ok b
 	}
 
 	beforeParen := strings.TrimSpace(line[:parenIdx])
-
-	// Must not have '=' before '(' unless it is an operator overload (e.g. operator= or operator==)
-	if !strings.Contains(beforeParen, "operator") {
-		eqIdx := strings.IndexByte(line, '=')
-		if eqIdx >= 0 && eqIdx < parenIdx {
-			return "", "", false
-		}
-	}
-
-	tokens := strings.Fields(beforeParen)
-	lastToken := tokens[len(tokens)-1]
-	lastToken = strings.TrimLeft(lastToken, "*&")
-	if lastToken == "" {
+	if cppAssignsBeforeParen(line, beforeParen, parenIdx) {
 		return "", "", false
 	}
 
-	// Check if this was an operator overload, e.g. "operator ==" or "operator=="
-	if len(tokens) >= 2 && tokens[len(tokens)-2] == "operator" {
-		lastToken = "operator" + lastToken
-	}
-
-	if cppReservedWord(lastToken) {
+	lastToken := cppCalleeToken(beforeParen)
+	if lastToken == "" || cppReservedWord(lastToken) {
 		return "", "", false
 	}
 
@@ -319,11 +303,33 @@ func cppFunctionOrMethod(line, currentClass string) (name, receiver string, ok b
 		return parts[1], parts[0], true
 	}
 
-	// In-class method
-	if currentClass != "" {
-		return lastToken, currentClass, true
-	}
+	// In-class method, or a global or namespace function when there is no
+	// enclosing class.
+	return lastToken, currentClass, true
+}
 
-	// Global or namespace function
-	return lastToken, "", true
+// cppAssignsBeforeParen reports an '=' ahead of the parameter list, which
+// makes the line an initialisation rather than a declaration — unless it is
+// an operator overload (e.g. operator= or operator==).
+func cppAssignsBeforeParen(line, beforeParen string, parenIdx int) bool {
+	if strings.Contains(beforeParen, "operator") {
+		return false
+	}
+	eqIdx := strings.IndexByte(line, '=')
+	return eqIdx >= 0 && eqIdx < parenIdx
+}
+
+// cppCalleeToken is the name immediately before the parameter list, with
+// any pointer or reference sigils stripped, or "" when nothing is left.
+func cppCalleeToken(beforeParen string) string {
+	tokens := strings.Fields(beforeParen)
+	lastToken := strings.TrimLeft(tokens[len(tokens)-1], "*&")
+	if lastToken == "" {
+		return ""
+	}
+	// Check if this was an operator overload, e.g. "operator ==" or "operator=="
+	if len(tokens) >= 2 && tokens[len(tokens)-2] == "operator" {
+		lastToken = "operator" + lastToken
+	}
+	return lastToken
 }

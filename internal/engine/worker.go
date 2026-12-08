@@ -121,26 +121,39 @@ func startWorkers(ctx context.Context, opts RunOptions, jobs <-chan Job, results
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for {
-				select {
-				case <-ctx.Done():
-					return
-				case job, ok := <-jobs:
-					if !ok {
-						return
-					}
-					msg := processRepo(ctx, opts.Owner, opts.Protocol, opts.DoSync, opts.DryRun, opts.Clone, opts.Sync, job)
-					applyJobFinderTags(opts, job, msg)
-					select {
-					case <-ctx.Done():
-						return
-					case results <- msg:
-					}
-				}
-			}
+			runWorker(ctx, opts, jobs, results)
 		}()
 	}
 	return &wg
+}
+
+// runWorker drains jobs into results until jobs is closed or ctx is done.
+func runWorker(ctx context.Context, opts RunOptions, jobs <-chan Job, results chan<- RepoResult) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case job, ok := <-jobs:
+			if !ok {
+				return
+			}
+			msg := processRepo(ctx, opts.Owner, opts.Protocol, opts.DoSync, opts.DryRun, opts.Clone, opts.Sync, job)
+			applyJobFinderTags(opts, job, msg)
+			if !sendResult(ctx, results, msg) {
+				return
+			}
+		}
+	}
+}
+
+// sendResult delivers msg, reporting false when ctx ended first.
+func sendResult(ctx context.Context, results chan<- RepoResult, msg RepoResult) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case results <- msg:
+		return true
+	}
 }
 
 // enqueueJobs resolves each repository's target directory and queues it for

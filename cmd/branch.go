@@ -147,27 +147,12 @@ func filterBranchTargets(idx *corralmcp.Index) ([]corralmcp.RepoEntry, error) {
 }
 
 func runBranchList(ctx context.Context, root string) error {
-	idx, err := branchScan(root)
+	targets, err := loadBranchTargets(root)
 	if err != nil {
 		return err
 	}
 
-	targets, err := filterBranchTargets(idx)
-	if err != nil {
-		return err
-	}
-
-	results := make([]RepoBranchList, 0, len(targets))
-	for _, repo := range targets {
-		branches, listErr := branchListOp(ctx, repo.Path, branchAll)
-		if listErr != nil {
-			continue
-		}
-		results = append(results, RepoBranchList{
-			Repo:     repo.Name,
-			Branches: branches,
-		})
-	}
+	results := collectBranchLists(ctx, targets)
 
 	if branchJSON || branchOutput == "json" {
 		return writeJSON(os.Stdout, results)
@@ -190,156 +175,112 @@ func runBranchList(ctx context.Context, root string) error {
 	for _, r := range results {
 		fmt.Printf("=== %s ===\n", r.Repo)
 		for _, b := range r.Branches {
-			prefix := "  "
-			if b.Current {
-				prefix = "* "
-			}
-			details := b.Commit
-			if len(details) > 8 {
-				details = details[:8]
-			}
-			if b.Remote != "" {
-				if details != "" {
-					details += " -> " + b.Remote
-				} else {
-					details = b.Remote
-				}
-			}
-			if details != "" {
-				fmt.Printf("%s%-30s (%s)\n", prefix, b.Name, details)
-			} else {
-				fmt.Printf("%s%s\n", prefix, b.Name)
-			}
+			printBranchLine(b)
 		}
 	}
 	return nil
+}
+
+// loadBranchTargets scans root and applies the branch command filters.
+func loadBranchTargets(root string) ([]corralmcp.RepoEntry, error) {
+	idx, err := branchScan(root)
+	if err != nil {
+		return nil, err
+	}
+	return filterBranchTargets(idx)
+}
+
+// collectBranchLists lists the branches of each target, skipping any
+// repository whose branches cannot be listed.
+func collectBranchLists(ctx context.Context, targets []corralmcp.RepoEntry) []RepoBranchList {
+	results := make([]RepoBranchList, 0, len(targets))
+	for _, repo := range targets {
+		branches, listErr := branchListOp(ctx, repo.Path, branchAll)
+		if listErr != nil {
+			continue
+		}
+		results = append(results, RepoBranchList{
+			Repo:     repo.Name,
+			Branches: branches,
+		})
+	}
+	return results
+}
+
+// printBranchLine prints one branch, marking the current one and showing
+// its short commit and upstream when known.
+func printBranchLine(b gitutil.BranchInfo) {
+	prefix := "  "
+	if b.Current {
+		prefix = "* "
+	}
+	details := branchDetails(b)
+	if details != "" {
+		fmt.Printf("%s%-30s (%s)\n", prefix, b.Name, details)
+	} else {
+		fmt.Printf("%s%s\n", prefix, b.Name)
+	}
+}
+
+// branchDetails is the short commit and upstream of a branch, either of
+// which may be absent.
+func branchDetails(b gitutil.BranchInfo) string {
+	details := b.Commit
+	if len(details) > 8 {
+		details = details[:8]
+	}
+	if b.Remote == "" {
+		return details
+	}
+	if details != "" {
+		return details + " -> " + b.Remote
+	}
+	return b.Remote
 }
 
 func runBranchCreate(ctx context.Context, root, branchName string) error {
-	idx, err := branchScan(root)
-	if err != nil {
-		return err
-	}
-
-	targets, err := filterBranchTargets(idx)
-	if err != nil {
-		return err
-	}
-
-	batch := BranchBatchResult{
-		TotalRepos: len(targets),
-		DryRun:     branchDryRun,
-		Results:    make([]BranchOpResult, 0, len(targets)),
-	}
-
-	for _, repo := range targets {
-		if branchDryRun {
-			batch.SuccessCount++
-			batch.Results = append(batch.Results, BranchOpResult{
-				Repo:   repo.Name,
-				Branch: branchName,
-				Action: "create",
-				Status: "planned",
-			})
-			continue
-		}
-
-		err := branchCreateOp(ctx, repo.Path, branchName, branchStartPoint)
-		if err != nil {
-			batch.FailureCount++
-			batch.Results = append(batch.Results, BranchOpResult{
-				Repo:    repo.Name,
-				Branch:  branchName,
-				Action:  "create",
-				Status:  "failed",
-				Message: err.Error(),
-			})
-		} else {
-			batch.SuccessCount++
-			batch.Results = append(batch.Results, BranchOpResult{
-				Repo:   repo.Name,
-				Branch: branchName,
-				Action: "create",
-				Status: "created",
-			})
-		}
-	}
-
-	if branchJSON || branchOutput == "json" {
-		return writeJSON(os.Stdout, batch)
-	}
-
-	if len(targets) == 0 {
-		fmt.Println("No repositories found.")
-		return nil
-	}
-
-	actionStr := "Created"
-	if branchDryRun {
-		actionStr = "Would create"
-	}
-
-	for _, res := range batch.Results {
-		if res.Status == "failed" {
-			fmt.Printf("FAILED %s in %s: %s\n", res.Branch, res.Repo, res.Message)
-		} else {
-			fmt.Printf("%s branch %s in %s\n", actionStr, res.Branch, res.Repo)
-		}
-	}
-	fmt.Printf("\nSummary: %d total, %d succeeded, %d failed.\n",
-		batch.TotalRepos, batch.SuccessCount, batch.FailureCount)
-	return nil
+	return runBranchBatch(ctx, root, branchName, branchBatchSpec{
+		action:     "create",
+		doneStatus: "created",
+		doneVerb:   "Created",
+		dryVerb:    "Would create",
+		op: func(ctx context.Context, path string) error {
+			return branchCreateOp(ctx, path, branchName, branchStartPoint)
+		},
+	})
 }
 
 func runBranchSwitch(ctx context.Context, root, branchName string) error {
-	idx, err := branchScan(root)
+	return runBranchBatch(ctx, root, branchName, branchBatchSpec{
+		action:     "switch",
+		doneStatus: "switched",
+		doneVerb:   "Switched to",
+		dryVerb:    "Would switch to",
+		op: func(ctx context.Context, path string) error {
+			return branchSwitchOp(ctx, path, branchName)
+		},
+	})
+}
+
+// branchBatchSpec describes one batch branch operation: what it is called
+// in results, how it is reported, and the git operation it runs per repo.
+type branchBatchSpec struct {
+	action     string
+	doneStatus string
+	doneVerb   string
+	dryVerb    string
+	op         func(ctx context.Context, path string) error
+}
+
+// runBranchBatch applies spec to every filtered repository under root and
+// reports the outcome as JSON or text.
+func runBranchBatch(ctx context.Context, root, branchName string, spec branchBatchSpec) error {
+	targets, err := loadBranchTargets(root)
 	if err != nil {
 		return err
 	}
 
-	targets, err := filterBranchTargets(idx)
-	if err != nil {
-		return err
-	}
-
-	batch := BranchBatchResult{
-		TotalRepos: len(targets),
-		DryRun:     branchDryRun,
-		Results:    make([]BranchOpResult, 0, len(targets)),
-	}
-
-	for _, repo := range targets {
-		if branchDryRun {
-			batch.SuccessCount++
-			batch.Results = append(batch.Results, BranchOpResult{
-				Repo:   repo.Name,
-				Branch: branchName,
-				Action: "switch",
-				Status: "planned",
-			})
-			continue
-		}
-
-		err := branchSwitchOp(ctx, repo.Path, branchName)
-		if err != nil {
-			batch.FailureCount++
-			batch.Results = append(batch.Results, BranchOpResult{
-				Repo:    repo.Name,
-				Branch:  branchName,
-				Action:  "switch",
-				Status:  "failed",
-				Message: err.Error(),
-			})
-		} else {
-			batch.SuccessCount++
-			batch.Results = append(batch.Results, BranchOpResult{
-				Repo:   repo.Name,
-				Branch: branchName,
-				Action: "switch",
-				Status: "switched",
-			})
-		}
-	}
+	batch := applyBranchBatch(ctx, targets, branchName, spec)
 
 	if branchJSON || branchOutput == "json" {
 		return writeJSON(os.Stdout, batch)
@@ -350,11 +291,49 @@ func runBranchSwitch(ctx context.Context, root, branchName string) error {
 		return nil
 	}
 
-	actionStr := "Switched to"
+	actionStr := spec.doneVerb
 	if branchDryRun {
-		actionStr = "Would switch to"
+		actionStr = spec.dryVerb
 	}
+	printBranchBatch(batch, actionStr)
+	return nil
+}
 
+// applyBranchBatch runs spec.op on each target, or only plans it under
+// --dry-run, and tallies the results.
+func applyBranchBatch(ctx context.Context, targets []corralmcp.RepoEntry, branchName string, spec branchBatchSpec) BranchBatchResult {
+	batch := BranchBatchResult{
+		TotalRepos: len(targets),
+		DryRun:     branchDryRun,
+		Results:    make([]BranchOpResult, 0, len(targets)),
+	}
+	for _, repo := range targets {
+		res := BranchOpResult{Repo: repo.Name, Branch: branchName, Action: spec.action}
+		if branchDryRun {
+			res.Status = "planned"
+		} else {
+			res.Status, res.Message = branchOpOutcome(spec.op(ctx, repo.Path), spec.doneStatus)
+		}
+		if res.Status == "failed" {
+			batch.FailureCount++
+		} else {
+			batch.SuccessCount++
+		}
+		batch.Results = append(batch.Results, res)
+	}
+	return batch
+}
+
+// branchOpOutcome maps an operation error to a result status and message.
+func branchOpOutcome(err error, doneStatus string) (string, string) {
+	if err != nil {
+		return "failed", err.Error()
+	}
+	return doneStatus, ""
+}
+
+// printBranchBatch prints one line per result and the summary.
+func printBranchBatch(batch BranchBatchResult, actionStr string) {
 	for _, res := range batch.Results {
 		if res.Status == "failed" {
 			fmt.Printf("FAILED %s in %s: %s\n", res.Branch, res.Repo, res.Message)
@@ -364,7 +343,6 @@ func runBranchSwitch(ctx context.Context, root, branchName string) error {
 	}
 	fmt.Printf("\nSummary: %d total, %d succeeded, %d failed.\n",
 		batch.TotalRepos, batch.SuccessCount, batch.FailureCount)
-	return nil
 }
 
 func init() {

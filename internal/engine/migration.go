@@ -56,29 +56,44 @@ func firstPath(paths []string) string {
 func discoverExistingRepos(baseDir string) map[string][]string {
 	found := make(map[string][]string)
 	_ = walkDir(baseDir, func(path string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			if d != nil && d.IsDir() {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if !d.IsDir() || path == baseDir {
-			return nil
-		}
-		if git.IsRepository(path) {
-			if remote, err := gitRemoteOrigin(path); err == nil {
-				if identity := git.CanonicalRemote(remote); identity != "" {
-					found[identity] = append(found[identity], path)
-				}
-			}
-			return filepath.SkipDir
-		}
-		if skipDiscoveryDirectory(d.Name()) {
+		return visitDiscovered(baseDir, found, path, d, walkErr)
+	})
+	return found
+}
+
+// visitDiscovered is discoverExistingRepos' walk step: it records each
+// repository it reaches by remote identity and does not descend into it,
+// nor into unreadable or skip-listed directories.
+func visitDiscovered(baseDir string, found map[string][]string, path string, d fs.DirEntry, walkErr error) error {
+	if walkErr != nil {
+		if d != nil && d.IsDir() {
 			return filepath.SkipDir
 		}
 		return nil
-	})
-	return found
+	}
+	if !d.IsDir() || path == baseDir {
+		return nil
+	}
+	if git.IsRepository(path) {
+		recordDiscovered(found, path)
+		return filepath.SkipDir
+	}
+	if skipDiscoveryDirectory(d.Name()) {
+		return filepath.SkipDir
+	}
+	return nil
+}
+
+// recordDiscovered files the repository at path under its origin's
+// canonical identity, ignoring one whose origin is unreadable or empty.
+func recordDiscovered(found map[string][]string, path string) {
+	remote, err := gitRemoteOrigin(path)
+	if err != nil {
+		return
+	}
+	if identity := git.CanonicalRemote(remote); identity != "" {
+		found[identity] = append(found[identity], path)
+	}
 }
 
 func skipDiscoveryDirectory(name string) bool {
@@ -155,37 +170,52 @@ func normalizeLayoutDirCase(baseDir string, repos []github.Repo) {
 		return
 	}
 	for _, ve := range visEntries {
-		if !ve.IsDir() {
+		if visDir, ok := normalizeCollectionDir(baseDir, ve); ok {
+			normalizeBucketDirs(visDir, buckets)
+		}
+	}
+}
+
+// normalizeCollectionDir gives a collection directory its canonical case
+// and returns the path it now lives at. It reports false for an entry that
+// is not a collection directory.
+func normalizeCollectionDir(baseDir string, ve os.DirEntry) (string, bool) {
+	if !ve.IsDir() {
+		return "", false
+	}
+	collection := canonicalCollectionName(ve.Name())
+	if collection == "" {
+		return "", false
+	}
+	visDir := filepath.Join(baseDir, ve.Name())
+	if ve.Name() != collection && strings.EqualFold(ve.Name(), collection) {
+		canonicalPath := filepath.Join(baseDir, collection)
+		if renameCaseOnly(visDir, canonicalPath) {
+			visDir = canonicalPath
+		}
+	}
+	return visDir, true
+}
+
+// normalizeBucketDirs gives each ecosystem directory under visDir the case
+// buckets records for it, leaving directories it does not know alone.
+func normalizeBucketDirs(visDir string, buckets map[string]string) {
+	langEntries, err := readDir(visDir)
+	if err != nil {
+		return
+	}
+	for _, le := range langEntries {
+		if !le.IsDir() {
 			continue
 		}
-		collection := canonicalCollectionName(ve.Name())
-		if collection == "" {
+		name := le.Name()
+		canonical, ok := buckets[strings.ToLower(name)]
+		if !ok || name == canonical {
 			continue
 		}
-		visDir := filepath.Join(baseDir, ve.Name())
-		if ve.Name() != collection && strings.EqualFold(ve.Name(), collection) {
-			canonicalPath := filepath.Join(baseDir, collection)
-			if renameCaseOnly(visDir, canonicalPath) {
-				visDir = canonicalPath
-			}
-		}
-		langEntries, err := readDir(visDir)
-		if err != nil {
-			continue
-		}
-		for _, le := range langEntries {
-			if !le.IsDir() {
-				continue
-			}
-			name := le.Name()
-			canonical, ok := buckets[strings.ToLower(name)]
-			if !ok || name == canonical {
-				continue
-			}
-			src := filepath.Join(visDir, name)
-			dst := filepath.Join(visDir, canonical)
-			renameCaseOnly(src, dst)
-		}
+		src := filepath.Join(visDir, name)
+		dst := filepath.Join(visDir, canonical)
+		renameCaseOnly(src, dst)
 	}
 }
 
@@ -243,51 +273,73 @@ func repoNameFromURL(url string) string {
 // other forge: a Codeberg clone never matched the prefix, so it was
 // skipped rather than compared.
 func findOrphansOn(owner, baseDir string, repos []github.Repo, forgeName, forgeURL string) []string {
-	repoMap := make(map[string]bool)
-	identities := make(map[string]bool, len(repos))
-	cloneURLs := make([]string, 0, len(repos))
-	for _, r := range repos {
-		repoMap[r.Name] = true
-		if id := repoRemoteIdentity(r); id != "" {
-			identities[id] = true
-		}
-		if r.CloneURL != "" {
-			cloneURLs = append(cloneURLs, r.CloneURL)
-		}
-	}
+	scan, cloneURLs := newOrphanScan(repos)
 	f, err := forge.Resolve(forgeName, forgeURL)
 	if err != nil {
 		f = nil
 	}
-	prefixes := forge.OwnerPrefixes(f, owner, forgeURL, cloneURLs)
-	if len(prefixes) == 0 {
+	scan.prefixes = forge.OwnerPrefixes(f, owner, forgeURL, cloneURLs)
+	if len(scan.prefixes) == 0 {
 		return nil
 	}
 
-	var orphans []string
 	_ = filepath.WalkDir(baseDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil //nolint:nilerr // deliberate: best-effort orphan detection
 		}
 		if d.IsDir() && path != baseDir && git.IsRepository(path) {
-			repoDir := path
-			url, err := gitRemoteOrigin(repoDir)
-			if err != nil {
-				return filepath.SkipDir
-			}
-			identity := git.CanonicalRemote(url)
-			if !forge.MatchesOwner(identity, prefixes) {
-				return filepath.SkipDir
-			}
-			if !identities[identity] && !repoMap[filepath.Base(repoDir)] && !repoMap[repoNameFromURL(url)] {
-				orphans = append(orphans, repoDir)
-			}
+			scan.check(path)
 			return filepath.SkipDir
 		}
 		return nil
 	})
 
-	return orphans
+	return scan.orphans
+}
+
+// orphanScan is the state findOrphansOn's walk compares each clone against.
+type orphanScan struct {
+	repoMap    map[string]bool
+	identities map[string]bool
+	prefixes   []string
+	orphans    []string
+}
+
+// newOrphanScan indexes the listed repositories by name and remote
+// identity, and returns their non-empty clone URLs for prefix derivation.
+func newOrphanScan(repos []github.Repo) (*orphanScan, []string) {
+	scan := &orphanScan{
+		repoMap:    make(map[string]bool),
+		identities: make(map[string]bool, len(repos)),
+	}
+	cloneURLs := make([]string, 0, len(repos))
+	for _, r := range repos {
+		scan.repoMap[r.Name] = true
+		if id := repoRemoteIdentity(r); id != "" {
+			scan.identities[id] = true
+		}
+		if r.CloneURL != "" {
+			cloneURLs = append(cloneURLs, r.CloneURL)
+		}
+	}
+	return scan, cloneURLs
+}
+
+// check records repoDir as an orphan when its origin belongs to the owner
+// but matches no listed repository by identity, directory name or remote
+// name. A clone whose origin is unreadable is never reported.
+func (s *orphanScan) check(repoDir string) {
+	url, err := gitRemoteOrigin(repoDir)
+	if err != nil {
+		return
+	}
+	identity := git.CanonicalRemote(url)
+	if !forge.MatchesOwner(identity, s.prefixes) {
+		return
+	}
+	if !s.identities[identity] && !s.repoMap[filepath.Base(repoDir)] && !s.repoMap[repoNameFromURL(url)] {
+		s.orphans = append(s.orphans, repoDir)
+	}
 }
 
 func emitOrphans(owner string, orphans []string) {

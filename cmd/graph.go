@@ -92,77 +92,98 @@ var graphCmd = &cobra.Command{
 
 func runGraphWith(idx *corralmcp.Index, repoFilter string, format string, g *graph.Graph) error {
 	if repoFilter != "" {
-		match, err := idx.Find(repoFilter)
-		if err != nil {
-			return fmt.Errorf("repository %q: %w", repoFilter, err)
-		}
-		repoName := match.Name
-		var node *graph.Node
-		for i := range g.Nodes {
-			if g.Nodes[i].Name == repoName {
-				node = &g.Nodes[i]
-				break
-			}
-		}
-		if node == nil {
-			return fmt.Errorf("repository %q not found in graph", repoName)
-		}
+		return runRepoGraph(idx, repoFilter, format, g)
+	}
+	return runWorkspaceGraph(format, g)
+}
 
-		deps := node.Dependencies
-		if deps == nil {
-			deps = []string{}
-		}
-		dependents := g.Dependents[repoName]
-		if dependents == nil {
-			dependents = []string{}
-		}
-
-		switch format {
-		case "mermaid":
-			fmt.Print(g.TargetToMermaid(repoName, deps, dependents))
-			return nil
-		case "dot":
-			fmt.Print(g.TargetToDOT(repoName, deps, dependents))
-			return nil
-		case "json":
-			res := RepoGraphDetail{
-				TargetRepo:   repoName,
-				Path:         node.Path,
-				Language:     node.Language,
-				PackageName:  node.PackageName,
-				Dependencies: deps,
-				Dependents:   dependents,
-			}
-			return writeJSON(os.Stdout, res)
-		}
-
-		fmt.Printf("Repository:   %s\n", repoName)
-		fmt.Printf("Path:         %s\n", node.Path)
-		if node.Language != "" {
-			fmt.Printf("Language:     %s\n", node.Language)
-		}
-		if node.PackageName != "" {
-			fmt.Printf("Package:      %s\n", node.PackageName)
-		}
-		if len(deps) > 0 {
-			fmt.Printf("Dependencies (%d):\n", len(deps))
-			for _, dep := range deps {
-				fmt.Printf("  - %s\n", dep)
-			}
-		} else {
-			fmt.Println("Dependencies: none")
-		}
-		if len(dependents) > 0 {
-			fmt.Printf("Dependents (%d):\n", len(dependents))
-			for _, dep := range dependents {
-				fmt.Printf("  - %s\n", dep)
-			}
-		} else {
-			fmt.Println("Dependents:   none")
-		}
-		return nil
+// runRepoGraph reports one repository's direct dependencies and dependents
+// in format.
+func runRepoGraph(idx *corralmcp.Index, repoFilter string, format string, g *graph.Graph) error {
+	match, err := idx.Find(repoFilter)
+	if err != nil {
+		return fmt.Errorf("repository %q: %w", repoFilter, err)
+	}
+	repoName := match.Name
+	node := findGraphNode(g, repoName)
+	if node == nil {
+		return fmt.Errorf("repository %q not found in graph", repoName)
 	}
 
+	deps := nonNilStrings(node.Dependencies)
+	dependents := nonNilStrings(g.Dependents[repoName])
+
+	switch format {
+	case "mermaid":
+		fmt.Print(g.TargetToMermaid(repoName, deps, dependents))
+		return nil
+	case "dot":
+		fmt.Print(g.TargetToDOT(repoName, deps, dependents))
+		return nil
+	case "json":
+		res := RepoGraphDetail{
+			TargetRepo:   repoName,
+			Path:         node.Path,
+			Language:     node.Language,
+			PackageName:  node.PackageName,
+			Dependencies: deps,
+			Dependents:   dependents,
+		}
+		return writeJSON(os.Stdout, res)
+	}
+
+	printRepoGraphText(repoName, node, deps, dependents)
+	return nil
+}
+
+// findGraphNode returns the node named name, or nil.
+func findGraphNode(g *graph.Graph, name string) *graph.Node {
+	for i := range g.Nodes {
+		if g.Nodes[i].Name == name {
+			return &g.Nodes[i]
+		}
+	}
+	return nil
+}
+
+// nonNilStrings returns s, or an empty slice when s is nil, so JSON renders
+// an empty list rather than null.
+func nonNilStrings(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
+}
+
+// printRepoGraphText prints the text report for a single repository.
+func printRepoGraphText(repoName string, node *graph.Node, deps, dependents []string) {
+	fmt.Printf("Repository:   %s\n", repoName)
+	fmt.Printf("Path:         %s\n", node.Path)
+	if node.Language != "" {
+		fmt.Printf("Language:     %s\n", node.Language)
+	}
+	if node.PackageName != "" {
+		fmt.Printf("Package:      %s\n", node.PackageName)
+	}
+	printGraphNameList("Dependencies (%d):\n", "Dependencies: none", deps)
+	printGraphNameList("Dependents (%d):\n", "Dependents:   none", dependents)
+}
+
+// printGraphNameList prints a counted, bulleted list of names under header,
+// or the none line when the list is empty.
+func printGraphNameList(header, none string, names []string) {
+	if len(names) == 0 {
+		fmt.Println(none)
+		return
+	}
+	fmt.Printf(header, len(names))
+	for _, name := range names {
+		fmt.Printf("  - %s\n", name)
+	}
+}
+
+// runWorkspaceGraph reports the whole workspace graph in format.
+func runWorkspaceGraph(format string, g *graph.Graph) error {
 	switch format {
 	case "mermaid":
 		fmt.Print(g.ToMermaid())
@@ -185,7 +206,13 @@ func runGraphWith(idx *corralmcp.Index, repoFilter string, format string, g *gra
 		fmt.Println("No repositories found in workspace.")
 		return nil
 	}
+	printWorkspaceGraphText(g)
+	return nil
+}
 
+// printWorkspaceGraphText prints every node's dependencies, then the build
+// order and any cycles when present.
+func printWorkspaceGraphText(g *graph.Graph) {
 	fmt.Printf("Repositories (%d):\n", len(g.Nodes))
 	for _, node := range g.Nodes {
 		if len(node.Dependencies) > 0 {
@@ -208,8 +235,6 @@ func runGraphWith(idx *corralmcp.Index, repoFilter string, format string, g *gra
 			fmt.Printf("  Cycle %d: %s\n", i+1, strings.Join(cycle, " -> "))
 		}
 	}
-
-	return nil
 }
 
 func init() {

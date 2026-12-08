@@ -42,14 +42,28 @@ var jvmStyle = commentStyle{
 // jvmIsTest reports whether path belongs to a test suite by naming convention.
 func jvmIsTest(path string) bool {
 	base := strings.ToLower(filepath.Base(path))
-	if strings.HasSuffix(base, "test.java") || strings.HasSuffix(base, "tests.java") ||
-		strings.HasSuffix(base, "testcase.java") || strings.HasPrefix(base, "test") ||
-		strings.HasSuffix(base, "test.kt") || strings.HasSuffix(base, "tests.kt") ||
-		strings.HasSuffix(base, "_test.kt") || strings.HasSuffix(base, "it.java") {
+	if strings.HasPrefix(base, "test") || hasAnySuffix(base, jvmTestSuffixes) {
 		return true
 	}
 	for _, seg := range strings.Split(strings.ToLower(filepath.ToSlash(path)), "/") {
-		if seg == "test" || seg == "tests" || seg == "testing" || seg == "androidtest" {
+		switch seg {
+		case "test", "tests", "testing", "androidtest":
+			return true
+		}
+	}
+	return false
+}
+
+// jvmTestSuffixes are the lower-cased file name endings of a JVM test.
+var jvmTestSuffixes = []string{
+	"test.java", "tests.java", "testcase.java", "it.java",
+	"test.kt", "tests.kt", "_test.kt",
+}
+
+// hasAnySuffix reports whether s ends with any of suffixes.
+func hasAnySuffix(s string, suffixes []string) bool {
+	for _, suffix := range suffixes {
+		if strings.HasSuffix(s, suffix) {
 			return true
 		}
 	}

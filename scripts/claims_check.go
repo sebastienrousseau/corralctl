@@ -160,9 +160,22 @@ func exactCoverage(profile string) (float64, []string, error) {
 		return 0, nil, fmt.Errorf("reading the coverage profile: %w", err)
 	}
 
-	type block struct{ stmts, count int }
-	blocks := map[string]block{}
-	for _, line := range strings.Split(string(b), "\n") {
+	blocks := parseBlocks(string(b))
+	if len(blocks) == 0 {
+		return 0, nil, fmt.Errorf("no statement blocks in %s", profile)
+	}
+	pct, uncovered := tallyBlocks(blocks)
+	return pct, uncovered, nil
+}
+
+// coverBlock is one merged profile block: its statements and highest count.
+type coverBlock struct{ stmts, count int }
+
+// parseBlocks reads a profile body into blocks keyed by position, merging
+// duplicates by their highest count.
+func parseBlocks(body string) map[string]coverBlock {
+	blocks := map[string]coverBlock{}
+	for _, line := range strings.Split(body, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "mode:") {
 			continue
@@ -176,12 +189,14 @@ func exactCoverage(profile string) (float64, []string, error) {
 		if prev, ok := blocks[m[1]]; ok && prev.count > count {
 			count = prev.count
 		}
-		blocks[m[1]] = block{stmts: stmts, count: count}
+		blocks[m[1]] = coverBlock{stmts: stmts, count: count}
 	}
-	if len(blocks) == 0 {
-		return 0, nil, fmt.Errorf("no statement blocks in %s", profile)
-	}
+	return blocks
+}
 
+// tallyBlocks returns the covered percentage and the sorted uncovered
+// positions of a non-empty block set.
+func tallyBlocks(blocks map[string]coverBlock) (float64, []string) {
 	total, covered := 0, 0
 	var uncovered []string
 	for pos, blk := range blocks {
@@ -193,7 +208,7 @@ func exactCoverage(profile string) (float64, []string, error) {
 		uncovered = append(uncovered, pos)
 	}
 	sort.Strings(uncovered)
-	return 100 * float64(covered) / float64(total), uncovered, nil
+	return 100 * float64(covered) / float64(total), uncovered
 }
 
 const modulePath = "github.com/sebastienrousseau/corralctl"
@@ -222,36 +237,8 @@ func checkCoverageClaims(pkgs map[string]float64, overall float64) []string {
 		return []string{".bestpractices.json states no coverage figure; " +
 			"either restore one or drop this check"}
 	}
-	for _, m := range claims {
-		claimed := mustFloat(m[1])
-		if !sameToOneDecimal(claimed, overall) {
-			problems = append(problems, fmt.Sprintf(
-				".bestpractices.json claims %.1f%% statement coverage; the suite measures %.4f%%",
-				claimed, overall))
-			break
-		}
-		// A claim of 100% is the one figure that cannot be approximate.
-		// Rounding makes 4874 of 4875 statements agree with it to one
-		// decimal, and that is exactly how an uncovered branch survived:
-		// the claim stayed true-looking while the suite stopped covering
-		// everything. Anything short of every statement fails here, and
-		// says which ones.
-		if claimed == 100 && overall < 100 {
-			problems = append(problems, fmt.Sprintf(
-				".bestpractices.json claims 100%% statement coverage; the suite measures "+
-					"%.4f%% — %d statement block(s) uncovered:\n      %s",
-				overall, len(uncoveredBlocks), strings.Join(uncoveredBlocks, "\n      ")))
-			break
-		}
-	}
-	for _, m := range packageCount.FindAllStringSubmatch(body, -1) {
-		claimed, _ := strconv.Atoi(m[1])
-		if claimed != len(pkgs) {
-			problems = append(problems, fmt.Sprintf(
-				".bestpractices.json claims %d packages; the suite covers %d", claimed, len(pkgs)))
-			break
-		}
-	}
+	problems = append(problems, percentClaimProblems(claims, overall)...)
+	problems = append(problems, packageCountProblems(body, len(pkgs))...)
 	// Every package it names must exist, so a renamed or removed package
 	// cannot linger in a public claim.
 	for name := range pkgs {
@@ -262,6 +249,45 @@ func checkCoverageClaims(pkgs map[string]float64, overall float64) []string {
 	}
 	sort.Strings(problems)
 	return problems
+}
+
+// percentClaimProblems reports the first stated percentage that disagrees
+// with the measured overall figure.
+func percentClaimProblems(claims [][]string, overall float64) []string {
+	for _, m := range claims {
+		claimed := mustFloat(m[1])
+		if !sameToOneDecimal(claimed, overall) {
+			return []string{fmt.Sprintf(
+				".bestpractices.json claims %.1f%% statement coverage; the suite measures %.4f%%",
+				claimed, overall)}
+		}
+		// A claim of 100% is the one figure that cannot be approximate.
+		// Rounding makes 4874 of 4875 statements agree with it to one
+		// decimal, and that is exactly how an uncovered branch survived:
+		// the claim stayed true-looking while the suite stopped covering
+		// everything. Anything short of every statement fails here, and
+		// says which ones.
+		if claimed == 100 && overall < 100 {
+			return []string{fmt.Sprintf(
+				".bestpractices.json claims 100%% statement coverage; the suite measures "+
+					"%.4f%% — %d statement block(s) uncovered:\n      %s",
+				overall, len(uncoveredBlocks), strings.Join(uncoveredBlocks, "\n      "))}
+		}
+	}
+	return nil
+}
+
+// packageCountProblems reports the first stated package count that differs
+// from the measured one.
+func packageCountProblems(body string, n int) []string {
+	for _, m := range packageCount.FindAllStringSubmatch(body, -1) {
+		claimed, _ := strconv.Atoi(m[1])
+		if claimed != n {
+			return []string{fmt.Sprintf(
+				".bestpractices.json claims %d packages; the suite covers %d", claimed, n)}
+		}
+	}
+	return nil
 }
 
 // benchmarked are the packages whose performance the project makes claims
@@ -290,26 +316,30 @@ func checkBenchmarkCoverage() []string {
 			problems = append(problems, fmt.Sprintf("reading %s: %v", pkg, err))
 			continue
 		}
-		found := false
-		for _, e := range entries {
-			if !strings.HasSuffix(e.Name(), "_test.go") {
-				continue
-			}
-			b, err := os.ReadFile(pkg + "/" + e.Name()) // #nosec G304 -- path from the table above
-			if err != nil {
-				continue
-			}
-			if strings.Contains(string(b), "\nfunc Benchmark") {
-				found = true
-				break
-			}
-		}
-		if !found {
+		if !hasBenchmark(pkg, entries) {
 			problems = append(problems, fmt.Sprintf(
 				"%s has no benchmark, and the project publishes performance figures for it", pkg))
 		}
 	}
 	return problems
+}
+
+// hasBenchmark reports whether any readable _test.go file among entries in
+// pkg declares a top-level Benchmark function.
+func hasBenchmark(pkg string, entries []os.DirEntry) bool {
+	for _, e := range entries {
+		if !strings.HasSuffix(e.Name(), "_test.go") {
+			continue
+		}
+		b, err := os.ReadFile(pkg + "/" + e.Name()) // #nosec G304 -- path from the table above
+		if err != nil {
+			continue
+		}
+		if strings.Contains(string(b), "\nfunc Benchmark") {
+			return true
+		}
+	}
+	return false
 }
 
 // checkExampleCoverage requires every program under examples/ to be

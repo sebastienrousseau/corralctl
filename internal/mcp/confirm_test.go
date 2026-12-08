@@ -968,3 +968,11 @@ func TestDeleteReportsAuditFailuresAroundStaging(t *testing.T) {
 		}
 	})
 }
+
+// A retried call that carries no params at all has no answer in it, so the
+// question is still to be asked.
+func TestElicitAnswerWithoutParams(t *testing.T) {
+	if _, answered := elicitAnswer(nil); answered {
+		t.Fatal("nil params reported an answer")
+	}
+}

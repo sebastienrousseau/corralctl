@@ -44,65 +44,87 @@ func (g goExtractor) Extract(path string, src []byte) ([]Symbol, error) {
 	// a reason to discard the declarations that parsed cleanly before it.
 	file, _ := parser.ParseFile(fset, path, src, parser.SkipObjectResolution)
 
-	isTest := strings.HasSuffix(path, "_test.go")
-
-	var out []Symbol
-	add := func(name string, kind Kind, receiver string, pos token.Pos) {
-		// The blank identifier declares nothing anyone can look up.
-		if name == "" || name == "_" {
-			return
-		}
-		out = append(out, Symbol{
-			Name:     name,
-			Kind:     kind,
-			File:     path,
-			Line:     fset.Position(pos).Line,
-			Receiver: receiver,
-			Exported: ast.IsExported(name),
-			Language: g.Language(),
-			Test:     isTest,
-		})
+	c := &goCollector{
+		fset:   fset,
+		path:   path,
+		lang:   g.Language(),
+		isTest: strings.HasSuffix(path, "_test.go"),
 	}
-
 	for _, decl := range file.Decls {
 		switch d := decl.(type) {
 		case *ast.FuncDecl:
-			if recv := receiverName(d.Recv); recv != "" {
-				add(d.Name.Name, KindMethod, recv, d.Pos())
-				continue
-			}
-			add(d.Name.Name, KindFunc, "", d.Pos())
-
+			c.funcDecl(d)
 		case *ast.GenDecl:
 			for _, spec := range d.Specs {
-				switch s := spec.(type) {
-				case *ast.TypeSpec:
-					// An interface is reported as its own kind: "find the
-					// interface called Reader" is a question people ask, and
-					// collapsing it into "type" makes it unanswerable.
-					kind := KindType
-					if _, isIface := s.Type.(*ast.InterfaceType); isIface {
-						kind = KindInterface
-					}
-					add(s.Name.Name, kind, "", s.Pos())
-
-				case *ast.ValueSpec:
-					kind := KindVar
-					if d.Tok == token.CONST {
-						kind = KindConst
-					}
-					for _, name := range s.Names {
-						// Each name in `const a, b = 1, 2` is its own symbol,
-						// and each sits on the line of the name rather than
-						// of the spec, so a multi-line grouping points at the
-						// right line for every member.
-						add(name.Name, kind, "", name.Pos())
-					}
-				}
+				c.spec(d.Tok, spec)
 			}
 		}
 	}
-	return out, nil
+	return c.out, nil
+}
+
+// goCollector accumulates the symbols of one Go file.
+type goCollector struct {
+	fset   *token.FileSet
+	path   string
+	lang   string
+	isTest bool
+	out    []Symbol
+}
+
+// add records one declaration.
+func (c *goCollector) add(name string, kind Kind, receiver string, pos token.Pos) {
+	// The blank identifier declares nothing anyone can look up.
+	if name == "" || name == "_" {
+		return
+	}
+	c.out = append(c.out, Symbol{
+		Name:     name,
+		Kind:     kind,
+		File:     c.path,
+		Line:     c.fset.Position(pos).Line,
+		Receiver: receiver,
+		Exported: ast.IsExported(name),
+		Language: c.lang,
+		Test:     c.isTest,
+	})
+}
+
+// funcDecl records a function, or a method under its receiver's type.
+func (c *goCollector) funcDecl(d *ast.FuncDecl) {
+	if recv := receiverName(d.Recv); recv != "" {
+		c.add(d.Name.Name, KindMethod, recv, d.Pos())
+		return
+	}
+	c.add(d.Name.Name, KindFunc, "", d.Pos())
+}
+
+// spec records the names one spec of a type, var or const group declares.
+func (c *goCollector) spec(tok token.Token, spec ast.Spec) {
+	switch s := spec.(type) {
+	case *ast.TypeSpec:
+		// An interface is reported as its own kind: "find the
+		// interface called Reader" is a question people ask, and
+		// collapsing it into "type" makes it unanswerable.
+		kind := KindType
+		if _, isIface := s.Type.(*ast.InterfaceType); isIface {
+			kind = KindInterface
+		}
+		c.add(s.Name.Name, kind, "", s.Pos())
+
+	case *ast.ValueSpec:
+		kind := KindVar
+		if tok == token.CONST {
+			kind = KindConst
+		}
+		for _, name := range s.Names {
+			// Each name in `const a, b = 1, 2` is its own symbol,
+			// and each sits on the line of the name rather than
+			// of the spec, so a multi-line grouping points at the
+			// right line for every member.
+			c.add(name.Name, kind, "", name.Pos())
+		}
+	}
 }
 
 // receiverName renders a method receiver's type without its pointer star

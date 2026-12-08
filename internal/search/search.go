@@ -146,14 +146,8 @@ const casefoldFlag = "(?i)"
 // reading — "there is nothing here" — is the wrong conclusion to hand an
 // agent that is about to act on it.
 func Compile(q Query) (*Matcher, error) {
-	if strings.TrimSpace(q.Pattern) == "" {
-		return nil, fmt.Errorf("pattern must not be empty")
-	}
-	if len(q.Pattern) > maxPatternLen {
-		return nil, fmt.Errorf("pattern is %d bytes; the limit is %d", len(q.Pattern), maxPatternLen)
-	}
-	if !utf8.ValidString(q.Pattern) {
-		return nil, fmt.Errorf("pattern is not valid UTF-8")
+	if err := validatePattern(q.Pattern); err != nil {
+		return nil, err
 	}
 
 	m := &Matcher{
@@ -166,28 +160,7 @@ func Compile(q Query) (*Matcher, error) {
 	}
 
 	if q.Regex {
-		expr := q.Pattern
-		if !q.CaseSensitive {
-			expr = casefoldFlag + expr
-		}
-		re, err := regexp.Compile(expr)
-		if err != nil {
-			// The message has to describe the caller's pattern, not the
-			// one this function built: an error quoting "(?i)func(" sends
-			// somebody looking for a bug in input they never wrote. The
-			// flag is removed from the message text rather than by
-			// compiling twice, because a second compile would add a
-			// branch that only fires when prefixing a valid pattern makes
-			// it invalid — a case that cannot be constructed, and so
-			// cannot be tested.
-			detail := err.Error()
-			if expr != q.Pattern {
-				detail = strings.Replace(detail, casefoldFlag, "", 1)
-			}
-			return nil, fmt.Errorf("invalid regular expression %q: %s", q.Pattern, detail)
-		}
-		m.re = re
-		return m, nil
+		return compileRegex(m, q)
 	}
 
 	if q.CaseSensitive {
@@ -221,18 +194,64 @@ func Compile(q Query) (*Matcher, error) {
 	m.literalOnly = true
 	m.rawLiteral = []byte(q.Pattern)
 	m.caseFolded = true
-	if asciiFoldable(m.rawLiteral) {
-		lower := make([]byte, len(m.rawLiteral))
-		for i, b := range m.rawLiteral {
-			lower[i] = lowerASCII(b)
-		}
-		m.foldNeedle = lower
-		m.foldFirstUpper = lower[0]
-		if lower[0] >= 'a' && lower[0] <= 'z' {
-			m.foldFirstUpper = lower[0] - ('a' - 'A')
-		}
-	}
+	m.setFoldNeedle()
 	return m, err
+}
+
+// validatePattern rejects a pattern no search could use.
+func validatePattern(pattern string) error {
+	if strings.TrimSpace(pattern) == "" {
+		return fmt.Errorf("pattern must not be empty")
+	}
+	if len(pattern) > maxPatternLen {
+		return fmt.Errorf("pattern is %d bytes; the limit is %d", len(pattern), maxPatternLen)
+	}
+	if !utf8.ValidString(pattern) {
+		return fmt.Errorf("pattern is not valid UTF-8")
+	}
+	return nil
+}
+
+// compileRegex finishes m for a regex query.
+func compileRegex(m *Matcher, q Query) (*Matcher, error) {
+	expr := q.Pattern
+	if !q.CaseSensitive {
+		expr = casefoldFlag + expr
+	}
+	re, err := regexp.Compile(expr)
+	if err != nil {
+		// The message has to describe the caller's pattern, not the
+		// one this function built: an error quoting "(?i)func(" sends
+		// somebody looking for a bug in input they never wrote. The
+		// flag is removed from the message text rather than by
+		// compiling twice, because a second compile would add a
+		// branch that only fires when prefixing a valid pattern makes
+		// it invalid — a case that cannot be constructed, and so
+		// cannot be tested.
+		detail := err.Error()
+		if expr != q.Pattern {
+			detail = strings.Replace(detail, casefoldFlag, "", 1)
+		}
+		return nil, fmt.Errorf("invalid regular expression %q: %s", q.Pattern, detail)
+	}
+	m.re = re
+	return m, nil
+}
+
+// setFoldNeedle sets up the ASCII fast path when the literal allows one.
+func (m *Matcher) setFoldNeedle() {
+	if !asciiFoldable(m.rawLiteral) {
+		return
+	}
+	lower := make([]byte, len(m.rawLiteral))
+	for i, b := range m.rawLiteral {
+		lower[i] = lowerASCII(b)
+	}
+	m.foldNeedle = lower
+	m.foldFirstUpper = lower[0]
+	if lower[0] >= 'a' && lower[0] <= 'z' {
+		m.foldFirstUpper = lower[0] - ('a' - 'A')
+	}
 }
 
 // MatchLine reports the 0-indexed byte offset of the first match in line,

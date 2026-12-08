@@ -91,61 +91,75 @@ func ParseCtagsTags(r io.Reader) ([]Symbol, error) {
 	scanner := bufio.NewScanner(r)
 	var syms []Symbol
 	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" || strings.HasPrefix(line, "!_TAG_") {
-			continue
+		if sym, ok := parseCtagsTagLine(scanner.Text()); ok {
+			syms = append(syms, sym)
 		}
-		parts := strings.Split(line, "\t")
-		if len(parts) < 3 {
-			continue
-		}
-		name := parts[0]
-		file := filepath.ToSlash(parts[1])
-		addr := parts[2]
-
-		lineNum := 1
-		cleanAddr := addr
-		if idx := strings.Index(cleanAddr, ";\""); idx >= 0 {
-			cleanAddr = cleanAddr[:idx]
-		}
-		if n, err := strconv.Atoi(cleanAddr); err == nil && n > 0 {
-			lineNum = n
-		}
-
-		kindRaw := "func"
-		receiver := ""
-		if len(parts) > 3 {
-			for _, extra := range parts[3:] {
-				extra = strings.TrimSpace(extra)
-				if len(extra) == 1 {
-					kindRaw = extra
-				} else if strings.HasPrefix(extra, "kind:") {
-					kindRaw = strings.TrimPrefix(extra, "kind:")
-				} else if strings.HasPrefix(extra, "class:") {
-					receiver = strings.TrimPrefix(extra, "class:")
-				} else if strings.HasPrefix(extra, "struct:") {
-					receiver = strings.TrimPrefix(extra, "struct:")
-				}
-			}
-		}
-
-		ext := filepath.Ext(file)
-		lang := strings.TrimPrefix(ext, ".")
-		if lang == "" {
-			lang = "ctags"
-		}
-
-		syms = append(syms, Symbol{
-			Name:     name,
-			Kind:     MapCtagsKind(kindRaw),
-			File:     file,
-			Line:     lineNum,
-			Receiver: receiver,
-			Exported: true,
-			Language: lang,
-		})
 	}
 	return syms, scanner.Err()
+}
+
+// parseCtagsTagLine parses one line of a tags file, reporting false for
+// pseudo-tags, blank lines and lines with too few fields.
+func parseCtagsTagLine(raw string) (Symbol, bool) {
+	line := strings.TrimSpace(raw)
+	if line == "" || strings.HasPrefix(line, "!_TAG_") {
+		return Symbol{}, false
+	}
+	parts := strings.Split(line, "\t")
+	if len(parts) < 3 {
+		return Symbol{}, false
+	}
+	file := filepath.ToSlash(parts[1])
+	kindRaw, receiver := ctagsTagExtras(parts[3:])
+
+	ext := filepath.Ext(file)
+	lang := strings.TrimPrefix(ext, ".")
+	if lang == "" {
+		lang = "ctags"
+	}
+
+	return Symbol{
+		Name:     parts[0],
+		Kind:     MapCtagsKind(kindRaw),
+		File:     file,
+		Line:     ctagsTagLineNum(parts[2]),
+		Receiver: receiver,
+		Exported: true,
+		Language: lang,
+	}, true
+}
+
+// ctagsTagLineNum reads a numeric tag address, defaulting to line 1 for a
+// search pattern or anything else that is not a positive number.
+func ctagsTagLineNum(addr string) int {
+	lineNum := 1
+	cleanAddr := addr
+	if idx := strings.Index(cleanAddr, ";\""); idx >= 0 {
+		cleanAddr = cleanAddr[:idx]
+	}
+	if n, err := strconv.Atoi(cleanAddr); err == nil && n > 0 {
+		lineNum = n
+	}
+	return lineNum
+}
+
+// ctagsTagExtras reads the kind and the enclosing class or struct out of a
+// tag's extension fields. The last field of each sort wins.
+func ctagsTagExtras(extras []string) (kindRaw, receiver string) {
+	kindRaw = "func"
+	for _, extra := range extras {
+		extra = strings.TrimSpace(extra)
+		if len(extra) == 1 {
+			kindRaw = extra
+		} else if v, ok := strings.CutPrefix(extra, "kind:"); ok {
+			kindRaw = v
+		} else if v, ok := strings.CutPrefix(extra, "class:"); ok {
+			receiver = v
+		} else if v, ok := strings.CutPrefix(extra, "struct:"); ok {
+			receiver = v
+		}
+	}
+	return kindRaw, receiver
 }
 
 var execCtags = func(ctx context.Context, cmd string, path string, src []byte) ([]byte, error) {

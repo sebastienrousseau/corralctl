@@ -106,17 +106,9 @@ var unstageRemoval = func(staged, original string) error {
 // handleDeleteRepo deletes one clone from the workspace after rigorous safety checks.
 func (s *Server) handleDeleteRepo(ctx context.Context, req *mcp.CallToolRequest, in queryInput) (*mcp.CallToolResult, MutationOutput, error) {
 	query := in.Query
-	idx, err := s.scan()
+	_, repo, safe, err := s.resolveMutationRepo(query)
 	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("scan workspace: %v", err)
-	}
-	repo, err := idx.Find(query)
-	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("%v", err)
-	}
-	safe, err := idx.SafeMutationPath(repo.Path)
-	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("%v", err)
+		return nil, MutationOutput{}, err
 	}
 
 	// One deletion at a time per clone. Over stdio there was one session
@@ -136,11 +128,7 @@ func (s *Server) handleDeleteRepo(ctx context.Context, req *mcp.CallToolRequest,
 	// Refusal cascade: any single check failing aborts, audits,
 	// and returns to the agent with a specific reason.
 	if reason, ok := deleteGuards(ctx, safe); !ok {
-		rec.Message = reason
-		if auditErr := s.auditRefusal(rec, reason); auditErr != nil {
-			return nil, MutationOutput{}, fmt.Errorf("%s; audit failed: %v", reason, auditErr)
-		}
-		return nil, MutationOutput{}, fmt.Errorf("%s", reason)
+		return nil, MutationOutput{}, s.refuseDelete(rec, reason, fmt.Errorf("%s", reason))
 	}
 
 	// Per-call authority. The cascade above stops mistakes; this is what
@@ -148,30 +136,8 @@ func (s *Server) handleDeleteRepo(ctx context.Context, req *mcp.CallToolRequest,
 	// check. Asked only once the deletion would otherwise proceed, so a
 	// refusal the server can decide itself never reaches a person.
 	if s.confirmDeletes {
-		summary := fmt.Sprintf("Delete the local clone %s?", repo.Redacted().RelPath)
-		detail := fmt.Sprintf(
-			"Path: %s\nOrigin: %s\n\nCorral found no uncommitted, unpushed, stashed, "+
-				"gitignored or submodule work in it. This removes the directory from disk.",
-			safe, repo.Redacted().RemoteURL)
-
-		switch decision, ask := s.confirmer.Confirm(req, summary, detail); decision {
-		case confirmAsk:
-			return ask, MutationOutput{}, nil
-		case confirmUnavailable:
-			rec.Message = "could not obtain confirmation: " + noElicitationMessage
-			if auditErr := s.auditRefusal(rec, rec.Message); auditErr != nil {
-				return nil, MutationOutput{}, fmt.Errorf("%s; audit failed: %v", rec.Message, auditErr)
-			}
-			return nil, MutationOutput{}, fmt.Errorf("%s; start the server with --no-confirm-deletes to delete "+
-				"without asking, which is only appropriate for an unattended workspace you are willing to lose", rec.Message)
-		case confirmDenied:
-			rec.Message = "declined by the user"
-			if auditErr := s.auditRefusal(rec, rec.Message); auditErr != nil {
-				return nil, MutationOutput{}, fmt.Errorf("%s; audit failed: %v", rec.Message, auditErr)
-			}
-			return nil, MutationOutput{}, fmt.Errorf("deletion of %s was declined", repo.Redacted().RelPath)
-		case confirmApproved:
-			// Fall through to the deletion.
+		if ask, stop, err := s.confirmDelete(req, rec, repo, safe); stop {
+			return ask, MutationOutput{}, err
 		}
 	}
 
@@ -179,13 +145,79 @@ func (s *Server) handleDeleteRepo(ctx context.Context, req *mcp.CallToolRequest,
 	if err != nil {
 		return nil, MutationOutput{}, fmt.Errorf("audit intent failed: %v", err)
 	}
+	if err := s.removeStaged(ctx, rec, safe); err != nil {
+		return nil, MutationOutput{}, err
+	}
+	if err := s.completeMutation(rec, "ok", ""); err != nil {
+		return nil, MutationOutput{}, fmt.Errorf("audit completion failed: %v", err)
+	}
+	s.invalidateScanCache()
+	out := MutationOutput{Tool: "corral_delete_repo", Target: safe, Result: "deleted"}
+	return jsonResult(out), out, nil
+}
 
+// resolveMutationRepo finds the clone query names and the sandboxed path
+// a mutation of it may touch.
+func (s *Server) resolveMutationRepo(query string) (*Index, *RepoEntry, string, error) {
+	idx, err := s.scan()
+	if err != nil {
+		return nil, nil, "", fmt.Errorf("scan workspace: %v", err)
+	}
+	repo, err := idx.Find(query)
+	if err != nil {
+		return nil, nil, "", fmt.Errorf("%v", err)
+	}
+	safe, err := idx.SafeMutationPath(repo.Path)
+	if err != nil {
+		return nil, nil, "", fmt.Errorf("%v", err)
+	}
+	return idx, repo, safe, nil
+}
+
+// refuseDelete audits a deletion refused for reason and returns the error
+// for the agent: refusal, or the audit failure when the refusal could not
+// be recorded.
+func (s *Server) refuseDelete(rec AuditRecord, reason string, refusal error) error {
+	rec.Message = reason
+	if auditErr := s.auditRefusal(rec, reason); auditErr != nil {
+		return fmt.Errorf("%s; audit failed: %v", reason, auditErr)
+	}
+	return refusal
+}
+
+// confirmDelete asks a person to approve deleting repo at safe. stop is
+// false only when the deletion was approved; otherwise the handler
+// returns ask and err as they are: the elicitation request, or the
+// audited refusal.
+func (s *Server) confirmDelete(req *mcp.CallToolRequest, rec AuditRecord, repo *RepoEntry, safe string) (ask *mcp.CallToolResult, stop bool, err error) {
+	summary := fmt.Sprintf("Delete the local clone %s?", repo.Redacted().RelPath)
+	detail := fmt.Sprintf(
+		"Path: %s\nOrigin: %s\n\nCorral found no uncommitted, unpushed, stashed, "+
+			"gitignored or submodule work in it. This removes the directory from disk.",
+		safe, repo.Redacted().RemoteURL)
+
+	switch decision, ask := s.confirmer.Confirm(req, summary, detail); decision {
+	case confirmAsk:
+		return ask, true, nil
+	case confirmUnavailable:
+		msg := "could not obtain confirmation: " + noElicitationMessage
+		return nil, true, s.refuseDelete(rec, msg, fmt.Errorf("%s; start the server with --no-confirm-deletes to delete "+
+			"without asking, which is only appropriate for an unattended workspace you are willing to lose", msg))
+	case confirmDenied:
+		return nil, true, s.refuseDelete(rec, "declined by the user",
+			fmt.Errorf("deletion of %s was declined", repo.Redacted().RelPath))
+	}
+	// confirmApproved: fall through to the deletion.
+	return nil, false, nil
+}
+
+// removeStaged renames the clone at safe aside, re-runs the refusal
+// cascade against the staged copy, and removes it, restoring it on any
+// failure. Each failure is recorded as the completion of rec.
+func (s *Server) removeStaged(ctx context.Context, rec AuditRecord, safe string) error {
 	staged, stageErr := stageForRemoval(safe)
 	if stageErr != nil {
-		if auditErr := s.completeMutation(rec, "error", stageErr.Error()); auditErr != nil {
-			return nil, MutationOutput{}, fmt.Errorf("staging for removal failed: %v; audit completion failed: %v", stageErr, auditErr)
-		}
-		return nil, MutationOutput{}, fmt.Errorf("staging for removal failed: %v", stageErr)
+		return s.failMutation(rec, "staging for removal failed: ", stageErr)
 	}
 	if reason, ok := deleteGuards(ctx, staged); !ok {
 		restored := "restored"
@@ -195,23 +227,15 @@ func (s *Server) handleDeleteRepo(ctx context.Context, req *mcp.CallToolRequest,
 		}
 		msg := reason + " (detected after staging, so the clone was not deleted and was " + restored + ")"
 		if auditErr := s.completeMutation(rec, "refused", msg); auditErr != nil {
-			return nil, MutationOutput{}, fmt.Errorf("%s; audit completion failed: %v", msg, auditErr)
+			return fmt.Errorf("%s; audit completion failed: %v", msg, auditErr)
 		}
-		return nil, MutationOutput{}, fmt.Errorf("%s", msg)
+		return fmt.Errorf("%s", msg)
 	}
 	if err := removeMutation(staged); err != nil {
 		if unstageErr := unstageRemoval(staged, safe); unstageErr != nil {
 			err = fmt.Errorf("%w; and the staged copy at %s could not be restored: %v", err, staged, unstageErr)
 		}
-		if auditErr := s.completeMutation(rec, "error", err.Error()); auditErr != nil {
-			return nil, MutationOutput{}, fmt.Errorf("remove failed: %v; audit completion failed: %v", err, auditErr)
-		}
-		return nil, MutationOutput{}, fmt.Errorf("remove failed: %v", err)
+		return s.failMutation(rec, "remove failed: ", err)
 	}
-	if err := s.completeMutation(rec, "ok", ""); err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("audit completion failed: %v", err)
-	}
-	s.invalidateScanCache()
-	out := MutationOutput{Tool: "corral_delete_repo", Target: safe, Result: "deleted"}
-	return jsonResult(out), out, nil
+	return nil
 }
