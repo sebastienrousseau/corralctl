@@ -43,7 +43,6 @@ cognitive	30	internal/mcp/mutations_delete.go	(*Server).handleDeleteRepo
 cognitive	37	internal/mcp/mutations_worktree.go	(*Server).handlePruneWorktrees
 cognitive	23	internal/mcp/mutations_worktree.go	(*Server).handleReleaseWorktree
 cognitive	21	internal/mcp/resources.go	(*Server).handleRepoTreeResource
-cognitive	51	internal/mcp/search.go	(*Server).handleSearchCode
 cognitive	49	internal/mcp/symbols.go	(*Server).handleFindSymbol
 cognitive	20	internal/mcp/tools_analysis.go	(*Server).handleDoctor
 cognitive	29	internal/search/candidates.go	(*Index).Candidates
@@ -134,7 +133,6 @@ cyclomatic	20	internal/mcp/mutations_worktree.go	(*Server).handleReleaseWorktree
 cyclomatic	13	internal/mcp/resources.go	(*Server).handleRepoTreeResource
 cyclomatic	14	internal/mcp/resources.go	(*Server).resolveURIRepo
 cyclomatic	16	internal/mcp/resources.go	blockedRepoFile
-cyclomatic	32	internal/mcp/search.go	(*Server).handleSearchCode
 cyclomatic	27	internal/mcp/symbols.go	(*Server).handleFindSymbol
 cyclomatic	12	internal/mcp/symbols.go	(*Server).handleRepoOverview
 cyclomatic	11	internal/mcp/tools.go	filterRepos
@@ -193,7 +191,6 @@ func-lines	68	internal/graph/graph.go	BuildGraph
 func-lines	93	internal/mcp/mutations_delete.go	(*Server).handleDeleteRepo
 func-lines	86	internal/mcp/mutations_worktree.go	(*Server).handlePruneWorktrees
 func-lines	70	internal/mcp/mutations_worktree.go	(*Server).handleReleaseWorktree
-func-lines	159	internal/mcp/search.go	(*Server).handleSearchCode
 func-lines	139	internal/mcp/symbols.go	(*Server).handleFindSymbol
 func-lines	74	internal/search/candidates.go	(*Index).Candidates
 func-lines	92	internal/search/ondisk.go	OpenIndex
@@ -223,7 +220,6 @@ halstead	37.1	internal/graph/graph.go	BuildGraph
 halstead	43.6	internal/graph/graph.go	computeTopologicalOrder
 halstead	31.2	internal/mcp/mutations_delete.go	(*Server).handleDeleteRepo
 halstead	34.9	internal/mcp/mutations_worktree.go	(*Server).handlePruneWorktrees
-halstead	57.6	internal/mcp/search.go	(*Server).handleSearchCode
 halstead	44.8	internal/mcp/symbols.go	(*Server).handleFindSymbol
 halstead	41.8	internal/search/candidates.go	(*Index).Candidates
 halstead	45	internal/search/candidates.go	mergeSorted
