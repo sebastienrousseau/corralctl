@@ -30,7 +30,6 @@ cognitive	18	internal/git/direct_reader.go	directIsEmpty
 cognitive	19	internal/git/direct_reader.go	readDirectHeadCommit
 cognitive	31	internal/git/status.go	InspectRepoStatus
 cognitive	21	internal/github/collector.go	collectConcurrently
-cognitive	38	internal/github/collector.go	matchesFilters
 cognitive	17	internal/github/github.go	normalizeFetchOptions
 cognitive	16	internal/github/transport.go	(*retryTransport).RoundTrip
 cognitive	22	internal/graph/graph.go	BuildGraph
@@ -55,7 +54,6 @@ cognitive	25	internal/search/walk.go	searchPaths
 cognitive	25	internal/symbols/ctags.go	ParseCtagsTags
 cognitive	31	internal/symbols/golang.go	(goExtractor).Extract
 cognitive	17	internal/symbols/proto.go	extractProto
-cognitive	49	internal/symbols/scan.go	blankNonCode
 cognitive	20	internal/symbols/walk.go	ExtractRepoCached
 cognitive	29	internal/symbols/walk.go	discover
 cognitive	40	internal/tui/graph_browser.go	(GraphBrowserModel).View
@@ -64,7 +62,6 @@ cognitive	17	internal/tui/selector_view.go	(*selectorModel).View
 cognitive	59	internal/tui/selector_view.go	(*selectorModel).executeSlashCommand
 cognitive	19	internal/tui/selector_view.go	(*selectorModel).renderCustomTable
 cognitive	16	scripts/claims_check.go	checkBenchmarkCoverage
-cognitive	109	scripts/doc_coverage.go	main
 cognitive	21	scripts/gen_docs.go	renderMan
 cognitive	22	scripts/generate_docs.go	discoverPackages
 cognitive	26	scripts/generate_docs.go	main
@@ -105,7 +102,6 @@ cyclomatic	14	internal/git/git.go	HasUnpublishedWork
 cyclomatic	19	internal/git/status.go	InspectRepoStatus
 cyclomatic	11	internal/github/collector.go	collectConcurrently
 cyclomatic	12	internal/github/collector.go	mapRepository
-cyclomatic	29	internal/github/collector.go	matchesFilters
 cyclomatic	11	internal/github/github.go	FetchReposWithClientOptions
 cyclomatic	17	internal/github/github.go	normalizeFetchOptions
 cyclomatic	11	internal/github/transport.go	(*retryTransport).RoundTrip
@@ -144,7 +140,6 @@ cyclomatic	15	internal/symbols/ctags.go	ParseCtagsTags
 cyclomatic	13	internal/symbols/golang.go	(goExtractor).Extract
 cyclomatic	14	internal/symbols/jvm.go	jvmIsTest
 cyclomatic	11	internal/symbols/proto.go	extractProto
-cyclomatic	28	internal/symbols/scan.go	blankNonCode
 cyclomatic	14	internal/symbols/walk.go	ExtractRepoCached
 cyclomatic	16	internal/symbols/walk.go	discover
 cyclomatic	13	internal/tui/adopt_wizard.go	(*AdoptWizardModel).Update
@@ -155,7 +150,6 @@ cyclomatic	27	internal/tui/selector_view.go	(*selectorModel).executeSlashCommand
 cyclomatic	11	internal/tui/selector_view.go	(*selectorModel).renderCustomTable
 cyclomatic	11	scripts/claims_check.go	checkCoverageClaims
 cyclomatic	11	scripts/claims_check.go	exactCoverage
-cyclomatic	39	scripts/doc_coverage.go	main
 cyclomatic	13	scripts/gen_docs.go	renderMan
 cyclomatic	14	scripts/generate_docs.go	discoverPackages
 cyclomatic	16	scripts/generate_docs.go	main
@@ -182,13 +176,11 @@ func-lines	74	internal/search/candidates.go	(*Index).Candidates
 func-lines	92	internal/search/ondisk.go	OpenIndex
 func-lines	67	internal/search/ondisk.go	WriteIndex
 func-lines	62	internal/symbols/proto.go	extractProto
-func-lines	73	internal/symbols/scan.go	blankNonCode
 func-lines	61	internal/symbols/walk.go	ExtractRepoCached
 func-lines	77	internal/tui/graph_browser.go	(GraphBrowserModel).View
 func-lines	65	internal/tui/selector_view.go	(*selectorModel).View
 func-lines	91	internal/tui/selector_view.go	(*selectorModel).executeSlashCommand
 func-lines	65	internal/tui/selector_view.go	(*selectorModel).renderCustomTable
-func-lines	103	scripts/doc_coverage.go	main
 func-lines	98	scripts/generate_docs.go	main
 halstead	33.3	cmd/flags_validate.go	levenshtein
 halstead	42.1	cmd/graph.go	runGraphWith
@@ -211,14 +203,12 @@ halstead	34.6	internal/search/trigram.go	BuildIndex
 halstead	32.6	internal/search/walk.go	searchPaths
 halstead	34.6	internal/symbols/proto.go	extractProto
 halstead	36.5	internal/symbols/rust.go	rustImplTarget
-halstead	65.5	internal/symbols/scan.go	blankNonCode
 halstead	36.1	internal/symbols/walk.go	ExtractRepoCached
 halstead	36.1	internal/tui/selector.go	(*selectorModel).handleKey
 halstead	34.5	internal/tui/selector_view.go	(*selectorModel).View
 halstead	45.4	internal/tui/selector_view.go	(*selectorModel).executeSlashCommand
 halstead	35.9	internal/tui/selector_view.go	(*selectorModel).renderCustomTable
 halstead	32.4	scripts/claims_check.go	exactCoverage
-halstead	39.9	scripts/doc_coverage.go	main
 halstead	30.8	scripts/gen_docs.go	renderMan
 halstead	33.1	scripts/generate_docs.go	main
 halstead	32.7	scripts/pkg_check.go	main

@@ -214,67 +214,55 @@ func toLookupSet(values []string) map[string]struct{} {
 }
 
 func matchesFilters(repo Repo, includeLang, excludeLang map[string]struct{}, opts FetchOptions) bool {
-	if !opts.IncludeForks && repo.Fork {
+	if !matchesBase(repo, opts) {
 		return false
 	}
-	if !opts.IncludeArchived && repo.Archived {
-		return false
-	}
-	if opts.Visibility == "public" && repo.Visibility != "Public" {
-		return false
-	}
-	if opts.Visibility == "private" && repo.Visibility != "Private" {
-		return false
-	}
-
-	if opts.Type != "" {
-		switch strings.ToLower(opts.Type) {
-		case "public":
-			if repo.Visibility != "Public" {
-				return false
-			}
-		case "private":
-			if repo.Visibility != "Private" {
-				return false
-			}
-		case "sources":
-			if repo.Fork {
-				return false
-			}
-		case "forks":
-			if !repo.Fork {
-				return false
-			}
-		case "archived":
-			if !repo.Archived {
-				return false
-			}
-		case "can be sponsored", "sponsored":
-			return repo.CanBeSponsored
-		case "mirrors":
-			if !repo.IsMirror {
-				return false
-			}
-		case "templates":
-			if !repo.IsTemplate {
-				return false
-			}
+	switch kind := strings.ToLower(opts.Type); kind {
+	case "can be sponsored", "sponsored":
+		return repo.CanBeSponsored
+	default:
+		if keep, known := typeFilters[kind]; known && !keep(repo) {
+			return false
 		}
 	}
+	return matchesLanguage(repo, includeLang, excludeLang)
+}
 
+// matchesBase applies the fork, archive and visibility options.
+func matchesBase(repo Repo, opts FetchOptions) bool {
+	switch {
+	case !opts.IncludeForks && repo.Fork,
+		!opts.IncludeArchived && repo.Archived,
+		opts.Visibility == "public" && repo.Visibility != "Public",
+		opts.Visibility == "private" && repo.Visibility != "Private":
+		return false
+	}
+	return true
+}
+
+// typeFilters maps a lower-cased --type to the repositories it keeps. An
+// unknown type keeps everything; validation rejects one before a fetch.
+var typeFilters = map[string]func(Repo) bool{
+	"public":    func(r Repo) bool { return r.Visibility == "Public" },
+	"private":   func(r Repo) bool { return r.Visibility == "Private" },
+	"sources":   func(r Repo) bool { return !r.Fork },
+	"forks":     func(r Repo) bool { return r.Fork },
+	"archived":  func(r Repo) bool { return r.Archived },
+	"mirrors":   func(r Repo) bool { return r.IsMirror },
+	"templates": func(r Repo) bool { return r.IsTemplate },
+}
+
+// matchesLanguage applies the include and exclude language sets, by the
+// repository's lower-cased primary language.
+func matchesLanguage(repo Repo, includeLang, excludeLang map[string]struct{}) bool {
 	lang := strings.ToLower(strings.TrimSpace(repo.Language))
 	if includeLang != nil {
 		if _, ok := includeLang[lang]; !ok {
 			return false
 		}
 	}
-	if excludeLang != nil {
-		if _, ok := excludeLang[lang]; ok {
-			return false
-		}
-	}
-
-	return true
+	_, excluded := excludeLang[lang]
+	return !excluded
 }
 
 func mapRepository(r *gh.Repository) Repo {

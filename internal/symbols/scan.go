@@ -78,90 +78,105 @@ func blankNonCode(src []byte, style commentStyle) []byte {
 	// Start from a copy so anything the machine does not touch — which is
 	// all the actual code — survives byte for byte.
 	copy(out, src)
+	for i := 0; i < len(src); {
+		end := style.nonCodeEnd(src, i)
+		if end == i {
+			i++
+			continue
+		}
+		blankSpan(out, i, end)
+		i = end
+	}
+	return out
+}
 
-	blank := func(from, to int) {
-		for i := from; i < to && i < len(out); i++ {
-			// Newlines are preserved so line numbering is unaffected; a
-			// multi-line string becomes blank lines, not one long line.
-			if out[i] != '\n' {
-				out[i] = ' '
-			}
+// blankSpan replaces out[from:to] with spaces. Newlines are preserved so
+// line numbering is unaffected; a multi-line string becomes blank lines,
+// not one long line. to may run past the end, after a trailing escape.
+func blankSpan(out []byte, from, to int) {
+	for i := from; i < to && i < len(out); i++ {
+		if out[i] != '\n' {
+			out[i] = ' '
 		}
 	}
+}
 
-	i := 0
-	for i < len(src) {
+// nonCodeEnd returns where a comment or string starting at i ends, or i
+// when none starts there. The order matters: a block opener is tried
+// before a line comment, and a triple quote before a single one.
+func (style commentStyle) nonCodeEnd(src []byte, i int) int {
+	switch {
+	case style.blockOpen != "" && hasAt(src, i, style.blockOpen):
+		return style.blockEnd(src, i+len(style.blockOpen))
+	case style.lineComment != "" && hasAt(src, i, style.lineComment):
+		return lineEnd(src, i)
+	case style.tripleQuotes && isTripleQuote(src, i):
+		return tripleQuoteEnd(src, i)
+	case strings.IndexByte(style.quotes, src[i]) >= 0:
+		return quotedEnd(src, i, src[i] == style.multiLineQuote)
+	}
+	return i
+}
+
+// blockEnd returns the end of a block comment whose opener ends at i,
+// counting nested openers when the language nests them.
+func (style commentStyle) blockEnd(src []byte, i int) int {
+	for depth := 1; i < len(src) && depth > 0; {
 		switch {
-		case style.blockOpen != "" && hasAt(src, i, style.blockOpen):
-			start := i
+		case style.nestedBlocks && hasAt(src, i, style.blockOpen):
+			depth++
 			i += len(style.blockOpen)
-			depth := 1
-			for i < len(src) && depth > 0 {
-				switch {
-				case style.nestedBlocks && hasAt(src, i, style.blockOpen):
-					depth++
-					i += len(style.blockOpen)
-				case hasAt(src, i, style.blockClose):
-					depth--
-					i += len(style.blockClose)
-				default:
-					i++
-				}
-			}
-			blank(start, i)
-
-		case style.lineComment != "" && hasAt(src, i, style.lineComment):
-			start := i
-			for i < len(src) && src[i] != '\n' {
-				i++
-			}
-			blank(start, i)
-
-		case style.tripleQuotes && isTripleQuote(src, i):
-			start := i
-			q := src[i]
-			i += 3
-			for i < len(src) && (src[i] != q || !isTripleQuote(src, i)) {
-				i++
-			}
-			if i < len(src) {
-				i += 3
-			}
-			blank(start, i)
-
-		case strings.IndexByte(style.quotes, src[i]) >= 0:
-			q := src[i]
-			multiLine := q == style.multiLineQuote
-			start := i
-			i++
-			for i < len(src) {
-				if src[i] == '\\' {
-					// An escape consumes the next byte, so \" does not
-					// close the string and \\ does not escape the quote
-					// after it.
-					i += 2
-					continue
-				}
-				if src[i] == q {
-					i++
-					break
-				}
-				if src[i] == '\n' && !multiLine {
-					// An unterminated string is a syntax error, and source
-					// in a workspace is often mid-edit. Ending it at the
-					// newline keeps one bad line from blanking the rest of
-					// the file.
-					break
-				}
-				i++
-			}
-			blank(start, i)
-
+		case hasAt(src, i, style.blockClose):
+			depth--
+			i += len(style.blockClose)
 		default:
 			i++
 		}
 	}
-	return out
+	return i
+}
+
+// lineEnd returns the index of the newline ending the line at i.
+func lineEnd(src []byte, i int) int {
+	for i < len(src) && src[i] != '\n' {
+		i++
+	}
+	return i
+}
+
+// tripleQuoteEnd returns the end of the triple-quoted string at i.
+func tripleQuoteEnd(src []byte, i int) int {
+	q := src[i]
+	i += 3
+	for i < len(src) && (src[i] != q || !isTripleQuote(src, i)) {
+		i++
+	}
+	if i < len(src) {
+		i += 3
+	}
+	return i
+}
+
+// quotedEnd returns the end of the string whose quote is at i.
+//
+// An escape consumes the next byte, so \" does not close the string and
+// \\ does not escape the quote after it. An unterminated string is a
+// syntax error, and source in a workspace is often mid-edit: unless the
+// quote may span lines, it ends at the newline, which keeps one bad line
+// from blanking the rest of the file.
+func quotedEnd(src []byte, i int, multiLine bool) int {
+	q := src[i]
+	for i++; i < len(src); i++ {
+		switch {
+		case src[i] == '\\':
+			i++
+		case src[i] == q:
+			return i + 1
+		case src[i] == '\n' && !multiLine:
+			return i
+		}
+	}
+	return i
 }
 
 // hasAt reports whether src has prefix at offset i.
