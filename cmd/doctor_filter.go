@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	gitutil "github.com/sebastienrousseau/corralctl/internal/git"
 	corralmcp "github.com/sebastienrousseau/corralctl/internal/mcp"
 )
 
@@ -37,20 +38,36 @@ func isRepoExcluded(repo corralmcp.RepoEntry, patterns []string) bool {
 	slashPath := filepath.ToSlash(repo.Path)
 	slashRel := filepath.ToSlash(repo.RelPath)
 	for _, pattern := range patterns {
-		if repo.Name == pattern {
-			return true
-		}
-		if slashRel != "" && (slashRel == pattern || strings.HasPrefix(slashRel, pattern+"/") || strings.HasSuffix(slashRel, "/"+pattern)) {
-			return true
-		}
-		if strings.Contains(slashPath, "/"+pattern+"/") || strings.HasSuffix(slashPath, "/"+pattern) {
-			return true
-		}
-		if matched, err := filepath.Match(pattern, repo.Name); err == nil && matched {
+		if repoMatchesPattern(repo.Name, slashPath, slashRel, pattern) {
 			return true
 		}
 	}
 	return false
+}
+
+// repoMatchesPattern reports whether one exclusion pattern matches a repo,
+// trying name, relative path, path component, then glob, in that order.
+func repoMatchesPattern(name, slashPath, slashRel, pattern string) bool {
+	if name == pattern {
+		return true
+	}
+	if relPathMatches(slashRel, pattern) {
+		return true
+	}
+	if strings.Contains(slashPath, "/"+pattern+"/") || strings.HasSuffix(slashPath, "/"+pattern) {
+		return true
+	}
+	matched, err := filepath.Match(pattern, name)
+	return err == nil && matched
+}
+
+// relPathMatches reports whether a non-empty relative path equals pattern,
+// starts with it as a directory, or ends with it as a component.
+func relPathMatches(slashRel, pattern string) bool {
+	if slashRel == "" {
+		return false
+	}
+	return slashRel == pattern || strings.HasPrefix(slashRel, pattern+"/") || strings.HasSuffix(slashRel, "/"+pattern)
 }
 
 // inspectRepoHygiene audits local working-tree changes and unpublished work for repo,
@@ -87,33 +104,48 @@ func inspectRepoWorktrees(ctx context.Context, repo corralmcp.RepoEntry, report 
 		if wt.Bare || wt.Path == repo.Path {
 			continue
 		}
-		entry := DoctorWorktreeEntry{
-			Repo:   repo.Name,
-			Path:   wt.Path,
-			Branch: wt.Branch,
-			Commit: wt.Commit,
+		if inspectLinkedWorktree(ctx, repo, wt, report, prune) {
+			repoPruned = true
 		}
-		_, statErr := doctorStat(wt.Path)
-		isMissing := statErr != nil
-		isTemp := isTemporaryPath(wt.Path)
-		if isMissing || isTemp {
-			entry.Stale = true
-			if isMissing {
-				entry.Reason = "path does not exist on disk"
-			} else {
-				entry.Reason = "ephemeral scratchpad location"
-			}
-			if prune {
-				if isTemp && !isMissing {
-					_ = doctorRemoveWorktreeOp(ctx, repo.Path, wt.Path, true)
-				}
-				repoPruned = true
-				report.PrunedWorktrees++
-			}
-		}
-		report.Worktrees = append(report.Worktrees, entry)
 	}
 	if repoPruned && prune {
 		_ = doctorPruneOp(ctx, repo.Path)
 	}
+}
+
+// inspectLinkedWorktree records one linked worktree in report, removing it
+// first when it is stale, prune is set, and it still exists in a temporary
+// location. It reports whether the worktree counted as pruned.
+func inspectLinkedWorktree(ctx context.Context, repo corralmcp.RepoEntry, wt gitutil.WorktreeInfo, report *DoctorReport, prune bool) bool {
+	entry := DoctorWorktreeEntry{
+		Repo:   repo.Name,
+		Path:   wt.Path,
+		Branch: wt.Branch,
+		Commit: wt.Commit,
+	}
+	_, statErr := doctorStat(wt.Path)
+	isMissing := statErr != nil
+	isTemp := isTemporaryPath(wt.Path)
+	pruned := false
+	if isMissing || isTemp {
+		entry.Stale = true
+		entry.Reason = staleWorktreeReason(isMissing)
+		if prune {
+			if isTemp && !isMissing {
+				_ = doctorRemoveWorktreeOp(ctx, repo.Path, wt.Path, true)
+			}
+			pruned = true
+			report.PrunedWorktrees++
+		}
+	}
+	report.Worktrees = append(report.Worktrees, entry)
+	return pruned
+}
+
+// staleWorktreeReason explains why a worktree is stale.
+func staleWorktreeReason(isMissing bool) string {
+	if isMissing {
+		return "path does not exist on disk"
+	}
+	return "ephemeral scratchpad location"
 }

@@ -140,28 +140,9 @@ links local repositories to their new remote origin.`,
 }
 
 func processAdoption(ctx context.Context, candidates []discover.Candidate) error {
-	var targetForge forge.Target
-	var targetOpts forge.TargetOptions
-
-	if adoptForge != "" {
-		f, err := adoptResolveForge(adoptForge, adoptForgeURL)
-		if err != nil {
-			return err
-		}
-		tf, ok := adoptAsTarget(f)
-		if !ok {
-			return fmt.Errorf("forge %s does not support repository creation", adoptForge)
-		}
-		targetForge = tf
-
-		tok := adoptForgeToken(ctx, f.Name(), github.AuthModeAuto, adoptForgeURL)
-		if tok == "" && !dryRun {
-			return fmt.Errorf("no authentication token found for forge %s", f.Name())
-		}
-		targetOpts = forge.TargetOptions{
-			Token:   tok,
-			BaseURL: adoptForgeURL,
-		}
+	targetForge, targetOpts, err := resolveAdoptTarget(ctx)
+	if err != nil {
+		return err
 	}
 
 	encoder := json.NewEncoder(os.Stdout)
@@ -169,46 +150,12 @@ func processAdoption(ctx context.Context, candidates []discover.Candidate) error
 	var aggregateResults []adopt.Result
 
 	for _, cand := range candidates {
-		newPath := cand.Path
-		if adoptRelocate && adoptTargetDir != "" {
-			col := adoptCollection
-			if col == "" {
-				if adoptVisibility == "private" {
-					col = "Private"
-				} else {
-					col = "Public"
-				}
-			}
-			newPath = adoptResolveLayout(adoptTargetDir, col, cand.DetectedLang, cand.Name)
-		}
-
-		opts := adopt.Options{
-			LocalPath:     cand.Path,
-			NewTargetDir:  newPath,
-			Forge:         targetForge,
-			ForgeOptions:  targetOpts,
-			Owner:         adoptOwner,
-			RepoName:      cand.Name,
-			Private:       adoptVisibility == "private",
-			Protocol:      adoptProtocol,
-			RelocateLocal: adoptRelocate,
-			DryRun:        dryRun,
-		}
-
-		res, err := adoptExecute(ctx, opts)
+		res, err := adoptExecute(ctx, adoptOptionsFor(cand, targetForge, targetOpts))
 		if err != nil {
 			diag.Errorf("Failed to adopt %s: %v", cand.Name, err)
 			continue
 		}
-
-		switch adoptOutput {
-		case string(engine.OutputJSON):
-			aggregateResults = append(aggregateResults, res)
-		case string(engine.OutputNDJSON):
-			_ = encoder.Encode(res)
-		default:
-			fmt.Printf("✓ [%s] %s -> %s (%s)\n", res.Action, res.RepoName, res.FinalPath, res.RemoteURL)
-		}
+		aggregateResults = emitAdoptResult(encoder, res, aggregateResults)
 	}
 
 	if adoptOutput == string(engine.OutputJSON) {
@@ -217,6 +164,79 @@ func processAdoption(ctx context.Context, candidates []discover.Candidate) error
 	}
 
 	return nil
+}
+
+// resolveAdoptTarget resolves --forge into the target that will host the
+// adopted repositories. With no --forge it returns zero values: nothing is
+// created remotely.
+func resolveAdoptTarget(ctx context.Context) (forge.Target, forge.TargetOptions, error) {
+	if adoptForge == "" {
+		return nil, forge.TargetOptions{}, nil
+	}
+	f, err := adoptResolveForge(adoptForge, adoptForgeURL)
+	if err != nil {
+		return nil, forge.TargetOptions{}, err
+	}
+	tf, ok := adoptAsTarget(f)
+	if !ok {
+		return nil, forge.TargetOptions{}, fmt.Errorf("forge %s does not support repository creation", adoptForge)
+	}
+
+	tok := adoptForgeToken(ctx, f.Name(), github.AuthModeAuto, adoptForgeURL)
+	if tok == "" && !dryRun {
+		return nil, forge.TargetOptions{}, fmt.Errorf("no authentication token found for forge %s", f.Name())
+	}
+	return tf, forge.TargetOptions{Token: tok, BaseURL: adoptForgeURL}, nil
+}
+
+// adoptOptionsFor builds the adoption options for one candidate.
+func adoptOptionsFor(cand discover.Candidate, targetForge forge.Target, targetOpts forge.TargetOptions) adopt.Options {
+	return adopt.Options{
+		LocalPath:     cand.Path,
+		NewTargetDir:  adoptDestination(cand),
+		Forge:         targetForge,
+		ForgeOptions:  targetOpts,
+		Owner:         adoptOwner,
+		RepoName:      cand.Name,
+		Private:       adoptVisibility == "private",
+		Protocol:      adoptProtocol,
+		RelocateLocal: adoptRelocate,
+		DryRun:        dryRun,
+	}
+}
+
+// adoptDestination is where a candidate ends up: its current path, or its
+// place in the layout under --target-dir when relocating.
+func adoptDestination(cand discover.Candidate) string {
+	if !adoptRelocate || adoptTargetDir == "" {
+		return cand.Path
+	}
+	return adoptResolveLayout(adoptTargetDir, adoptCollectionName(), cand.DetectedLang, cand.Name)
+}
+
+// adoptCollectionName is --collection, defaulting by visibility.
+func adoptCollectionName() string {
+	if adoptCollection != "" {
+		return adoptCollection
+	}
+	if adoptVisibility == "private" {
+		return "Private"
+	}
+	return "Public"
+}
+
+// emitAdoptResult writes one result in the selected output format, or
+// collects it for the single JSON document written at the end.
+func emitAdoptResult(encoder *json.Encoder, res adopt.Result, aggregate []adopt.Result) []adopt.Result {
+	switch adoptOutput {
+	case string(engine.OutputJSON):
+		return append(aggregate, res)
+	case string(engine.OutputNDJSON):
+		_ = encoder.Encode(res)
+	default:
+		fmt.Printf("✓ [%s] %s -> %s (%s)\n", res.Action, res.RepoName, res.FinalPath, res.RemoteURL)
+	}
+	return aggregate
 }
 
 func isAdoptCandidateNew(cand discover.Candidate, owner, forgeName, forgeURL string) bool {

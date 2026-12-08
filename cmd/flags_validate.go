@@ -30,17 +30,23 @@ func levenshtein(a, b string) int {
 		prev[j] = j
 	}
 	for i := 1; i <= len(ar); i++ {
-		cur[0] = i
-		for j := 1; j <= len(br); j++ {
-			cost := 1
-			if ar[i-1] == br[j-1] {
-				cost = 0
-			}
-			cur[j] = min(prev[j]+1, min(cur[j-1]+1, prev[j-1]+cost))
-		}
+		levenshteinRow(prev, cur, i, ar[i-1], br)
 		prev, cur = cur, prev
 	}
 	return prev[len(br)]
+}
+
+// levenshteinRow fills cur, the edit-distance row for the first i runes of
+// the left string ending in r, from prev, the row for the first i-1.
+func levenshteinRow(prev, cur []int, i int, r rune, br []rune) {
+	cur[0] = i
+	for j := 1; j <= len(br); j++ {
+		cost := 1
+		if r == br[j-1] {
+			cost = 0
+		}
+		cur[j] = min(prev[j]+1, min(cur[j-1]+1, prev[j-1]+cost))
+	}
 }
 
 // resolveAPITimeouts validates the timeout flags and applies the deprecated
@@ -106,11 +112,36 @@ func resolveAPITimeouts(cmd *cobra.Command) error {
 // them: a profile setting concurrency to -1 reached engine.Run, which printed
 // an error and terminated the process rather than failing the command cleanly.
 func validateCommonFlags(cmd *cobra.Command) error {
-	protocol = strings.ToLower(strings.TrimSpace(protocol))
-	output = strings.ToLower(strings.TrimSpace(output))
-	authMode = strings.ToLower(strings.TrimSpace(authMode))
-	visibility = strings.ToLower(strings.TrimSpace(visibility))
+	protocol = normalizeFlagValue(protocol)
+	output = normalizeFlagValue(output)
+	authMode = normalizeFlagValue(authMode)
+	visibility = normalizeFlagValue(visibility)
 
+	if err := validateCountFlags(); err != nil {
+		return err
+	}
+	if err := validateRetryFlags(); err != nil {
+		return err
+	}
+	if err := resolveAPITimeouts(cmd); err != nil {
+		return err
+	}
+	if err := validateChoiceFlags(); err != nil {
+		return err
+	}
+	if err := validateRepoFilterFlags(); err != nil {
+		return err
+	}
+	return validateLayoutFlag()
+}
+
+// normalizeFlagValue trims and lower-cases an enumerated flag value.
+func normalizeFlagValue(v string) string {
+	return strings.ToLower(strings.TrimSpace(v))
+}
+
+// validateCountFlags checks the concurrency, limit and clone-depth bounds.
+func validateCountFlags() error {
 	if concurrency < 1 {
 		return fmt.Errorf("--concurrency must be >= 1")
 	}
@@ -120,6 +151,11 @@ func validateCommonFlags(cmd *cobra.Command) error {
 	if cloneDepth < 0 {
 		return fmt.Errorf("--clone-depth must be >= 0")
 	}
+	return nil
+}
+
+// validateRetryFlags checks the retry count and backoff bounds.
+func validateRetryFlags() error {
 	if retryMax < 0 {
 		return fmt.Errorf("--retry-max must be >= 0")
 	}
@@ -132,23 +168,32 @@ func validateCommonFlags(cmd *cobra.Command) error {
 	if retryMaxBackoff < retryMinBackoff {
 		return fmt.Errorf("--retry-max-backoff must be >= --retry-min-backoff")
 	}
-	if err := resolveAPITimeouts(cmd); err != nil {
-		return err
-	}
-	if protocol != "https" && protocol != "ssh" {
+	return nil
+}
+
+// validateChoiceFlags checks the already-normalised enumerated flags.
+func validateChoiceFlags() error {
+	if !slices.Contains([]string{"https", "ssh"}, protocol) {
 		return fmt.Errorf("--protocol must be either ssh or https")
 	}
-	if output != string(engine.OutputText) && output != string(engine.OutputJSON) && output != string(engine.OutputNDJSON) {
+	outputs := []string{string(engine.OutputText), string(engine.OutputJSON), string(engine.OutputNDJSON)}
+	if !slices.Contains(outputs, output) {
 		return fmt.Errorf("--output must be one of: text, json, ndjson")
 	}
-	if authMode != string(github.AuthModeAuto) && authMode != string(github.AuthModeToken) && authMode != string(github.AuthModeGH) {
+	authModes := []string{string(github.AuthModeAuto), string(github.AuthModeToken), string(github.AuthModeGH)}
+	if !slices.Contains(authModes, authMode) {
 		return fmt.Errorf("--auth must be one of: auto, token, gh")
 	}
-	if visibility != "all" && visibility != "public" && visibility != "private" {
+	if !slices.Contains([]string{"all", "public", "private"}, visibility) {
 		return fmt.Errorf("--visibility must be one of: all, public, private")
 	}
-	repoType = strings.ToLower(strings.TrimSpace(repoType))
-	repoSort = strings.ToLower(strings.TrimSpace(repoSort))
+	return nil
+}
+
+// validateRepoFilterFlags normalises and checks --type and --sort.
+func validateRepoFilterFlags() error {
+	repoType = normalizeFlagValue(repoType)
+	repoSort = normalizeFlagValue(repoSort)
 	if reason, unsupported := unsupportedRepoTypes[repoType]; unsupported {
 		return fmt.Errorf("--type %q is not supported: %s\n\nSupported values: %s",
 			repoType, reason, strings.Join(repoTypeValues, ", "))
@@ -159,12 +204,17 @@ func validateCommonFlags(cmd *cobra.Command) error {
 	if repoSort != "" && !slices.Contains(repoSortValues, repoSort) {
 		return fmt.Errorf("--sort must be one of: %s", strings.Join(repoSortValues, ", "))
 	}
-	// Validate the layout template before any network work so a typo
-	// fails immediately instead of after a full paginated fetch.
-	if layout != "" {
-		if _, err := engine.ParseLayoutTemplate(layout); err != nil {
-			return fmt.Errorf("--layout is not a valid template: %w", err)
-		}
+	return nil
+}
+
+// validateLayoutFlag validates the layout template before any network work
+// so a typo fails immediately instead of after a full paginated fetch.
+func validateLayoutFlag() error {
+	if layout == "" {
+		return nil
+	}
+	if _, err := engine.ParseLayoutTemplate(layout); err != nil {
+		return fmt.Errorf("--layout is not a valid template: %w", err)
 	}
 	return nil
 }

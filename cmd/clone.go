@@ -60,10 +60,6 @@ func validateCloneArgs(_ *cobra.Command, args []string) error {
 // runClone is the clone operation, shared by the root command and `clone`.
 func runClone(cmd *cobra.Command, args []string) {
 	owner := args[0]
-	filterType := strings.ToLower(strings.TrimSpace(repoType))
-	filterSort := strings.ToLower(strings.TrimSpace(repoSort))
-	bDir := baseDir
-	lim := limit
 
 	// The positional grammar is exactly what `Use` and the README
 	// document: <owner> [base_dir] [limit]. Repository type and sort are
@@ -75,22 +71,9 @@ func runClone(cmd *cobra.Command, args []string) {
 	// public, private, templates and friends — were quietly swallowed and
 	// the run fell back to $HOME/Code instead of the directory the user
 	// named. validateRootArgs now rejects those instead of guessing.
-	argIdx := 1
-	if len(args) > argIdx {
-		bDir = args[argIdx]
-		argIdx++
-	}
-	if len(args) > argIdx {
-		if _, err := fmt.Sscanf(args[argIdx], "%d", &lim); err != nil {
-			fmt.Fprintf(os.Stderr, "ERROR: limit must be a valid integer\n")
-			osExit(1)
-			return
-		}
-		if lim < 0 {
-			fmt.Fprintf(os.Stderr, "ERROR: limit must be >= 0\n")
-			osExit(1)
-			return
-		}
+	bDir, lim, ok := parseClonePositionals(args)
+	if !ok {
+		return
 	}
 
 	// Preflight banner + confirm. Prints the parsed owner + resolved
@@ -100,24 +83,65 @@ func runClone(cmd *cobra.Command, args []string) {
 	// confirmation; --yes bypasses it, --dry-run implies bypass.
 	// Interactive TUI mode has its own confirmation via /exit and
 	// doesn't need the extra prompt.
-	if !interactive {
-		proceed, err := preflightRunner(owner, bDir)
-		if err != nil {
-			// Refused (e.g. no TTY to confirm a brand-new target
-			// directory). This is a failure, not a choice, so exit
-			// non-zero: a script must be able to tell it did nothing.
-			fmt.Fprintf(os.Stderr, "corralctl: %v\n", err)
-			osExit(1)
-			return
-		}
-		if !proceed {
-			fmt.Fprintln(os.Stderr, "Aborted.")
-			osExit(0)
-			return
-		}
+	if !interactive && !confirmClone(owner, bDir) {
+		return
 	}
 
-	engineRun(cmdContext(cmd), engine.RunOptions{
+	engineRun(cmdContext(cmd), cloneRunOptions(owner, bDir, lim))
+}
+
+// parseClonePositionals reads the optional [base_dir] [limit] arguments,
+// defaulting to --base-dir and --limit. On an invalid limit it reports the
+// error, exits non-zero and returns ok=false.
+func parseClonePositionals(args []string) (bDir string, lim int, ok bool) {
+	bDir = baseDir
+	lim = limit
+	argIdx := 1
+	if len(args) > argIdx {
+		bDir = args[argIdx]
+		argIdx++
+	}
+	if len(args) > argIdx {
+		if _, err := fmt.Sscanf(args[argIdx], "%d", &lim); err != nil {
+			fmt.Fprintf(os.Stderr, "ERROR: limit must be a valid integer\n")
+			osExit(1)
+			return bDir, lim, false
+		}
+		if lim < 0 {
+			fmt.Fprintf(os.Stderr, "ERROR: limit must be >= 0\n")
+			osExit(1)
+			return bDir, lim, false
+		}
+	}
+	return bDir, lim, true
+}
+
+// confirmClone runs the preflight banner and confirmation. When the run
+// must not proceed it exits with the right status and returns false.
+func confirmClone(owner, bDir string) bool {
+	proceed, err := preflightRunner(owner, bDir)
+	if err != nil {
+		// Refused (e.g. no TTY to confirm a brand-new target
+		// directory). This is a failure, not a choice, so exit
+		// non-zero: a script must be able to tell it did nothing.
+		fmt.Fprintf(os.Stderr, "corralctl: %v\n", err)
+		osExit(1)
+		return false
+	}
+	if !proceed {
+		fmt.Fprintln(os.Stderr, "Aborted.")
+		osExit(0)
+		return false
+	}
+	return true
+}
+
+// cloneRunOptions assembles the engine options for a clone of owner into
+// bDir from the parsed arguments and the command's flags.
+func cloneRunOptions(owner, bDir string, lim int) engine.RunOptions {
+	filterType := strings.ToLower(strings.TrimSpace(repoType))
+	filterSort := strings.ToLower(strings.TrimSpace(repoSort))
+	return engine.RunOptions{
 		Owner:       owner,
 		BaseDir:     bDir,
 		Concurrency: concurrency,
@@ -158,7 +182,7 @@ func runClone(cmd *cobra.Command, args []string) {
 		Layout:     layout,
 		FinderTags: finderTags,
 		Version:    Version,
-	})
+	}
 }
 
 func init() {

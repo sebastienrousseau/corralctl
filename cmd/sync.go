@@ -238,19 +238,27 @@ func parseDestination(raw string) (destinationSpec, error) {
 	if _, ok := asTarget(f); !ok {
 		return destinationSpec{}, fmt.Errorf("--to %q: %s can be listed from but not mirrored to", raw, f.Name())
 	}
-	var host string
+	host, err := destinationHost(raw, f, baseURL)
+	if err != nil {
+		return destinationSpec{}, err
+	}
+	return destinationSpec{forge: f, name: f.Name(), owner: owner, baseURL: baseURL, host: host}, nil
+}
+
+// destinationHost resolves the host a destination mirrors to: the host of
+// an explicit instance URL, else the forge's single public host.
+func destinationHost(raw string, f forge.Forge, baseURL string) (string, error) {
 	if baseURL != "" {
 		u, err := url.Parse(baseURL)
 		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-			return destinationSpec{}, fmt.Errorf("--to %q: the instance must be an http(s) URL with a host", raw)
+			return "", fmt.Errorf("--to %q: the instance must be an http(s) URL with a host", raw)
 		}
-		host = strings.ToLower(u.Hostname())
-	} else if hosts := f.Hosts(); len(hosts) > 0 {
-		host = hosts[0]
-	} else {
-		return destinationSpec{}, fmt.Errorf("--to %q: %s has no single public instance; name yours as %s@https://your.instance", raw, f.Name(), f.Name())
+		return strings.ToLower(u.Hostname()), nil
 	}
-	return destinationSpec{forge: f, name: f.Name(), owner: owner, baseURL: baseURL, host: host}, nil
+	if hosts := f.Hosts(); len(hosts) > 0 {
+		return hosts[0], nil
+	}
+	return "", fmt.Errorf("--to %q: %s has no single public instance; name yours as %s@https://your.instance", raw, f.Name(), f.Name())
 }
 
 // buildDestinations resolves a credential for each spec. A destination
