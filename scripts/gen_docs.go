@@ -144,38 +144,9 @@ func renderMan(c, root *cobra.Command, date string) string {
 	}
 	b.WriteString(paragraphs(desc))
 
-	if flags := renderFlags(c.NonInheritedFlags()); flags != "" {
-		b.WriteString(".SH OPTIONS\n")
-		b.WriteString(flags)
-	}
-	if flags := renderFlags(c.InheritedFlags()); flags != "" {
-		b.WriteString(".SH OPTIONS INHERITED FROM PARENT COMMANDS\n")
-		b.WriteString(flags)
-	}
-
-	if subs := c.Commands(); len(subs) > 0 {
-		var listed []string
-		for _, sub := range subs {
-			if sub.IsAvailableCommand() && sub.Name() != "help" {
-				listed = append(listed, sub.Name())
-			}
-		}
-		if len(listed) > 0 {
-			b.WriteString(".SH COMMANDS\n")
-			for _, sub := range subs {
-				if !sub.IsAvailableCommand() || sub.Name() == "help" {
-					continue
-				}
-				fmt.Fprintf(&b, ".TP\n.B %s\n%s\n", roff(sub.Name()), roff(firstLine(sub.Short)))
-			}
-		}
-	}
-
-	if c.Example != "" {
-		b.WriteString(".SH EXAMPLES\n.nf\n")
-		b.WriteString(roff(c.Example))
-		b.WriteString("\n.fi\n")
-	}
+	writeOptions(&b, c)
+	writeCommands(&b, c)
+	writeExamples(&b, c)
 
 	b.WriteString(".SH SEE ALSO\n")
 	seeAlso(&b, c, root)
@@ -185,6 +156,51 @@ func renderMan(c, root *cobra.Command, date string) string {
 	b.WriteString(".SH COPYRIGHT\n")
 	b.WriteString("Copyright \\(co 2026 Sebastien Rousseau. Licensed under GPL-3.0-only.\n")
 	return b.String()
+}
+
+// writeOptions emits the command's own and inherited flag sections.
+func writeOptions(b *strings.Builder, c *cobra.Command) {
+	if flags := renderFlags(c.NonInheritedFlags()); flags != "" {
+		b.WriteString(".SH OPTIONS\n")
+		b.WriteString(flags)
+	}
+	if flags := renderFlags(c.InheritedFlags()); flags != "" {
+		b.WriteString(".SH OPTIONS INHERITED FROM PARENT COMMANDS\n")
+		b.WriteString(flags)
+	}
+}
+
+// listedSubcommands returns the available subcommands other than help.
+func listedSubcommands(c *cobra.Command) []*cobra.Command {
+	var listed []*cobra.Command
+	for _, sub := range c.Commands() {
+		if sub.IsAvailableCommand() && sub.Name() != "help" {
+			listed = append(listed, sub)
+		}
+	}
+	return listed
+}
+
+// writeCommands emits a COMMANDS section when there are subcommands to list.
+func writeCommands(b *strings.Builder, c *cobra.Command) {
+	listed := listedSubcommands(c)
+	if len(listed) == 0 {
+		return
+	}
+	b.WriteString(".SH COMMANDS\n")
+	for _, sub := range listed {
+		fmt.Fprintf(b, ".TP\n.B %s\n%s\n", roff(sub.Name()), roff(firstLine(sub.Short)))
+	}
+}
+
+// writeExamples emits the EXAMPLES section when the command has examples.
+func writeExamples(b *strings.Builder, c *cobra.Command) {
+	if c.Example == "" {
+		return
+	}
+	b.WriteString(".SH EXAMPLES\n.nf\n")
+	b.WriteString(roff(c.Example))
+	b.WriteString("\n.fi\n")
 }
 
 // seeAlso cross-references the root page from a subcommand and every

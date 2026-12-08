@@ -54,57 +54,11 @@ func main() {
 	var problems []string
 
 	for _, f := range formats {
-		b, err := os.ReadFile(f.file)
-		if err != nil {
-			problems = append(problems, fmt.Sprintf(
-				"%s: recipe file %s is missing", f.dir, f.file))
-			continue
-		}
-		if !strings.Contains(string(b), f.marker) {
-			// The format is no longer produced. Either the page should go,
-			// or this table is stale — both are worth a human deciding.
-			problems = append(problems, fmt.Sprintf(
-				"%s: %s no longer contains %q, so either the format was dropped "+
-					"(remove pkg/%s) or this check is stale",
-				f.dir, f.file, f.marker, f.dir))
-			continue
-		}
-		page := filepath.Join("pkg", f.dir, "README.md")
-		if _, err := os.Stat(page); err != nil {
-			problems = append(problems, fmt.Sprintf(
-				"%s is produced by %s but %s does not exist", f.dir, f.file, page))
-			continue
-		}
-		// A page that does not point at its recipe sends the packager back
-		// to reading the pipeline, which is what pkg/ exists to avoid.
-		content, err := os.ReadFile(page) // #nosec G304 -- path built from the table above
-		if err != nil {
-			problems = append(problems, fmt.Sprintf("%s: %v", page, err))
-			continue
-		}
-		if !strings.Contains(string(content), f.file) {
-			problems = append(problems, fmt.Sprintf(
-				"%s does not name its recipe (%s)", page, f.file))
+		if p := checkFormat(f); p != "" {
+			problems = append(problems, p)
 		}
 	}
-
-	// The other direction: a directory under pkg/ that no format claims.
-	known := map[string]bool{}
-	for _, f := range formats {
-		known[f.dir] = true
-	}
-	entries, err := os.ReadDir("pkg")
-	if err != nil {
-		fail([]string{fmt.Sprintf("pkg/ is missing: %v", err)})
-	}
-	for _, e := range entries {
-		if !e.IsDir() || known[e.Name()] {
-			continue
-		}
-		problems = append(problems, fmt.Sprintf(
-			"pkg/%s is not a format this project produces; add it to scripts/pkg_check.go or remove it",
-			e.Name()))
-	}
+	problems = append(problems, unclaimedDirs()...)
 
 	for _, required := range []string{"pkg/README.md", "pkg/VERIFY.md"} {
 		if _, err := os.Stat(required); err != nil {
@@ -117,6 +71,60 @@ func main() {
 		fail(problems)
 	}
 	fmt.Printf("pkg check: %d distribution format(s) documented\n", len(formats))
+}
+
+// checkFormat returns the first problem with one format's recipe and page,
+// or "" when it is produced and documented.
+func checkFormat(f format) string {
+	b, err := os.ReadFile(f.file)
+	if err != nil {
+		return fmt.Sprintf("%s: recipe file %s is missing", f.dir, f.file)
+	}
+	if !strings.Contains(string(b), f.marker) {
+		// The format is no longer produced. Either the page should go,
+		// or this table is stale — both are worth a human deciding.
+		return fmt.Sprintf(
+			"%s: %s no longer contains %q, so either the format was dropped "+
+				"(remove pkg/%s) or this check is stale",
+			f.dir, f.file, f.marker, f.dir)
+	}
+	page := filepath.Join("pkg", f.dir, "README.md")
+	if _, err := os.Stat(page); err != nil {
+		return fmt.Sprintf("%s is produced by %s but %s does not exist", f.dir, f.file, page)
+	}
+	// A page that does not point at its recipe sends the packager back
+	// to reading the pipeline, which is what pkg/ exists to avoid.
+	content, err := os.ReadFile(page) // #nosec G304 -- path built from the table above
+	if err != nil {
+		return fmt.Sprintf("%s: %v", page, err)
+	}
+	if !strings.Contains(string(content), f.file) {
+		return fmt.Sprintf("%s does not name its recipe (%s)", page, f.file)
+	}
+	return ""
+}
+
+// unclaimedDirs checks the other direction: a directory under pkg/ that no
+// format claims. A missing pkg/ fails the whole check immediately.
+func unclaimedDirs() []string {
+	known := map[string]bool{}
+	for _, f := range formats {
+		known[f.dir] = true
+	}
+	entries, err := os.ReadDir("pkg")
+	if err != nil {
+		fail([]string{fmt.Sprintf("pkg/ is missing: %v", err)})
+	}
+	var problems []string
+	for _, e := range entries {
+		if !e.IsDir() || known[e.Name()] {
+			continue
+		}
+		problems = append(problems, fmt.Sprintf(
+			"pkg/%s is not a format this project produces; add it to scripts/pkg_check.go or remove it",
+			e.Name()))
+	}
+	return problems
 }
 
 // checkVerifyDoc verifies that pkg/VERIFY.md names the signature artefact

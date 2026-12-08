@@ -265,21 +265,29 @@ func checkInstallSnippets() []string {
 			if err != nil {
 				return nil
 			}
-			for _, re := range []*regexp.Regexp{downloadPin, installPin} {
-				for _, m := range re.FindAllSubmatch(b, -1) {
-					if got := string(m[1]); got != released {
-						problems = append(problems, fmt.Sprintf(
-							"%s pins version %s in a command a reader would run; "+
-								"newest release is %s — a stale pin still succeeds, "+
-								"it just installs the wrong release",
-							path, got, released))
-					}
-				}
-			}
+			problems = append(problems, pinProblems(path, b, released)...)
 			return nil
 		})
 	}
 	sort.Strings(problems)
+	return problems
+}
+
+// pinProblems reports every install or download command in b that pins a
+// version other than released.
+func pinProblems(path string, b []byte, released string) []string {
+	var problems []string
+	for _, re := range []*regexp.Regexp{downloadPin, installPin} {
+		for _, m := range re.FindAllSubmatch(b, -1) {
+			if got := string(m[1]); got != released {
+				problems = append(problems, fmt.Sprintf(
+					"%s pins version %s in a command a reader would run; "+
+						"newest release is %s — a stale pin still succeeds, "+
+						"it just installs the wrong release",
+					path, got, released))
+			}
+		}
+	}
 	return problems
 }
 
@@ -482,26 +490,31 @@ func checkGlamaManifest() []string {
 		problems = append(problems, fmt.Sprintf(
 			"glama.json version is %s, newest CHANGELOG.md release is %s", manifest.Version, released))
 	}
-	imageTag := regexp.MustCompile(`ghcr\.io/sebastienrousseau/corralctl:([^\s"]+)`)
 	for name, cmd := range manifest.Installation {
-		for _, m := range imageTag.FindAllStringSubmatch(cmd, -1) {
-			if m[1] != manifest.Version {
-				problems = append(problems, fmt.Sprintf(
-					"glama.json installation.%s names image tag %s, its version field is %s", name, m[1], manifest.Version))
-			}
-		}
+		problems = append(problems, glamaTagProblems("installation."+name, cmd, manifest.Version)...)
 	}
 	for name, srv := range manifest.MCPServers {
 		for _, arg := range srv.Args {
-			for _, m := range imageTag.FindAllStringSubmatch(arg, -1) {
-				if m[1] != manifest.Version {
-					problems = append(problems, fmt.Sprintf(
-						"glama.json mcpServers.%s names image tag %s, its version field is %s", name, m[1], manifest.Version))
-				}
-			}
+			problems = append(problems, glamaTagProblems("mcpServers."+name, arg, manifest.Version)...)
 		}
 	}
 	sort.Strings(problems)
+	return problems
+}
+
+// glamaImageTag captures the tag of the project's container image.
+var glamaImageTag = regexp.MustCompile(`ghcr\.io/sebastienrousseau/corralctl:([^\s"]+)`)
+
+// glamaTagProblems reports every image tag in s, quoted by glama.json under
+// field, that differs from version.
+func glamaTagProblems(field, s, version string) []string {
+	var problems []string
+	for _, m := range glamaImageTag.FindAllStringSubmatch(s, -1) {
+		if m[1] != version {
+			problems = append(problems, fmt.Sprintf(
+				"glama.json %s names image tag %s, its version field is %s", field, m[1], version))
+		}
+	}
 	return problems
 }
 
@@ -543,27 +556,7 @@ func checkOSPSConsistency() []string {
 	var problems []string
 	seen := make(map[string]bool)
 	for _, raw := range ospsLink.FindAllString(text, -1) {
-		parsed, err := url.Parse(raw)
-		if err != nil {
-			problems = append(problems, fmt.Sprintf("%s: unparseable prefilled link: %v", ospsDoc, err))
-			continue
-		}
-		for key, values := range parsed.Query() {
-			if !strings.HasSuffix(key, "_justification") || len(values) == 0 {
-				continue
-			}
-			id := ospsCriterionID(strings.TrimSuffix(strings.TrimPrefix(key, "osps_"), "_justification"))
-			seen[id] = true
-			want, listed := table[id]
-			switch {
-			case !listed:
-				problems = append(problems, fmt.Sprintf(
-					"%s: prefilled link answers %s, which has no row in the tables", ospsDoc, id))
-			case want != values[0]:
-				problems = append(problems, fmt.Sprintf(
-					"%s: %s reads differently in the table and in the prefilled link", ospsDoc, id))
-			}
-		}
+		problems = append(problems, ospsLinkProblems(raw, table, seen)...)
 	}
 	for id := range table {
 		if !seen[id] {
@@ -573,6 +566,42 @@ func checkOSPSConsistency() []string {
 	}
 	sort.Strings(problems)
 	return problems
+}
+
+// ospsLinkProblems compares every justification one prefilled link carries
+// with the table, marking each criterion it answers in seen.
+func ospsLinkProblems(raw string, table map[string]string, seen map[string]bool) []string {
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return []string{fmt.Sprintf("%s: unparseable prefilled link: %v", ospsDoc, err)}
+	}
+	var problems []string
+	for key, values := range parsed.Query() {
+		if !strings.HasSuffix(key, "_justification") || len(values) == 0 {
+			continue
+		}
+		id := ospsCriterionID(strings.TrimSuffix(strings.TrimPrefix(key, "osps_"), "_justification"))
+		seen[id] = true
+		if p := ospsAnswerProblem(id, values[0], table); p != "" {
+			problems = append(problems, p)
+		}
+	}
+	return problems
+}
+
+// ospsAnswerProblem reports a prefilled answer for id that has no table row
+// or reads differently from it, or "" when the two agree.
+func ospsAnswerProblem(id, answer string, table map[string]string) string {
+	want, listed := table[id]
+	switch {
+	case !listed:
+		return fmt.Sprintf(
+			"%s: prefilled link answers %s, which has no row in the tables", ospsDoc, id)
+	case want != answer:
+		return fmt.Sprintf(
+			"%s: %s reads differently in the table and in the prefilled link", ospsDoc, id)
+	}
+	return ""
 }
 
 // ospsCriterionID turns a form field stem such as "ac_01_01" back into the
