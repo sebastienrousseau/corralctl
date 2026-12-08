@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.61] - 2026-12-08
+
 ### Added
 
 - `corralctl sync --exact` makes each destination a replica of the local
@@ -3414,7 +3416,8 @@ cron-safety overhaul.
   100 % doc coverage.
 - All tests green under `-race -count=1`.
 
-[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.60...HEAD
+[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.61...HEAD
+[0.0.61]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.60...v0.0.61
 [0.0.60]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.59...v0.0.60
 [0.0.59]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.58...v0.0.59
 [0.0.58]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.57...v0.0.58
