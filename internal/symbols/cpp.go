@@ -68,176 +68,216 @@ func cppReservedWord(name string) bool {
 
 // extractCPP scans C and C++ source code for declarations.
 func extractCPP(path string, src []byte, lang string) ([]Symbol, error) {
-	lines := codeLines(src, cppStyle)
-	isTest := cppIsTest(path)
-
-	var out []Symbol
-
-	add := func(name string, kind Kind, receiver string, line int, exported bool) {
-		out = append(out, Symbol{
-			Name:     name,
-			Kind:     kind,
-			File:     path,
-			Line:     line,
-			Receiver: receiver,
-			Exported: exported,
-			Language: lang,
-			Test:     isTest,
-		})
+	s := &cppScan{
+		path:         path,
+		lang:         lang,
+		isTest:       cppIsTest(path),
+		classes:      map[int]string{},
+		accessPublic: map[int]bool{},
 	}
+	for n, raw := range codeLines(src, cppStyle) {
+		s.line(raw, n+1)
+	}
+	return s.out, nil
+}
 
-	classes := map[int]string{}
-	accessPublic := map[int]bool{}
-	depth := 0
-	funcDepth := 0
-	pendingKeyword := ""
+// cppScan is extractCPP's state from one line to the next.
+type cppScan struct {
+	path, lang string
+	isTest     bool
+	out        []Symbol
+	// classes names the class whose body opens at each brace depth, so a
+	// declaration inside it is a method.
+	classes map[int]string
+	// accessPublic records the access a class body grants at each depth:
+	// a class starts private, a struct public, and public:/private:
+	// change it.
+	accessPublic map[int]bool
+	depth        int
+	// funcDepth is non-zero inside a function body, which holds no
+	// declarations worth reporting.
+	funcDepth int
+	// pendingKeyword is "class" or "struct" when the keyword ended its line
+	// and the name follows on the next.
+	pendingKeyword string
+}
 
-	for n, raw := range lines {
-		indent := indentOf(raw)
-		if indent < 0 {
-			continue
+// cppModifiers are the specifiers skipped before a declaration.
+var cppModifiers = []string{"extern", "static", "inline", "virtual", "explicit", "friend", "constexpr", "consteval", "volatile", "const"}
+
+func (s *cppScan) add(name string, kind Kind, receiver string, line int, exported bool) {
+	s.out = append(s.out, Symbol{
+		Name:     name,
+		Kind:     kind,
+		File:     s.path,
+		Line:     line,
+		Receiver: receiver,
+		Exported: exported,
+		Language: s.lang,
+		Test:     s.isTest,
+	})
+}
+
+// line folds one source line into the scan.
+func (s *cppScan) line(raw string, lineNo int) {
+	indent := indentOf(raw)
+	if indent < 0 {
+		return
+	}
+	if s.funcDepth > 0 {
+		s.depth += braceDelta(raw)
+		if s.depth < s.funcDepth {
+			s.funcDepth = 0
 		}
-		lineNo := n + 1
-		i := indent
+		return
+	}
+	switch {
+	case raw[indent] == '#':
+		s.directive(raw, indent, lineNo)
+	case s.access(raw[indent:]):
+	default:
+		i, exported := s.modifiers(raw, indent)
+		s.declaration(raw, indent, i, lineNo, exported)
+	}
+	s.depth += braceDelta(raw)
+}
 
-		// If we are currently inside a function implementation, don't parse declarations.
-		if funcDepth > 0 {
-			depth += braceDelta(raw)
-			if depth < funcDepth {
-				funcDepth = 0
-			}
-			continue
-		}
+// directive records a #define: a function-like macro as a function, any
+// other as a constant.
+func (s *cppScan) directive(raw string, i, lineNo int) {
+	i = skipSpace(raw, i+1)
+	end, ok := keywordAt(raw, i, "define")
+	if !ok {
+		return
+	}
+	name, after := takeIdent(raw, skipSpace(raw, end))
+	if name == "" {
+		return
+	}
+	kind := KindConst
+	if after < len(raw) && raw[after] == '(' {
+		kind = KindFunc
+	}
+	s.add(name, kind, "", lineNo, !strings.HasPrefix(name, "_"))
+}
 
-		// Preprocessor directives
-		if raw[i] == '#' {
-			i = skipSpace(raw, i+1)
-			if end, ok := keywordAt(raw, i, "define"); ok {
+// access records an access specifier and reports whether rest was one.
+func (s *cppScan) access(rest string) bool {
+	switch strings.TrimSpace(rest) {
+	case "public:":
+		s.accessPublic[s.depth] = true
+	case "private:", "protected:":
+		s.accessPublic[s.depth] = false
+	default:
+		return false
+	}
+	return true
+}
+
+// modifiers skips leading specifiers and returns where the declaration
+// starts and whether it is visible: a class member follows its access,
+// and a file-scope static is not exported.
+func (s *cppScan) modifiers(raw string, i int) (int, bool) {
+	exported := true
+	if isPub, ok := s.accessPublic[s.depth]; ok {
+		exported = isPub
+	}
+	for advanced := true; advanced; {
+		advanced = false
+		for _, mod := range cppModifiers {
+			if end, ok := keywordAt(raw, i, mod); ok {
 				i = skipSpace(raw, end)
-				name, after := takeIdent(raw, i)
-				if name != "" {
-					kind := KindConst
-					if after < len(raw) && raw[after] == '(' {
-						kind = KindFunc
-					}
-					add(name, kind, "", lineNo, !strings.HasPrefix(name, "_"))
-				}
-			}
-			depth += braceDelta(raw)
-			continue
-		}
-
-		// Access specifiers in class body
-		trimmed := strings.TrimSpace(raw[i:])
-		if trimmed == "public:" {
-			accessPublic[depth] = true
-			depth += braceDelta(raw)
-			continue
-		}
-		if trimmed == "private:" || trimmed == "protected:" {
-			accessPublic[depth] = false
-			depth += braceDelta(raw)
-			continue
-		}
-
-		// Skip common modifiers
-		exported := true
-		if isPub, ok := accessPublic[depth]; ok {
-			exported = isPub
-		}
-
-		for {
-			advanced := false
-			for _, mod := range []string{"extern", "static", "inline", "virtual", "explicit", "friend", "constexpr", "consteval", "volatile", "const"} {
-				if end, ok := keywordAt(raw, i, mod); ok {
-					i = skipSpace(raw, end)
-					advanced = true
-					if mod == "static" && depth == 0 {
-						exported = false
-					}
-				}
-			}
-			if !advanced {
-				break
-			}
-		}
-
-		switch {
-		case pendingKeyword != "":
-			name, after := takeIdent(raw, i)
-			if name != "" {
-				rest := strings.TrimSpace(raw[after:])
-				if !strings.HasPrefix(rest, ";") {
-					add(name, KindType, "", lineNo, exported && !strings.HasPrefix(name, "_"))
-					classes[depth+1] = name
-					if pendingKeyword == "class" {
-						accessPublic[depth+1] = false
-					} else {
-						accessPublic[depth+1] = true
-					}
-				}
-			}
-			pendingKeyword = ""
-
-		case matchKeyword(raw, &i, "class"), matchKeyword(raw, &i, "struct"),
-			matchKeyword(raw, &i, "union"), matchKeyword(raw, &i, "enum"):
-			i = skipSpace(raw, i)
-			if matchKeyword(raw, &i, "class") || matchKeyword(raw, &i, "struct") {
-				i = skipSpace(raw, i)
-			}
-			name, after := takeIdent(raw, i)
-			if name != "" {
-				rest := strings.TrimSpace(raw[after:])
-				// Forward declarations end with ';' before any '{'
-				if !strings.HasPrefix(rest, ";") {
-					add(name, KindType, "", lineNo, exported && !strings.HasPrefix(name, "_"))
-					classes[depth+1] = name
-					if strings.Contains(raw[indent:], "class") {
-						accessPublic[depth+1] = false
-					} else {
-						accessPublic[depth+1] = true
-					}
-				}
-			} else {
-				if strings.Contains(raw[indent:], "class") {
-					pendingKeyword = "class"
-				} else {
-					pendingKeyword = "struct"
-				}
-			}
-
-		case matchKeyword(raw, &i, "using"):
-			i = skipSpace(raw, i)
-			name, after := takeIdent(raw, i)
-			if name != "" {
-				rest := strings.TrimSpace(raw[after:])
-				if strings.HasPrefix(rest, "=") {
-					add(name, KindType, "", lineNo, exported && !strings.HasPrefix(name, "_"))
-				}
-			}
-
-		case matchKeyword(raw, &i, "namespace"):
-			i = skipSpace(raw, i)
-			_, _ = takeIdent(raw, i)
-
-		default:
-			// Function or method
-			if name, receiver, ok := cppFunctionOrMethod(raw[i:], classes[depth]); ok {
-				kind := KindFunc
-				if receiver != "" {
-					kind = KindMethod
-				}
-				add(name, kind, receiver, lineNo, exported && !strings.HasPrefix(name, "_"))
-				if strings.Contains(raw, "{") {
-					funcDepth = depth + 1
+				advanced = true
+				if mod == "static" && s.depth == 0 {
+					exported = false
 				}
 			}
 		}
-
-		depth += braceDelta(raw)
 	}
+	return i, exported
+}
 
-	return out, nil
+// declaration classifies the line from i: a name left pending by the
+// previous line, a type, an alias, a namespace, or a function.
+func (s *cppScan) declaration(raw string, indent, i, lineNo int, exported bool) {
+	switch {
+	case s.pendingKeyword != "":
+		s.pendingType(raw, i, lineNo, exported)
+	case matchKeyword(raw, &i, "class"), matchKeyword(raw, &i, "struct"),
+		matchKeyword(raw, &i, "union"), matchKeyword(raw, &i, "enum"):
+		s.typeDecl(raw, indent, i, lineNo, exported)
+	case matchKeyword(raw, &i, "using"):
+		s.alias(raw, i, lineNo, exported)
+	case matchKeyword(raw, &i, "namespace"):
+		// A namespace declares nothing a caller looks up by name.
+	default:
+		s.function(raw, i, lineNo, exported)
+	}
+}
+
+// pendingType names the type whose keyword ended the previous line.
+func (s *cppScan) pendingType(raw string, i, lineNo int, exported bool) {
+	keyword := s.pendingKeyword
+	s.pendingKeyword = ""
+	name, after := takeIdent(raw, i)
+	if name == "" || strings.HasPrefix(strings.TrimSpace(raw[after:]), ";") {
+		return
+	}
+	s.openType(name, lineNo, exported, keyword == "class")
+}
+
+// typeDecl records a class, struct, union or enum (including enum class),
+// skipping a forward declaration, which ends with ';' before any body.
+func (s *cppScan) typeDecl(raw string, indent, i, lineNo int, exported bool) {
+	i = skipSpace(raw, i)
+	if matchKeyword(raw, &i, "class") || matchKeyword(raw, &i, "struct") {
+		i = skipSpace(raw, i)
+	}
+	isClass := strings.Contains(raw[indent:], "class")
+	name, after := takeIdent(raw, i)
+	if name == "" {
+		s.pendingKeyword = "struct"
+		if isClass {
+			s.pendingKeyword = "class"
+		}
+		return
+	}
+	if strings.HasPrefix(strings.TrimSpace(raw[after:]), ";") {
+		return
+	}
+	s.openType(name, lineNo, exported, isClass)
+}
+
+// openType records a type and the body it opens one level down.
+func (s *cppScan) openType(name string, lineNo int, exported, isClass bool) {
+	s.add(name, KindType, "", lineNo, exported && !strings.HasPrefix(name, "_"))
+	s.classes[s.depth+1] = name
+	s.accessPublic[s.depth+1] = !isClass
+}
+
+// alias records `using Name = ...`, not a using-directive.
+func (s *cppScan) alias(raw string, i, lineNo int, exported bool) {
+	name, after := takeIdent(raw, skipSpace(raw, i))
+	if name != "" && strings.HasPrefix(strings.TrimSpace(raw[after:]), "=") {
+		s.add(name, KindType, "", lineNo, exported && !strings.HasPrefix(name, "_"))
+	}
+}
+
+// function records a function or method declaration and, when its body
+// opens on this line, skips that body.
+func (s *cppScan) function(raw string, i, lineNo int, exported bool) {
+	name, receiver, ok := cppFunctionOrMethod(raw[i:], s.classes[s.depth])
+	if !ok {
+		return
+	}
+	kind := KindFunc
+	if receiver != "" {
+		kind = KindMethod
+	}
+	s.add(name, kind, receiver, lineNo, exported && !strings.HasPrefix(name, "_"))
+	if strings.Contains(raw, "{") {
+		s.funcDepth = s.depth + 1
+	}
 }
 
 // cppFunctionOrMethod inspects a line to extract a function or method signature.

@@ -68,140 +68,172 @@ func javaReservedWord(name string) bool {
 
 // extractJava scans Java source code for type, method, and constant declarations.
 func extractJava(path string, src []byte, lang string) ([]Symbol, error) {
-	lines := codeLines(src, jvmStyle)
-	isTest := jvmIsTest(path)
-
-	var out []Symbol
-
-	add := func(name string, kind Kind, receiver string, line int, exported bool) {
-		out = append(out, Symbol{
-			Name:     name,
-			Kind:     kind,
-			File:     path,
-			Line:     line,
-			Receiver: receiver,
-			Exported: exported,
-			Language: lang,
-			Test:     isTest,
-		})
+	s := &javaScan{path: path, lang: lang, isTest: jvmIsTest(path), classes: map[int]string{}}
+	for n, raw := range codeLines(src, jvmStyle) {
+		s.line(raw, n+1)
 	}
+	return s.out, nil
+}
 
-	classes := map[int]string{}
-	depth := 0
+// javaScan is extractJava's state from one line to the next.
+type javaScan struct {
+	path, lang string
+	isTest     bool
+	out        []Symbol
+	// classes names the type whose body opens at each brace depth.
+	classes map[int]string
+	depth   int
+}
 
-	for n, raw := range lines {
-		indent := indentOf(raw)
-		if indent < 0 {
-			depth += braceDelta(raw)
-			continue
-		}
-		lineNo := n + 1
-		i := indent
+func (s *javaScan) add(name string, kind Kind, receiver string, line int, exported bool) {
+	s.out = append(s.out, Symbol{
+		Name:     name,
+		Kind:     kind,
+		File:     s.path,
+		Line:     line,
+		Receiver: receiver,
+		Exported: exported,
+		Language: s.lang,
+		Test:     s.isTest,
+	})
+}
 
-		// Skip annotations
-		if raw[i] == '@' {
-			if strings.HasPrefix(raw[i:], "@interface") {
-				i += len("@interface")
-				i = skipSpace(raw, i)
-				name, _ := takeIdent(raw, i)
-				if name != "" {
-					add(name, KindInterface, classes[depth], lineNo, true)
-					classes[depth+1] = name
-				}
-			}
-			depth += braceDelta(raw)
-			continue
-		}
-
-		exported := false
-		isStatic := false
-		isFinal := false
-
-		// Parse modifiers
-		for {
-			prev := i
-			if end, ok := keywordAt(raw, i, "public"); ok {
-				exported = true
-				i = skipSpace(raw, end)
-			} else if end, ok := keywordAt(raw, i, "protected"); ok {
-				exported = true
-				i = skipSpace(raw, end)
-			} else if end, ok := keywordAt(raw, i, "private"); ok {
-				exported = false
-				i = skipSpace(raw, end)
-			} else if end, ok := keywordAt(raw, i, "static"); ok {
-				isStatic = true
-				i = skipSpace(raw, end)
-			} else if end, ok := keywordAt(raw, i, "final"); ok {
-				isFinal = true
-				i = skipSpace(raw, end)
-			} else {
-				for _, mod := range []string{"abstract", "default", "synchronized", "native", "transient", "volatile", "sealed", "non-sealed"} {
-					if end, ok := keywordAt(raw, i, mod); ok {
-						i = skipSpace(raw, end)
-						break
-					}
-				}
-			}
-			if i == prev {
-				break
-			}
-		}
-
-		switch {
-		case matchKeyword(raw, &i, "class"), matchKeyword(raw, &i, "enum"), matchKeyword(raw, &i, "record"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				add(name, KindType, classes[depth], lineNo, exported)
-				classes[depth+1] = name
-			}
-
-		case matchKeyword(raw, &i, "interface"):
-			i = skipSpace(raw, i)
-			name, _ := takeIdent(raw, i)
-			if name != "" {
-				add(name, KindInterface, classes[depth], lineNo, exported)
-				classes[depth+1] = name
-			}
-
-		default:
-			// Check for constant declarations: static final ... NAME = ...
-			if isStatic && isFinal && strings.Contains(raw, "=") && !strings.Contains(raw, "(") {
-				beforeEq := strings.TrimSpace(raw[:strings.IndexByte(raw, '=')])
-				fields := strings.Fields(beforeEq)
-				if len(fields) >= 2 {
-					constName := fields[len(fields)-1]
-					if constName != "" && !javaReservedWord(constName) {
-						add(constName, KindConst, classes[depth], lineNo, exported)
-					}
-				}
-			} else if strings.Contains(raw, "(") {
-				// Method or constructor
-				parenIdx := strings.IndexByte(raw, '(')
-				beforeParen := strings.TrimSpace(raw[:parenIdx])
-				if eqIdx := strings.IndexByte(beforeParen, '='); eqIdx < 0 {
-					fields := strings.Fields(beforeParen)
-					if len(fields) >= 1 {
-						methodName := fields[len(fields)-1]
-						if methodName != "" && !javaReservedWord(methodName) {
-							// If inside a type, receiver is current class; else free
-							currentClass := classes[depth]
-							kind := KindFunc
-							if currentClass != "" {
-								kind = KindMethod
-							}
-							add(methodName, kind, currentClass, lineNo, exported)
-						}
-					}
-				}
-			}
-		}
-
-		depth += braceDelta(raw)
+// line folds one source line into the scan.
+func (s *javaScan) line(raw string, lineNo int) {
+	indent := indentOf(raw)
+	switch {
+	case indent < 0:
+	case raw[indent] == '@':
+		s.annotation(raw, indent, lineNo)
+	default:
+		s.declare(raw, javaModifiers(raw, indent), lineNo)
 	}
+	s.depth += braceDelta(raw)
+}
 
-	return out, nil
+// annotation skips an annotation, recording an @interface declaration.
+func (s *javaScan) annotation(raw string, i, lineNo int) {
+	if !strings.HasPrefix(raw[i:], "@interface") {
+		return
+	}
+	name, _ := takeIdent(raw, skipSpace(raw, i+len("@interface")))
+	if name != "" {
+		s.add(name, KindInterface, s.classes[s.depth], lineNo, true)
+		s.classes[s.depth+1] = name
+	}
+}
+
+// javaMods is what a declaration's leading modifiers say, and where the
+// declaration proper starts.
+type javaMods struct {
+	at                      int
+	exported, static, final bool
+}
+
+// javaFlagMods are the modifiers that change what is recorded, checked in
+// this order; javaOtherMods are skipped and nothing more.
+var (
+	javaFlagMods  = []string{"public", "protected", "private", "static", "final"}
+	javaOtherMods = []string{"abstract", "default", "synchronized", "native", "transient", "volatile", "sealed", "non-sealed"}
+)
+
+// javaModifiers skips modifiers from i, one per step, until none matches.
+func javaModifiers(raw string, i int) javaMods {
+	m := javaMods{at: i}
+	for {
+		prev := m.at
+		m.step(raw)
+		if m.at == prev {
+			return m
+		}
+	}
+}
+
+// step skips the first modifier that matches at m.at, if any.
+func (m *javaMods) step(raw string) {
+	for _, mod := range javaFlagMods {
+		if end, ok := keywordAt(raw, m.at, mod); ok {
+			m.apply(mod)
+			m.at = skipSpace(raw, end)
+			return
+		}
+	}
+	for _, mod := range javaOtherMods {
+		if end, ok := keywordAt(raw, m.at, mod); ok {
+			m.at = skipSpace(raw, end)
+			return
+		}
+	}
+}
+
+// apply records what a flag modifier means.
+func (m *javaMods) apply(mod string) {
+	switch mod {
+	case "public", "protected":
+		m.exported = true
+	case "private":
+		m.exported = false
+	case "static":
+		m.static = true
+	case "final":
+		m.final = true
+	}
+}
+
+// declare records the type, constant or method the line declares.
+func (s *javaScan) declare(raw string, m javaMods, lineNo int) {
+	i := m.at
+	switch {
+	case matchKeyword(raw, &i, "class"), matchKeyword(raw, &i, "enum"), matchKeyword(raw, &i, "record"):
+		s.openType(raw, i, KindType, lineNo, m.exported)
+	case matchKeyword(raw, &i, "interface"):
+		s.openType(raw, i, KindInterface, lineNo, m.exported)
+	case m.static && m.final && strings.Contains(raw, "=") && !strings.Contains(raw, "("):
+		// static final ... NAME = ...
+		s.constant(raw, lineNo, m.exported)
+	case strings.Contains(raw, "("):
+		s.method(raw, lineNo, m.exported)
+	}
+}
+
+// openType records a type named after i and the body it opens.
+func (s *javaScan) openType(raw string, i int, kind Kind, lineNo int, exported bool) {
+	name, _ := takeIdent(raw, skipSpace(raw, i))
+	if name != "" {
+		s.add(name, kind, s.classes[s.depth], lineNo, exported)
+		s.classes[s.depth+1] = name
+	}
+}
+
+// constant records the name before the line's "=".
+func (s *javaScan) constant(raw string, lineNo int, exported bool) {
+	fields := strings.Fields(raw[:strings.IndexByte(raw, '=')])
+	if len(fields) >= 2 && !javaReservedWord(fields[len(fields)-1]) {
+		s.add(fields[len(fields)-1], KindConst, s.classes[s.depth], lineNo, exported)
+	}
+}
+
+// method records the name before the line's first "(", unless an "="
+// precedes it: inside a type it is a method of that type, outside a
+// free function.
+func (s *javaScan) method(raw string, lineNo int, exported bool) {
+	beforeParen := raw[:strings.IndexByte(raw, '(')]
+	if strings.IndexByte(beforeParen, '=') >= 0 {
+		return
+	}
+	fields := strings.Fields(beforeParen)
+	if len(fields) == 0 {
+		return
+	}
+	name := fields[len(fields)-1]
+	if javaReservedWord(name) {
+		return
+	}
+	kind, owner := KindFunc, s.classes[s.depth]
+	if owner != "" {
+		kind = KindMethod
+	}
+	s.add(name, kind, owner, lineNo, exported)
 }
 
 // extractKotlin scans Kotlin source code for type, function, and property declarations.
