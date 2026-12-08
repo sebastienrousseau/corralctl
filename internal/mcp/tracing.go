@@ -80,37 +80,35 @@ func ParseTraceParent(raw string) (TraceContext, bool) {
 	if len(parts) < 4 {
 		return TraceContext{}, false
 	}
-	ver := strings.ToLower(parts[0])
-	traceID := strings.ToLower(parts[1])
-	parentID := strings.ToLower(parts[2])
-	flags := strings.ToLower(parts[3])
+	tc := TraceContext{
+		Version:    strings.ToLower(parts[0]),
+		TraceID:    strings.ToLower(parts[1]),
+		ParentID:   strings.ToLower(parts[2]),
+		TraceFlags: strings.ToLower(parts[3]),
+	}
+	if !validTraceVersion(tc.Version, len(parts)) || !validTraceFields(tc) {
+		return TraceContext{}, false
+	}
+	return tc, true
+}
 
+// validTraceVersion checks the version field of a traceparent split into
+// n dash-separated parts.
+func validTraceVersion(ver string, n int) bool {
 	// Version "ff" is explicitly forbidden by W3C specification.
 	if ver == "ff" || !isValidHex(ver, 2) {
-		return TraceContext{}, false
+		return false
 	}
-
 	// For version "00", exactly 4 parts are allowed and total length is 55.
-	if ver == "00" && len(parts) != 4 {
-		return TraceContext{}, false
-	}
+	return ver != "00" || n == 4
+}
 
-	if !isValidHex(traceID, 32) || isZeroHex(traceID) {
-		return TraceContext{}, false
-	}
-	if !isValidHex(parentID, 16) || isZeroHex(parentID) {
-		return TraceContext{}, false
-	}
-	if !isValidHex(flags, 2) {
-		return TraceContext{}, false
-	}
-
-	return TraceContext{
-		Version:    ver,
-		TraceID:    traceID,
-		ParentID:   parentID,
-		TraceFlags: flags,
-	}, true
+// validTraceFields checks the trace ID, parent ID and flags of tc: the
+// IDs must be non-zero hex of their fixed width, the flags two hex digits.
+func validTraceFields(tc TraceContext) bool {
+	return isValidHex(tc.TraceID, 32) && !isZeroHex(tc.TraceID) &&
+		isValidHex(tc.ParentID, 16) && !isZeroHex(tc.ParentID) &&
+		isValidHex(tc.TraceFlags, 2)
 }
 
 // NewTraceContext generates a fresh W3C TraceContext with cryptographically random

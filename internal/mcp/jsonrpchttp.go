@@ -164,45 +164,57 @@ func jsonrpcHTTP(next http.Handler) http.Handler {
 
 		cw := &captureWriter{ResponseWriter: w}
 		next.ServeHTTP(cw, r)
-
-		if cw.passing || cw.status < 400 {
-			cw.flush()
-			return
-		}
-		// A JSON body from the SDK is already a JSON-RPC error (the
-		// 2026-07-28 path). When it reports the method unknown it needs
-		// only the status corrected; any other JSON-RPC error it chose to
-		// send with a 4xx — a header that disagrees with the body, say —
-		// is passed on as the SDK shaped it.
-		if isJSONResponse(cw) {
-			if isMethodNotFound(cw.body.Bytes()) {
-				w.WriteHeader(http.StatusOK)
-				_, _ = w.Write(cw.body.Bytes())
-				return
-			}
-			cw.flush()
-			return
-		}
-
-		id, method, ok := jsonrpcCall(body)
-		if !ok || !refusedEnvelope(cw) {
-			cw.flush()
-			return
-		}
-		if id == nil {
-			// A notification gets no response body at all. MCP's HTTP
-			// transport says the server returns 202 with an empty body
-			// once it has accepted one.
-			w.WriteHeader(http.StatusAccepted)
-			return
-		}
-
-		code, msg := codeInvalidRequest, "Invalid Request"
-		if !jsonrpcMethods[method] {
-			code, msg = codeMethodNotFound, "Method not found: "+method
-		}
-		writeJSONRPCError(w, id, code, msg)
+		finishJSONRPC(w, cw, body)
 	})
+}
+
+// finishJSONRPC sends the inner handler's captured response for the
+// request whose body is body: unchanged when it succeeded or is not a
+// refusal this middleware rewrites, otherwise as JSON-RPC.
+func finishJSONRPC(w http.ResponseWriter, cw *captureWriter, body []byte) {
+	if cw.passing || cw.status < 400 {
+		cw.flush()
+		return
+	}
+	// A JSON body from the SDK is already a JSON-RPC error (the
+	// 2026-07-28 path). When it reports the method unknown it needs
+	// only the status corrected; any other JSON-RPC error it chose to
+	// send with a 4xx — a header that disagrees with the body, say —
+	// is passed on as the SDK shaped it.
+	if isJSONResponse(cw) {
+		relayJSONError(w, cw)
+		return
+	}
+
+	id, method, ok := jsonrpcCall(body)
+	if !ok || !refusedEnvelope(cw) {
+		cw.flush()
+		return
+	}
+	if id == nil {
+		// A notification gets no response body at all. MCP's HTTP
+		// transport says the server returns 202 with an empty body
+		// once it has accepted one.
+		w.WriteHeader(http.StatusAccepted)
+		return
+	}
+
+	code, msg := codeInvalidRequest, "Invalid Request"
+	if !jsonrpcMethods[method] {
+		code, msg = codeMethodNotFound, "Method not found: "+method
+	}
+	writeJSONRPCError(w, id, code, msg)
+}
+
+// relayJSONError passes on a JSON-RPC error body the SDK sent with a 4xx,
+// correcting the status to 200 when it reports the method unknown.
+func relayJSONError(w http.ResponseWriter, cw *captureWriter) {
+	if isMethodNotFound(cw.body.Bytes()) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(cw.body.Bytes())
+		return
+	}
+	cw.flush()
 }
 
 // writeJSONRPCError emits a JSON-RPC error response with HTTP 200.

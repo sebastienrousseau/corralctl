@@ -99,30 +99,13 @@ const noElicitationMessage = "this client does not support elicitation, so the d
 
 // Confirm implements confirmer.
 func (elicitConfirmer) Confirm(req *mcp.CallToolRequest, summary, detail string) (confirmDecision, *mcp.CallToolResult) {
-	if req == nil || req.Session == nil {
-		return confirmUnavailable, nil
-	}
-	// A client that never declared the capability cannot answer. Checking
-	// here rather than asking and failing keeps the refusal a tool error
-	// the model can read, instead of a protocol error raised by the
-	// middleware several layers up.
-	init := req.Session.InitializeParams()
-	if init == nil || init.Capabilities == nil || init.Capabilities.Elicitation == nil {
+	if !canElicit(req) {
 		return confirmUnavailable, nil
 	}
 
 	// Second pass: the answer is in the retried call.
-	if req.Params != nil {
-		if resp, ok := req.Params.InputResponses[confirmRequestID]; ok {
-			res, ok := resp.(*mcp.ElicitResult)
-			// Only an explicit accept is approval. "cancel" — the user
-			// dismissed the prompt without choosing — is not consent, and
-			// neither is a response of a shape we did not ask for.
-			if !ok || res == nil || res.Action != "accept" {
-				return confirmDenied, nil
-			}
-			return confirmApproved, nil
-		}
+	if decision, answered := elicitAnswer(req.Params); answered {
+		return decision, nil
 	}
 
 	// First pass: ask. The result carries no content, which is required —
@@ -141,6 +124,40 @@ func (elicitConfirmer) Confirm(req *mcp.CallToolRequest, summary, detail string)
 			},
 		},
 	}
+}
+
+// canElicit reports whether the caller's session can be asked anything.
+func canElicit(req *mcp.CallToolRequest) bool {
+	if req == nil || req.Session == nil {
+		return false
+	}
+	// A client that never declared the capability cannot answer. Checking
+	// here rather than asking and failing keeps the refusal a tool error
+	// the model can read, instead of a protocol error raised by the
+	// middleware several layers up.
+	init := req.Session.InitializeParams()
+	return init != nil && init.Capabilities != nil && init.Capabilities.Elicitation != nil
+}
+
+// elicitAnswer reads the confirmation answer carried by a retried call.
+// answered is false when the call carries none, so the question must
+// still be asked.
+func elicitAnswer(params *mcp.CallToolParamsRaw) (decision confirmDecision, answered bool) {
+	if params == nil {
+		return confirmAsk, false
+	}
+	resp, ok := params.InputResponses[confirmRequestID]
+	if !ok {
+		return confirmAsk, false
+	}
+	res, ok := resp.(*mcp.ElicitResult)
+	// Only an explicit accept is approval. "cancel" — the user
+	// dismissed the prompt without choosing — is not consent, and
+	// neither is a response of a shape we did not ask for.
+	if !ok || res == nil || res.Action != "accept" {
+		return confirmDenied, true
+	}
+	return confirmApproved, true
 }
 
 // repoLocks serialises mutations per repository path.

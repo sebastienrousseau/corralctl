@@ -114,47 +114,60 @@ func (s *Server) handleDoctor(ctx context.Context, _ *mcp.CallToolRequest, in do
 		return nil, DoctorOutput{}, fmt.Errorf("scan workspace: %v", err)
 	}
 
-	byVis := make(map[string]int)
-	byLang := make(map[string]int)
-	dirty := []string{}
-	unpushed := []string{}
-	worktrees := []string{}
-
+	t := doctorTally{
+		byVis:     make(map[string]int),
+		byLang:    make(map[string]int),
+		dirty:     []string{},
+		unpushed:  []string{},
+		worktrees: []string{},
+	}
 	for _, repo := range idx.Repos {
-		if repo.Visibility != "" {
-			byVis[repo.Visibility]++
-		}
-		if repo.Language != "" {
-			byLang[repo.Language]++
-		}
-		if hasLocal, _ := doctorHasLocalChanges(ctx, repo.Path); hasLocal {
-			dirty = append(dirty, repo.Name)
-		}
-		if unpublished, _ := doctorHasUnpublishedWork(ctx, repo.Path); unpublished {
-			unpushed = append(unpushed, repo.Name)
-		}
-		if wts, err := doctorListWorktrees(ctx, repo.Path); err == nil {
-			for _, wt := range wts {
-				if wt.Path != repo.Path && !wt.Bare {
-					worktrees = append(worktrees, fmt.Sprintf("%s:%s", repo.Name, wt.Path))
-				}
-			}
-		}
+		t.add(ctx, repo)
 	}
 
-	issues := len(dirty) + len(unpushed)
+	issues := len(t.dirty) + len(t.unpushed)
 	out := DoctorOutput{
 		BaseDir:       idx.Root,
 		TotalRepos:    len(idx.Repos),
-		ByVisibility:  sortedLangCounts(byVis),
-		ByLanguage:    sortedLangCounts(byLang),
-		DirtyRepos:    dirty,
-		UnpushedRepos: unpushed,
-		Worktrees:     worktrees,
+		ByVisibility:  sortedLangCounts(t.byVis),
+		ByLanguage:    sortedLangCounts(t.byLang),
+		DirtyRepos:    t.dirty,
+		UnpushedRepos: t.unpushed,
+		Worktrees:     t.worktrees,
 		Healthy:       issues == 0,
 		IssuesCount:   issues,
 	}
 	return jsonResult(out), out, nil
+}
+
+// doctorTally accumulates corral_doctor's per-repository findings.
+type doctorTally struct {
+	byVis, byLang              map[string]int
+	dirty, unpushed, worktrees []string
+}
+
+// add records one repository: its visibility and language counts, local
+// or unpublished work, and every linked worktree other than itself.
+func (t *doctorTally) add(ctx context.Context, repo RepoEntry) {
+	if repo.Visibility != "" {
+		t.byVis[repo.Visibility]++
+	}
+	if repo.Language != "" {
+		t.byLang[repo.Language]++
+	}
+	if hasLocal, _ := doctorHasLocalChanges(ctx, repo.Path); hasLocal {
+		t.dirty = append(t.dirty, repo.Name)
+	}
+	if unpublished, _ := doctorHasUnpublishedWork(ctx, repo.Path); unpublished {
+		t.unpushed = append(t.unpushed, repo.Name)
+	}
+	if wts, err := doctorListWorktrees(ctx, repo.Path); err == nil {
+		for _, wt := range wts {
+			if wt.Path != repo.Path && !wt.Bare {
+				t.worktrees = append(t.worktrees, fmt.Sprintf("%s:%s", repo.Name, wt.Path))
+			}
+		}
+	}
 }
 
 // discoverReposInput is the argument set for corral_discover_repos.

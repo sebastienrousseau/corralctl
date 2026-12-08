@@ -182,20 +182,29 @@ func (a *Auditor) rotateIfLarge(incoming int64) error {
 	// targets a file this process just created, so a missing one means a
 	// concurrent operator cleaned up and is not a failure.
 	oldest := fmt.Sprintf("%s.%d", a.path, auditLogGenerations)
-	if err := removeAuditFile(oldest); err != nil && !os.IsNotExist(err) {
+	if err := ignoreMissing(removeAuditFile(oldest)); err != nil {
 		return fmt.Errorf("remove oldest audit log: %w", err)
 	}
 	for gen := auditLogGenerations - 1; gen >= 1; gen-- {
 		from := fmt.Sprintf("%s.%d", a.path, gen)
 		to := fmt.Sprintf("%s.%d", a.path, gen+1)
-		if err := renameAuditFile(from, to); err != nil && !os.IsNotExist(err) {
+		if err := ignoreMissing(renameAuditFile(from, to)); err != nil {
 			return fmt.Errorf("rotate audit log %s: %w", from, err)
 		}
 	}
-	if err := renameAuditFile(a.path, a.path+".1"); err != nil && !os.IsNotExist(err) {
+	if err := ignoreMissing(renameAuditFile(a.path, a.path+".1")); err != nil {
 		return fmt.Errorf("rotate audit log: %w", err)
 	}
 	return nil
+}
+
+// ignoreMissing maps a not-exist error to nil and returns any other
+// error unchanged.
+func ignoreMissing(err error) error {
+	if os.IsNotExist(err) {
+		return nil
+	}
+	return err
 }
 
 // Path returns the log path the Auditor is writing to. Exposed for the

@@ -91,10 +91,42 @@ func (s *Server) registerSymbolTools() {
 // handleFindSymbol resolves a symbol across one repository or all of them.
 func (s *Server) handleFindSymbol(ctx context.Context, _ *mcp.CallToolRequest, in findSymbolInput) (*mcp.CallToolResult, FindSymbolOutput, error) {
 	s.noteSymbolQuery()
-	if strings.TrimSpace(in.Name) == "" {
-		return nil, FindSymbolOutput{}, fmt.Errorf("name must not be empty")
+	query, err := buildSymbolQuery(in)
+	if err != nil {
+		return nil, FindSymbolOutput{}, err
 	}
 
+	idx, err := s.scan()
+	if err != nil {
+		return nil, FindSymbolOutput{}, fmt.Errorf("scan workspace: %v", err)
+	}
+	targets, err := symbolTargets(idx, in.Repo)
+	if err != nil {
+		return nil, FindSymbolOutput{}, err
+	}
+
+	var search symbolSearch
+	search.run(ctx, s, targets, query)
+
+	if err := ctx.Err(); err != nil {
+		//nolint:nilerr // deliberate: cancellation is a tool result, not an error
+		return toolError("cancelled after %d repositories", search.scanned), FindSymbolOutput{
+			Query:              in.Name,
+			RepositoriesSearch: search.scanned,
+			Symbols:            []SymbolHit{},
+			Note:               "Cancelled before every repository was searched; the counts are partial.",
+		}, nil
+	}
+	body := findSymbolBody(in, &search)
+	return jsonResult(body), body, nil
+}
+
+// buildSymbolQuery validates corral_find_symbol's arguments and turns
+// them into a symbols.Query.
+func buildSymbolQuery(in findSymbolInput) (symbols.Query, error) {
+	if strings.TrimSpace(in.Name) == "" {
+		return symbols.Query{}, fmt.Errorf("name must not be empty")
+	}
 	query := symbols.Query{
 		Name:         in.Name,
 		Substring:    in.Substring,
@@ -104,142 +136,198 @@ func (s *Server) handleFindSymbol(ctx context.Context, _ *mcp.CallToolRequest, i
 	if in.Kind != "" {
 		kind, err := symbols.ParseKind(in.Kind)
 		if err != nil {
-			return nil, FindSymbolOutput{}, err
+			return symbols.Query{}, err
 		}
 		query.Kind = kind
 	}
+	return query, nil
+}
 
-	idx, err := s.scan()
+// symbolTargets returns the repositories to search: every one in idx, or
+// only the one repo resolves to when it is set.
+func symbolTargets(idx *Index, repo string) ([]RepoEntry, error) {
+	if repo == "" {
+		return idx.Repos, nil
+	}
+	match, err := idx.Find(repo)
 	if err != nil {
-		return nil, FindSymbolOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, err
 	}
+	return []RepoEntry{*match}, nil
+}
 
-	targets := idx.Repos
-	if in.Repo != "" {
-		match, err := idx.Find(in.Repo)
-		if err != nil {
-			return nil, FindSymbolOutput{}, err
-		}
-		targets = []RepoEntry{*match}
-	}
+// symbolSearch collects corral_find_symbol's results from its workers.
+type symbolSearch struct {
+	mu        sync.Mutex
+	hits      []SymbolHit
+	truncated []string
+	scanned   int
+	next      atomic.Int64
+}
 
-	var (
-		mu        sync.Mutex
-		hits      []SymbolHit
-		truncated []string
-		scanned   int
-		next      atomic.Int64
-		wg        sync.WaitGroup
-	)
+// run searches targets for query on at most repoFanOut workers and
+// returns once every worker has stopped.
+func (ss *symbolSearch) run(ctx context.Context, s *Server, targets []RepoEntry, query symbols.Query) {
 	workers := repoFanOut()
 	if workers > len(targets) {
 		workers = len(targets)
 	}
-
+	var wg sync.WaitGroup
 	wg.Add(workers)
 	for w := 0; w < workers; w++ {
 		go func() {
 			defer wg.Done()
-			for {
-				i := int(next.Add(1)) - 1
-				if i >= len(targets) || ctx.Err() != nil {
-					return
-				}
-				repo := &targets[i]
-				res, err := s.symbolsFor(ctx, repo)
-				if err != nil {
-					continue
-				}
-				red := repo.Redacted()
-
-				var local []SymbolHit
-				for _, sym := range res.Symbols {
-					if !query.Match(sym) {
-						continue
-					}
-					local = append(local, SymbolHit{
-						Repo:     red.RelPath,
-						Symbol:   sanitize.Untrusted(sym.Qualified(), maxEntryName),
-						Kind:     sym.Kind,
-						File:     sanitize.Untrusted(sym.File, maxEntryPath),
-						Line:     sym.Line,
-						Exported: sym.Exported,
-						Language: sym.Language,
-						Test:     sym.Test,
-					})
-				}
-
-				mu.Lock()
-				scanned++
-				if res.Truncated {
-					truncated = append(truncated, red.RelPath)
-				}
-				hits = append(hits, local...)
-				mu.Unlock()
-			}
+			ss.work(ctx, s, targets, query)
 		}()
 	}
 	wg.Wait()
+}
 
-	if err := ctx.Err(); err != nil {
-		//nolint:nilerr // deliberate: cancellation is a tool result, not an error
-		return toolError("cancelled after %d repositories", scanned), FindSymbolOutput{
-			Query:              in.Name,
-			RepositoriesSearch: scanned,
-			Symbols:            []SymbolHit{},
-			Note:               "Cancelled before every repository was searched; the counts are partial.",
-		}, nil
+// work claims repositories one at a time until none are left or ctx is
+// done. A repository whose index cannot be built is skipped.
+func (ss *symbolSearch) work(ctx context.Context, s *Server, targets []RepoEntry, query symbols.Query) {
+	for {
+		i := int(ss.next.Add(1)) - 1
+		if i >= len(targets) || ctx.Err() != nil {
+			return
+		}
+		repo := &targets[i]
+		res, err := s.symbolsFor(ctx, repo)
+		if err != nil {
+			continue
+		}
+		red := repo.Redacted()
+		ss.record(red.RelPath, res.Truncated, matchSymbols(res.Symbols, query, red.RelPath))
 	}
-	sort.Strings(truncated)
+}
 
-	sort.SliceStable(hits, func(i, j int) bool {
-		if hits[i].Exported != hits[j].Exported {
-			return hits[i].Exported
-		}
-		if hits[i].Repo != hits[j].Repo {
-			return hits[i].Repo < hits[j].Repo
-		}
-		if hits[i].File != hits[j].File {
-			return hits[i].File < hits[j].File
-		}
-		return hits[i].Line < hits[j].Line
-	})
+// record adds one searched repository's hits under the lock.
+func (ss *symbolSearch) record(relPath string, truncated bool, local []SymbolHit) {
+	ss.mu.Lock()
+	defer ss.mu.Unlock()
+	ss.scanned++
+	if truncated {
+		ss.truncated = append(ss.truncated, relPath)
+	}
+	ss.hits = append(ss.hits, local...)
+}
 
-	limit := in.Limit
+// matchSymbols returns a sanitised hit, attributed to the redacted
+// repository path repo, for every symbol query matches.
+func matchSymbols(syms []symbols.Symbol, query symbols.Query, repo string) []SymbolHit {
+	var local []SymbolHit
+	for _, sym := range syms {
+		if !query.Match(sym) {
+			continue
+		}
+		local = append(local, SymbolHit{
+			Repo:     repo,
+			Symbol:   sanitize.Untrusted(sym.Qualified(), maxEntryName),
+			Kind:     sym.Kind,
+			File:     sanitize.Untrusted(sym.File, maxEntryPath),
+			Line:     sym.Line,
+			Exported: sym.Exported,
+			Language: sym.Language,
+			Test:     sym.Test,
+		})
+	}
+	return local
+}
+
+// lessSymbolHit orders hits exported first, then by repository, file and
+// line.
+func lessSymbolHit(a, b SymbolHit) bool {
+	if a.Exported != b.Exported {
+		return a.Exported
+	}
+	if a.Repo != b.Repo {
+		return a.Repo < b.Repo
+	}
+	if a.File != b.File {
+		return a.File < b.File
+	}
+	return a.Line < b.Line
+}
+
+// symbolLimit clamps a requested page size into [1, maxPageSize],
+// defaulting a non-positive request to defaultPageSize.
+func symbolLimit(limit int) int {
 	if limit <= 0 {
 		limit = defaultPageSize
 	}
 	if limit > maxPageSize {
 		limit = maxPageSize
 	}
+	return limit
+}
+
+// findSymbolBody sorts and pages a completed search into the tool output.
+func findSymbolBody(in findSymbolInput, search *symbolSearch) FindSymbolOutput {
+	truncated := search.truncated
+	sort.Strings(truncated)
+
+	hits := search.hits
+	sort.SliceStable(hits, func(i, j int) bool { return lessSymbolHit(hits[i], hits[j]) })
+
+	limit := symbolLimit(in.Limit)
 	total := len(hits)
 	if len(hits) > limit {
 		hits = hits[:limit]
 	}
-
 	if hits == nil {
 		hits = []SymbolHit{}
 	}
 
 	body := FindSymbolOutput{
 		Query:              in.Name,
-		RepositoriesSearch: scanned,
+		RepositoriesSearch: search.scanned,
 		TotalMatched:       total,
 		Returned:           len(hits),
 		Symbols:            hits,
 	}
-	if total == 0 {
-		body.Note = "No match. Symbols come from " + strings.Join(symbols.Languages(), ", ") +
-			" sources only; try substring:true, or include_tests:true if it is declared in a test."
-	}
-	if total > len(hits) {
-		body.Note = "More matches than the limit; narrow with kind, repo or exported_only."
-	}
+	body.Note = findSymbolNote(total, len(hits))
 	if len(truncated) > 0 {
 		body.IndexesTruncated = truncated
 		body.IndexesTruncatedNote = "These repositories exceeded the per-repository file or symbol cap; their results are incomplete."
 	}
-	return jsonResult(body), body, nil
+	return body
+}
+
+// findSymbolNote explains an empty or limited result, and is empty
+// otherwise.
+func findSymbolNote(total, returned int) string {
+	note := ""
+	if total == 0 {
+		note = "No match. Symbols come from " + strings.Join(symbols.Languages(), ", ") +
+			" sources only; try substring:true, or include_tests:true if it is declared in a test."
+	}
+	if total > returned {
+		note = "More matches than the limit; narrow with kind, repo or exported_only."
+	}
+	return note
+}
+
+// tallySymbols counts the non-test declarations by kind and collects the
+// sanitised names of the exported types (and interfaces) and functions.
+func tallySymbols(syms []symbols.Symbol) (byKind map[symbols.Kind]int, exportedTypes, exportedFuncs []string) {
+	byKind = map[symbols.Kind]int{}
+	for _, sym := range syms {
+		if sym.Test {
+			continue
+		}
+		byKind[sym.Kind]++
+		if !sym.Exported {
+			continue
+		}
+		name := sanitize.Untrusted(sym.Qualified(), maxEntryName)
+		switch sym.Kind {
+		case symbols.KindType, symbols.KindInterface:
+			exportedTypes = append(exportedTypes, name)
+		case symbols.KindFunc:
+			exportedFuncs = append(exportedFuncs, name)
+		}
+	}
+	return byKind, exportedTypes, exportedFuncs
 }
 
 // handleRepoOverview summarises one repository in a single call.
@@ -258,24 +346,7 @@ func (s *Server) handleRepoOverview(ctx context.Context, _ *mcp.CallToolRequest,
 		return nil, RepoOverviewOutput{}, fmt.Errorf("index %s: %v", match.Redacted().RelPath, err)
 	}
 
-	byKind := map[symbols.Kind]int{}
-	var exportedTypes, exportedFuncs []string
-	for _, sym := range res.Symbols {
-		if sym.Test {
-			continue
-		}
-		byKind[sym.Kind]++
-		if !sym.Exported {
-			continue
-		}
-		name := sanitize.Untrusted(sym.Qualified(), maxEntryName)
-		switch sym.Kind {
-		case symbols.KindType, symbols.KindInterface:
-			exportedTypes = append(exportedTypes, name)
-		case symbols.KindFunc:
-			exportedFuncs = append(exportedFuncs, name)
-		}
-	}
+	byKind, exportedTypes, exportedFuncs := tallySymbols(res.Symbols)
 	sort.Strings(exportedTypes)
 	sort.Strings(exportedFuncs)
 
