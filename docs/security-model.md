@@ -341,7 +341,12 @@ and `TestFsmonitorHookIsDisarmed`, `TestFileProtocolSubmodulesStayRefused` and
 ## 5. Assumptions
 
 - The user's `GITHUB_TOKEN` has only the scopes corralctl needs
-  (`repo`, `read:user`). corralctl does not need `write:*` scopes.
+  (`repo`, `read:user`). corralctl does not need `write:*` scopes. `repo`
+  already grants write access, which `adopt` (creating a remote) and
+  `deps` (merging) use.
+- A mirror target's token (`GITEA_TOKEN`, `GITLAB_TOKEN` and the others
+  the README lists) carries that forge's write scope, since `sync` creates
+  repositories and pushes there. It is sent only to that forge's origin.
 - `git` is installed and version ≥ 2.31. Credentials reach git as
   `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_0` environment entries
   (`internal/git/clone_pull.go`, `internal/git/mirror.go`), which git
