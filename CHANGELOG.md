@@ -6,6 +6,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- corralctl no longer runs a program named in a clone's own git config.
+  A clean filter in `.git/config` ran on the ordinary `git status` that
+  `status`, `prune`'s safety check and the MCP index run in every clone,
+  and the four `-c` hardening flags could not stop it. corralctl now
+  reads a clone's local and worktree config itself before running git
+  there, and refuses when it names a filter driver, credential helper,
+  `core.sshCommand`, diff or merge driver, `submodule.<name>.update`
+  command or include. The refusal names the keys, never their values.
+  Trust a clone from your global config with
+  `git config --global --add corral.trustLocalConfig <path>`, or `*`
+  for all. None of the 241 clones in the maintainer's workspace is
+  refused. Signing and signature checks are also forced off, so a
+  `gpg.program` a clone names never runs.
+
 ## [0.0.60] - 2026-12-08
 
 ### Fixed

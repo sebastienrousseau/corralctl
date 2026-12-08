@@ -278,12 +278,26 @@ and any fsmonitor command a clone's config names (`-c core.fsmonitor=false`),
 disallowing external protocol helper execution (`-c protocol.ext.allow=never`),
 and refusing local-path submodule URLs (`-c protocol.file.allow=user`,
 CVE-2022-39253), whatever the user's or the repository's config says.
-Cloning or updating an untrusted repository cannot trigger local code execution
-via embedded hooks. The child environment also drops `GIT_DIR`,
+Signing and signature checks are off (`commit.gpgSign`, `push.gpgSign`,
+`log.showSignature`), so a `gpg.program` a clone names never runs.
+
+Some keys cannot be disarmed that way without discarding the user's own
+global settings: a filter driver (`filter.<name>.clean` runs on an ordinary
+`git status`), a credential helper, `core.sshCommand`, a diff or merge
+driver, an include. Before running git in an existing clone, corralctl
+reads that clone's local and worktree config files itself, which runs
+nothing, and refuses when they set one of those keys, naming the keys and
+never their values. The user opts a clone back in from their global config
+only (`git config --global --add corral.trustLocalConfig <path>`, or `*`
+for all), as git's own `safe.directory` works, so a clone cannot trust
+itself. The child environment also drops `GIT_DIR`,
 `GIT_WORK_TREE`, `GIT_INDEX_FILE` and the other variables that would point git
 at a different repository than the one named with `-C`.
 
 **Evidence.** `hardeningArgs` and `childEnv` in `internal/git/env.go`,
+`checkLocalConfig` in `internal/git/trust.go` with
+`TestLocalConfigProgramDoesNotRun` and `TestRunnersRefuseUntrustedConfig`
+in `internal/git/trust_test.go`,
 `TestGitHooksAreDisarmedDuringOperations` in `internal/git/hardening_test.go`,
 and `TestFsmonitorHookIsDisarmed`, `TestFileProtocolSubmodulesStayRefused` and
 `TestChildEnvIgnoresRepositoryRedirects` in `internal/git/env_test.go`.
@@ -301,7 +315,9 @@ and `TestFsmonitorHookIsDisarmed`, `TestFileProtocolSubmodulesStayRefused` and
 - **Execution of untrusted git hooks or external helpers**: mitigated by
   enforcing `-c core.hooksPath=/dev/null`, `-c core.fsmonitor=false`,
   `-c protocol.ext.allow=never` and `-c protocol.file.allow=user` on all
-  automated git subprocess invocations (C8).
+  automated git subprocess invocations, and by refusing to run git in a
+  clone whose own config names a program (a filter, credential helper,
+  `core.sshCommand`) unless the user's global config trusts it (C8).
 - **Cross-origin attacks and unauthorized MCP access**: mitigated by
   bearer-token authentication (required for any routable bind), an `Origin`
   allowlist that trusts nothing by default, and loopback binding

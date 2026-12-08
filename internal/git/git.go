@@ -185,6 +185,9 @@ func submodulesHaveUnpublishedWork(ctx context.Context, targetDir string) (bool,
 }
 
 func gitOutput(ctx context.Context, targetDir string, args ...string) (string, error) {
+	if err := checkLocalConfig(targetDir); err != nil {
+		return "", err
+	}
 	fullArgs := append(hardened("-C", targetDir), args...)
 	cmd := exec.CommandContext(ctx, gitBinary, fullArgs...) // #nosec G204 -- fixed git binary and structured arguments
 	// Inspection only: these commands present no credential.

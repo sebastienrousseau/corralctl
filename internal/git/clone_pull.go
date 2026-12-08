@@ -153,6 +153,9 @@ type PullOptions struct {
 //     separate `git submodule update --init --recursive` step whose
 //     error is logged but not returned.
 func Pull(ctx context.Context, targetDir string, opts PullOptions) error {
+	if err := checkLocalConfig(targetDir); err != nil {
+		return err
+	}
 	if reason := pullRefusal(ctx, targetDir); reason != "" {
 		return fmt.Errorf("%w in %s: %s", ErrPullRefused, filepath.Base(targetDir), reason)
 	}
@@ -197,6 +200,9 @@ func Pull(ctx context.Context, targetDir string, opts PullOptions) error {
 // targetDir as a separate subprocess. Exposed indirectly via Pull's
 // IgnoreSubmoduleFailures branch.
 func updateSubmodules(ctx context.Context, targetDir string, credential CredentialFunc) error {
+	if err := checkLocalConfig(targetDir); err != nil {
+		return err
+	}
 	args := hardened("-C", targetDir, "submodule", "update", "--init", "--recursive")
 	// #nosec G204 -- fixed binary; controlled args.
 	cmd := exec.CommandContext(ctx, gitBinary, args...)

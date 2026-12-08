@@ -1083,6 +1083,12 @@ crossing a privilege boundary. Full detail in
   omit their arguments so a URL-embedded credential cannot reach a log.
 - **Git runs non-interactively, always.** `GIT_TERMINAL_PROMPT=0` and
   friends, so an unattended run fails rather than hanging on a prompt.
+- **A clone's own config cannot run a program.** Hooks and fsmonitor are
+  disarmed on every call. A clone whose local config names a filter
+  driver, credential helper, `core.sshCommand` or include is refused, with
+  the keys named, until you trust it from your global config:
+  `git config --global --add corral.trustLocalConfig /path/to/clone`
+  (or `*` for every clone).
 - **Destructive operations refuse without evidence.** `prune` and
   `corral_delete_repo` decline when a clone holds uncommitted, unpushed,
   stashed, submodule or *gitignored* work — the last because `git status`
