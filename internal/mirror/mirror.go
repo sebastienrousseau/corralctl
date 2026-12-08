@@ -151,6 +151,8 @@ const (
 	ActionSkip   = "SKIP"
 	ActionDryRun = "DRY-RUN"
 	ActionError  = "ERROR"
+	// ActionOK is a destination that passed sync --check.
+	ActionOK = "OK"
 )
 
 // Summary counts a run.
@@ -164,12 +166,15 @@ type Summary struct {
 	// Errors counts pairs that failed, plus destinations that could not
 	// be used at all.
 	Errors int `json:"errors"`
+	// Checked counts destinations that passed sync --check.
+	Checked int `json:"checked,omitempty"`
 }
 
 type counters struct {
 	mirrored atomic.Int64
 	skipped  atomic.Int64
 	errors   atomic.Int64
+	checked  atomic.Int64
 	report   func(Result)
 }
 
@@ -181,6 +186,8 @@ func (c *counters) emit(r Result) {
 		c.skipped.Add(1)
 	case ActionError:
 		c.errors.Add(1)
+	case ActionOK:
+		c.checked.Add(1)
 	}
 	if c.report != nil {
 		c.report(r)

@@ -27,8 +27,10 @@ var (
 	syncOutput      string
 	syncExact       bool
 	syncVerify      bool
+	syncCheck       bool
 	syncWalk        = mirror.Walk
 	syncRun         = mirror.Run
+	syncCheckRun    = mirror.CheckDestinations
 	syncToken       = forge.Token
 	// asTarget is a seam: every registered forge is a Target today, so the
 	// refusal below is unreachable without one, and an unreachable error
@@ -61,6 +63,13 @@ upstream is refused, since forcing it would rewind the destination.
 --verify lists every branch and tag on the destination after the push and
 fails the repository on any difference from the local clone, so exit 0
 means parity was observed, not assumed.
+
+--check pushes nothing: for each destination it confirms the token
+authenticates, then that git can reach the forge, with a read-only
+ls-remote of the URL a clone already records for it. A forge can answer
+its API while its git transport is unreachable, as when it advertises an
+SSH port its host no longer listens on. A destination no clone has been
+mirrored to yet is reported as untested.
 
 Local means the clone's own branches (refs/heads). An upstream branch the
 clone holds only as origin/<name> is not pushed, and the prune deletes it
@@ -126,6 +135,9 @@ uses your keys instead.`,
 		if err != nil {
 			return fmt.Errorf("scanning %s: %w", root, err)
 		}
+		if syncCheck {
+			return runSyncCheck(ctx, repos, dests)
+		}
 		if len(repos) == 0 {
 			diag.Warnf("corralctl sync: no repositories under %s", root)
 			return nil
@@ -156,6 +168,20 @@ uses your keys instead.`,
 		}
 		return nil
 	},
+}
+
+// runSyncCheck checks every destination and fails when any failed.
+func runSyncCheck(ctx context.Context, repos []mirror.Repo, dests []mirror.Destination) error {
+	printer := newSyncPrinter(syncOutput)
+	summary := syncCheckRun(ctx, mirror.Options{Repos: repos, Destinations: dests, Report: printer.report})
+	if err := printer.finish(summary); err != nil {
+		return err
+	}
+	diag.Infof("corralctl sync --check: %d ok, %d untested, %d failed", summary.Checked, summary.Skipped, summary.Errors)
+	if summary.Errors > 0 {
+		return fmt.Errorf("%d destination(s) failed the check; see the ERROR lines above", summary.Errors)
+	}
+	return nil
 }
 
 // destinationSpec is one parsed --to value.
@@ -288,6 +314,7 @@ func init() {
 	syncCmd.Flags().StringVar(&syncOutput, "output", string(engine.OutputText), "output format: text, json, ndjson")
 	syncCmd.Flags().StringVar(&authMode, "auth", string(github.AuthModeAuto), "GitHub authentication mode: auto, token, gh")
 	syncCmd.Flags().BoolVar(&syncExact, "exact", false, "force branches too, making each destination a replica of the local clone")
+	syncCmd.Flags().BoolVar(&syncCheck, "check", false, "push nothing: check that each destination authenticates and that git can reach it")
 	syncCmd.Flags().BoolVar(&syncVerify, "verify", false, "after pushing, compare every branch and tag on the destination with the local clone")
 	syncCmd.Flags().DurationVar(&apiRequestTimeout, "api-request-timeout", 30*time.Second, "deadline for a single forge API request")
 	rootCmd.AddCommand(syncCmd)

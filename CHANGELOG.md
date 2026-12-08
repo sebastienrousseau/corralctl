@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `corralctl sync --check` checks each destination without pushing: that
+  the token authenticates, and that git can reach the forge, with a
+  read-only `ls-remote` of the URL a clone already records for it. The API
+  answering does not show the second: the Gitea that advertised SSH port 22
+  after its host moved to 2222 passed authentication and failed every
+  push. A destination no clone has been mirrored to yet is reported as
+  untested rather than passed. Exit status is non-zero when any check
+  fails.
+
 ### Fixed
 
 - Java symbol search no longer reports calls as declarations. The Java
