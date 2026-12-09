@@ -38,7 +38,7 @@ LDFLAGS = -s -w \
 
 .PHONY: all build docs install uninstall install-smoke test test-race vet lint \
         clean format sbom-check sbom-fix example-check doc-check spdx-check pkg-check eval staticcheck race-hard bench claims-check \
-        docs-lint help demo vuln-check check complexity-check complexity-update mutation
+        docs-lint help demo vuln-check check complexity-check complexity-update mutation mutation-refusals
 
 VHS ?= $(shell which vhs 2>/dev/null || echo /opt/homebrew/bin/vhs)
 
@@ -176,6 +176,10 @@ GREMLINS_VERSION ?= v0.8.0
 PKG ?= ./internal/mirror
 mutation:
 	go run github.com/go-gremlins/gremlins/cmd/gremlins@$(GREMLINS_VERSION) unleash --workers 4 $(PKG)
+
+## mutation-refusals: mutation-test only the files behind prune, delete and migrate refusals
+mutation-refusals:
+	GREMLINS_VERSION=$(GREMLINS_VERSION) scripts/mutation_refusals.sh
 
 ## lint: run golangci-lint
 lint:

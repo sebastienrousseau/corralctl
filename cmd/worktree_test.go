@@ -604,7 +604,7 @@ func TestWorktreePruneReportsOnlyWhatItDoes(t *testing.T) {
 	resetWorktreeFlags()
 	worktreePruneDryRun = true
 	out, err := run()
-	if err != nil || strings.Contains(out, "checkout-wt") || !strings.Contains(out, "3 would prune") {
+	if err != nil || strings.Contains(out, "checkout-wt") || !strings.Contains(out, "Summary: 4 checked, 3 would prune") {
 		t.Fatalf("dry run listed a worktree it would not touch (err %v):\n%s", err, out)
 	}
 
@@ -617,7 +617,7 @@ func TestWorktreePruneReportsOnlyWhatItDoes(t *testing.T) {
 	for _, want := range []string{
 		"Pruned /path/missing-wt", "Pruned /tmp/scratchpad/clean-wt",
 		"Refused /tmp/scratchpad/dirty-wt", "use --force",
-		"4 checked, 2 pruned, 1 refused",
+		"Summary: 4 checked, 2 pruned, 1 refused",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
@@ -638,8 +638,11 @@ func TestWorktreePruneReportsOnlyWhatItDoes(t *testing.T) {
 	if jerr := json.Unmarshal([]byte(out), &res); jerr != nil || err == nil {
 		t.Fatalf("json %v, err %v:\n%s", jerr, err, out)
 	}
-	if res.TotalPruned != 2 || res.TotalRefused != 1 || len(res.Worktrees) != 3 {
+	if res.TotalChecked != 4 || res.TotalPruned != 2 || res.TotalRefused != 1 || len(res.Worktrees) != 3 {
 		t.Errorf("json result %+v", res)
+	}
+	if err.Error() != "worktree prune: git refused 1 of 3 worktree(s)" {
+		t.Errorf("refusal error %q does not count what was attempted", err)
 	}
 
 	// A failed `git worktree prune` leaves the missing worktree registered.
@@ -658,5 +661,17 @@ func TestWorktreePruneReportsOnlyWhatItDoes(t *testing.T) {
 	out, _ = run()
 	if strings.Contains(out, "missing-wt") || !strings.Contains(out, "2 would prune") {
 		t.Errorf("--temp-only listed a non-temporary worktree:\n%s", out)
+	}
+
+	// A repository with no candidate is left alone: git worktree prune is
+	// not run on it at all.
+	resetWorktreeFlags()
+	worktreeListOp = func(context.Context, string) ([]git.WorktreeInfo, error) {
+		return []git.WorktreeInfo{{Path: "/path/alpha", Branch: "main"}, {Path: "/path/checkout-wt", Branch: "work"}}, nil
+	}
+	pruned := 0
+	worktreePruneOp = func(context.Context, string) error { pruned++; return nil }
+	if out, err = run(); err != nil || pruned != 0 || !strings.Contains(out, "No stale or temporary worktrees found.") {
+		t.Errorf("ran git worktree prune %d time(s) with nothing to prune (err %v):\n%s", pruned, err, out)
 	}
 }

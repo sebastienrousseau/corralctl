@@ -148,9 +148,21 @@ direct calls.
 Coverage shows that a line ran, not that a test would notice it change.
 `make mutation PKG=./internal/<pkg>` runs gremlins over one package and
 lists each surviving mutant (`LIVED`): a missing boundary test, or an
-equivalent change no input can observe. It is run by hand on the packages
-that guard refusals, not in CI; `internal/mirror` kills 87 of 91 viable
-mutants, and the four that live are equivalent.
+equivalent change no input can observe. It is run by hand, not in CI.
+`internal/mirror` kills 87 of 91 viable mutants, and the four that live are
+equivalent.
+
+`make mutation-refusals` runs it over only the files behind the refusals:
+prune (`cmd/worktree.go`, `internal/mcp/mutations_worktree.go`),
+`corral_delete_repo` (`internal/mcp/mutations_delete.go`,
+`internal/mcp/index_path.go`), `migrateLegacy`
+(`internal/engine/migration.go`) and the git evidence they decide on
+(`internal/git/status.go`, `internal/git/git.go`). Four mutants live, all
+equivalent: two `>` to `>=` on a truncation that yields the same slice
+(`cmd/worktree.go` `printWorktreeEntry`, `internal/git/git.go`
+`HasIgnoredContent`), a `>= 0` to `> 0` in `CanonicalRemote` whose skipped
+branch falls through to the same result, and the exact 60-day dormancy
+boundary, which no test can hit against the wall clock.
 
 Two properties the suite deliberately enforces:
 
