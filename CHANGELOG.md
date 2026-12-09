@@ -6,6 +6,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.65] - 2026-12-09
+
+### Fixed
+
+- `corralctl sync` no longer skips a repository whose `HEAD` names a
+  branch the forge renamed away. Emptiness was decided from `HEAD` alone,
+  so a clone that had followed a `master` to `main` rename upstream, with
+  every other branch and tag in place, was reported as "empty repository
+  (no commits yet)" and left out: its destination fell behind while the
+  run, `--verify` included, exited 0. A repository is now empty only when
+  `HEAD` does not resolve and it has no branch or tag.
+- A cancelled `corralctl sync` no longer starts work on another
+  repository. The dispatch loop could still hand a repository to an idle
+  worker after cancellation, which then contacted the forge and counted
+  an error.
+
+### Added
+
+- `make mutation-refusals` mutation-tests the code behind the `prune`,
+  `corral_delete_repo` and `migrateLegacy` refusals and the git evidence
+  they decide on. The tests it led to include the "never delete the
+  workspace root" refusal under a symlinked workspace root.
+
 ## [0.0.64] - 2026-12-09
 
 ### Fixed
@@ -3518,7 +3541,8 @@ cron-safety overhaul.
   100 % doc coverage.
 - All tests green under `-race -count=1`.
 
-[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.64...HEAD
+[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.65...HEAD
+[0.0.65]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.64...v0.0.65
 [0.0.64]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.63...v0.0.64
 [0.0.63]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.62...v0.0.63
 [0.0.62]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.61...v0.0.62
