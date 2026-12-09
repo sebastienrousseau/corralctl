@@ -461,3 +461,54 @@ func indexOf(s, sub string) int {
 	}
 	return -1
 }
+
+// blockingTarget holds every EnsureRepo until release closes, after
+// telling started that one is in progress.
+type blockingTarget struct {
+	*fakeTarget
+	started chan struct{}
+	release chan struct{}
+}
+
+func (b *blockingTarget) EnsureRepo(ctx context.Context, owner string, spec forge.RepoSpec, opts forge.TargetOptions) (forge.Remote, error) {
+	b.started <- struct{}{}
+	<-b.release
+	return b.fakeTarget.EnsureRepo(ctx, owner, spec, opts)
+}
+
+// TestRunStopsEnqueueingWhenCancelledMidRun: a cancellation that arrives
+// while the only worker is busy stops the remaining repositories from
+// being handed out, so only the one already in progress is attempted.
+func TestRunStopsEnqueueingWhenCancelledMidRun(t *testing.T) {
+	withSeams(t)
+	tg := &blockingTarget{fakeTarget: &fakeTarget{login: "me", remote: okRemote()},
+		started: make(chan struct{}, 1), release: make(chan struct{})}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	repos := []Repo{{Name: "a", Path: "/a"}, {Name: "b", Path: "/b"}, {Name: "c", Path: "/c"}}
+	done := make(chan Summary)
+	go func() {
+		done <- Run(ctx, Options{Repos: repos, Destinations: []Destination{dest("gitlab", "gitlab.example.com", tg)}, Concurrency: 1, Timeout: time.Minute})
+	}()
+	<-tg.started
+	cancel()
+	close(tg.release)
+	<-done
+	if n := tg.calls(); n != 1 {
+		t.Fatalf("attempted %d repositories after cancellation, want only the one in progress", n)
+	}
+}
+
+// TestProcessOneDropsWorkAfterCancellation: a repository that reaches a
+// worker after cancellation never reaches the forge.
+func TestProcessOneDropsWorkAfterCancellation(t *testing.T) {
+	withSeams(t)
+	tg := &fakeTarget{login: "me", remote: okRemote()}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	c := &counters{}
+	processOne(ctx, Repo{Name: "a", Path: "/a"}, []resolved{{Destination: dest("gitlab", "gitlab.example.com", tg), login: "me", brk: &breaker{}}}, Options{Timeout: time.Second}, c)
+	if tg.calls() != 0 || c.errors.Load() != 0 || c.mirrored.Load() != 0 {
+		t.Fatalf("cancelled work reached the forge: calls=%d errors=%d", tg.calls(), c.errors.Load())
+	}
+}

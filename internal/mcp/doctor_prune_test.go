@@ -294,6 +294,11 @@ func TestPruneWorktreesLeavesRealCheckoutsAlone(t *testing.T) {
 		if out.PrunedCount != 0 || len(out.Pruned) != 0 {
 			t.Errorf("dry_run=%v: a real checkout was listed: %+v", dry, out)
 		}
+		// Both were still looked at. The MCP tool counts the main checkout
+		// too, unlike `corralctl worktree prune`; pinned as it stands.
+		if out.TotalChecked != 2 {
+			t.Errorf("dry_run=%v: total_checked = %d, want 2", dry, out.TotalChecked)
+		}
 	}
 	if len(removed) != 0 {
 		t.Fatalf("removed a real checkout: %v", removed)
