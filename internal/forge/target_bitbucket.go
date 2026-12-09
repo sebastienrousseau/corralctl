@@ -44,13 +44,11 @@ func (bb Bitbucket) EnsureRepo(ctx context.Context, owner string, spec RepoSpec,
 	if err != nil {
 		return Remote{}, err
 	}
-	path := "/2.0/repositories/" + url.PathEscape(owner) + "/" + url.PathEscape(spec.Name)
-	var r bitbucketRepo
-	if _, err := c.call(ctx, http.MethodGet, path, nil, &r); err == nil {
-		return bb.remote(r, false), nil
-	} else if !statusIs(err, http.StatusNotFound) {
-		return Remote{}, err
+	if remote, found, err := bb.lookup(ctx, c, owner, spec.Name); err != nil || found {
+		return remote, err
 	}
+	path := bitbucketRepoPath(owner, spec.Name)
+	var r bitbucketRepo
 	payload := map[string]any{
 		"scm":         "git",
 		"name":        spec.Name,
@@ -69,6 +67,25 @@ func (bb Bitbucket) EnsureRepo(ctx context.Context, owner string, spec RepoSpec,
 	default:
 		return Remote{}, err
 	}
+}
+
+// LookupRepo implements RepoLookup.
+func (bb Bitbucket) LookupRepo(ctx context.Context, owner, name string, opts TargetOptions) (Remote, bool, error) {
+	c, err := bb.targetClient(opts)
+	if err != nil {
+		return Remote{}, false, err
+	}
+	return bb.lookup(ctx, c, owner, name)
+}
+
+func (bb Bitbucket) lookup(ctx context.Context, c *restClient, owner, name string) (Remote, bool, error) {
+	var r bitbucketRepo
+	_, err := c.call(ctx, http.MethodGet, bitbucketRepoPath(owner, name), nil, &r)
+	return lookupResult(bb.remote(r, false), err)
+}
+
+func bitbucketRepoPath(owner, name string) string {
+	return "/2.0/repositories/" + url.PathEscape(owner) + "/" + url.PathEscape(name)
 }
 
 // PushAuth implements Target. Bitbucket takes an access token as the

@@ -71,6 +71,11 @@ its API while its git transport is unreachable, as when it advertises an
 SSH port its host no longer listens on. A destination no clone has been
 mirrored to yet is reported as untested.
 
+--dry-run creates, pushes and changes nothing, but reads each destination
+repository and makes the same checks as a real run, so a repository the
+real run would refuse (a wrong visibility, or a stale branch under
+--exact) is reported as an error here too.
+
 Local means the clone's own branches (refs/heads). An upstream branch the
 clone holds only as origin/<name> is not pushed, and the prune deletes it
 from a destination that has it; check a branch out locally to carry it.

@@ -42,13 +42,11 @@ func (g GitLab) EnsureRepo(ctx context.Context, owner string, spec RepoSpec, opt
 	if err != nil {
 		return Remote{}, err
 	}
-	path := "/api/v4/projects/" + url.PathEscape(owner+"/"+spec.Name)
-	var p gitlabProject
-	if _, err := c.call(ctx, http.MethodGet, path, nil, &p); err == nil {
-		return g.remote(p, false), nil
-	} else if !statusIs(err, http.StatusNotFound) {
-		return Remote{}, err
+	if remote, found, err := g.lookup(ctx, c, owner, spec.Name); err != nil || found {
+		return remote, err
 	}
+	path := gitlabProjectPath(owner, spec.Name)
+	var p gitlabProject
 
 	payload, err := gitlabCreatePayload(ctx, c, owner, spec, opts.Login)
 	if err != nil {
@@ -66,6 +64,25 @@ func (g GitLab) EnsureRepo(ctx context.Context, owner string, spec RepoSpec, opt
 	default:
 		return Remote{}, err
 	}
+}
+
+// LookupRepo implements RepoLookup.
+func (g GitLab) LookupRepo(ctx context.Context, owner, name string, opts TargetOptions) (Remote, bool, error) {
+	c, err := g.targetClient(opts)
+	if err != nil {
+		return Remote{}, false, err
+	}
+	return g.lookup(ctx, c, owner, name)
+}
+
+func (g GitLab) lookup(ctx context.Context, c *restClient, owner, name string) (Remote, bool, error) {
+	var p gitlabProject
+	_, err := c.call(ctx, http.MethodGet, gitlabProjectPath(owner, name), nil, &p)
+	return lookupResult(g.remote(p, false), err)
+}
+
+func gitlabProjectPath(owner, name string) string {
+	return "/api/v4/projects/" + url.PathEscape(owner+"/"+name)
 }
 
 // gitlabCreatePayload builds the create-project request for spec. A group

@@ -27,6 +27,20 @@ type fakeTarget struct {
 	ensureErr error
 	mu        sync.Mutex
 	ensured   []string
+	// What LookupRepo answers: the remote unless missing or lookupErr.
+	missing   bool
+	lookupErr error
+	lookups   int
+}
+
+func (f *fakeTarget) LookupRepo(context.Context, string, string, forge.TargetOptions) (forge.Remote, bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.lookups++
+	if f.lookupErr != nil || f.missing {
+		return forge.Remote{}, false, f.lookupErr
+	}
+	return f.remote, true, nil
 }
 
 func (f *fakeTarget) Whoami(context.Context, forge.TargetOptions) (string, error) {

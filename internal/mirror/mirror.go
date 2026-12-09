@@ -313,22 +313,65 @@ func mirrorTo(ctx context.Context, r Repo, d resolved, hosts []string, opts Opti
 			Message: "origin is on " + canonicalHost(d.Host) + "; a repository is not mirrored onto its own forge"})
 		return
 	}
-	if opts.DryRun {
-		c.emit(Result{Repo: r.Name, Destination: d.Name, Action: ActionDryRun,
-			Message: fmt.Sprintf("would ensure %s/%s (%s) and %s", d.Owner, r.Name, visibilityWord(r.Private), pushPlan(opts))})
-		return
-	}
 	if cause, open := d.brk.tripped(); open {
 		c.emit(notAttempted(r, d, cause))
 		return
 	}
+	run := mirrorOne
+	if opts.DryRun {
+		run = previewOne
+	}
 	opCtx, cancel := context.WithTimeout(ctx, opts.Timeout)
-	res := mirrorOne(opCtx, r, d, opts)
+	res := run(opCtx, r, d, opts)
 	cancel()
 	if cause := d.brk.record(res); cause != "" {
 		c.emit(Result{Destination: d.Name, Action: ActionError, Message: tripMessage(d, cause)})
 	}
 	c.emit(res)
+}
+
+// previewOne is a dry run of mirrorOne: it makes the same local checks and
+// reads the destination, so whatever the real run would refuse is refused
+// here too, and it creates, pushes and changes nothing.
+func previewOne(ctx context.Context, r Repo, d resolved, opts Options) Result {
+	fail := func(err error) Result {
+		return Result{Repo: r.Name, Destination: d.Name, Action: ActionError, Message: err.Error()}
+	}
+	would := func(format string, args ...any) Result {
+		return Result{Repo: r.Name, Destination: d.Name, Action: ActionDryRun, Message: fmt.Sprintf(format, args...)}
+	}
+	if opts.Exact {
+		if err := refuseStale(ctx, r); err != nil {
+			return fail(err)
+		}
+	}
+	where := fmt.Sprintf("%s/%s (%s)", d.Owner, r.Name, visibilityWord(r.Private))
+	lookup, ok := d.Target.(forge.RepoLookup)
+	if !ok {
+		return would("would ensure %s and %s; %s cannot be read without writing, so the destination was not checked", where, pushPlan(opts), d.Name)
+	}
+	remote, found, err := lookup.LookupRepo(ctx, d.Owner, r.Name, d.Options)
+	switch {
+	case err != nil:
+		return fail(err)
+	case !found:
+		return would("would create %s and %s", where, pushPlan(opts))
+	}
+	if err := wrongVisibility(r, d, remote); err != nil {
+		return fail(err)
+	}
+	return would("would %s into the existing %s", pushPlan(opts), where)
+}
+
+// wrongVisibility refuses an existing destination whose visibility differs
+// from the clone's: pushing a private clone into a public repository leaks
+// it, and the reverse hides what was public.
+func wrongVisibility(r Repo, d resolved, remote forge.Remote) error {
+	if remote.Private == r.Private {
+		return nil
+	}
+	return fmt.Errorf("%s/%s exists with the wrong visibility (private=%t, local is private=%t); refusing to push into it%s",
+		d.Owner, r.Name, remote.Private, r.Private, unknownVisibilityHint(r))
 }
 
 // visibilityWord is how a dry run names the visibility it would create.
@@ -396,9 +439,8 @@ func prepare(ctx context.Context, r Repo, d resolved) (forge.Remote, string, *gi
 	if err != nil {
 		return remote, "", nil, err
 	}
-	if remote.Private != r.Private {
-		return remote, "", nil, fmt.Errorf("%s/%s exists with the wrong visibility (private=%t, local is private=%t); refusing to push into it%s",
-			d.Owner, r.Name, remote.Private, r.Private, unknownVisibilityHint(r))
+	if err := wrongVisibility(r, d, remote); err != nil {
+		return remote, "", nil, err
 	}
 	pushURL, cred := d.pushTarget(remote)
 	if err := forge.ValidatePushURL(pushURL); err != nil {

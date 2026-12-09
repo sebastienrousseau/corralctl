@@ -186,6 +186,8 @@ type WorktreePrunedItem struct {
 
 // PruneWorktreesOutput is the structured content returned by corral_prune_worktrees.
 type PruneWorktreesOutput struct {
+	// TotalChecked counts linked worktrees examined; each repository's
+	// main checkout is not one.
 	TotalChecked int                  `json:"total_checked"`
 	PrunedCount  int                  `json:"pruned_count"`
 	DryRun       bool                 `json:"dry_run"`
@@ -253,10 +255,12 @@ func pruneRepoWorktrees(ctx context.Context, idx *Index, repo RepoEntry, in prun
 		return
 	}
 	for _, wt := range wts {
-		out.TotalChecked++
+		// The main checkout and a bare entry are never candidates, so they
+		// are not counted as checked, as `corralctl worktree prune` counts.
 		if wt.Bare || wt.Path == safeRepo || wt.Path == repo.Path {
 			continue
 		}
+		out.TotalChecked++
 		pruneWorktree(ctx, safeRepo, repo.Name, wt, in, out)
 	}
 }
