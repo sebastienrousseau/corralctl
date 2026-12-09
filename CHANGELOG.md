@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.64] - 2026-12-09
+
 ### Fixed
 
 - The MCP tool `corral_prune_worktrees` no longer removes ordinary linked
@@ -3516,7 +3518,8 @@ cron-safety overhaul.
   100 % doc coverage.
 - All tests green under `-race -count=1`.
 
-[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.63...HEAD
+[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.64...HEAD
+[0.0.64]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.63...v0.0.64
 [0.0.63]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.62...v0.0.63
 [0.0.62]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.61...v0.0.62
 [0.0.61]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.60...v0.0.61
