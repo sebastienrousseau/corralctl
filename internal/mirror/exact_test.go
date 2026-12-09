@@ -144,7 +144,7 @@ func TestDryRunDescribesExactAndVerify(t *testing.T) {
 	withSeams(t)
 	tg, d := exactDest("main")
 	r := runOne(t, tg, Options{Destinations: []Destination{d}, DryRun: true, Exact: true, Verify: true})
-	if !strings.HasSuffix(r.Message, "and force every local branch and tag, then verify every ref") {
+	if r.Message != "would force every local branch and tag, then verify every ref into the existing me/a (private)" {
 		t.Fatalf("dry run = %q", r.Message)
 	}
 }

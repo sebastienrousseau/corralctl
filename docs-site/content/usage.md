@@ -166,7 +166,10 @@ destination repository when it is missing and bringing its branches and tags
 to parity with the local clone. Branches are never forced unless `--exact`
 asks for a replica, and `--verify` checks every branch and tag on the
 destination afterwards. `--check` pushes nothing: it confirms each
-destination authenticates and that git can reach it.
+destination authenticates and that git can reach it. `--dry-run` creates and
+pushes nothing either, but reads each destination repository and makes the
+real run's checks, so whatever the real run would refuse, such as an existing
+repository with the wrong visibility, is reported as an error.
 
 ```bash
 export GITLAB_TOKEN=glpat-…

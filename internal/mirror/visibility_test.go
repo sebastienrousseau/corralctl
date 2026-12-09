@@ -113,7 +113,7 @@ func TestDryRunNamesTheVisibility(t *testing.T) {
 	report, results := collect()
 	Run(context.Background(), Options{
 		Repos:        []Repo{{Name: "a", Path: "/a", Private: true}, {Name: "b", Path: "/b"}},
-		Destinations: []Destination{dest("gitlab", "gitlab.example.com", &fakeTarget{login: "me"})},
+		Destinations: []Destination{dest("gitlab", "gitlab.example.com", &fakeTarget{login: "me", missing: true})},
 		Timeout:      time.Second,
 		DryRun:       true,
 		Report:       report,

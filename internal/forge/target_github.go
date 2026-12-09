@@ -39,12 +39,8 @@ func (g GitHub) EnsureRepo(ctx context.Context, owner string, spec RepoSpec, opt
 	if err != nil {
 		return Remote{}, err
 	}
-	repo, _, err := client.Repositories.Get(ctx, owner, spec.Name)
-	if err == nil {
-		return g.remote(repo, false), nil
-	}
-	if !githubStatusIs(err, http.StatusNotFound) {
-		return Remote{}, err
+	if remote, found, err := g.lookup(ctx, client, owner, spec.Name); err != nil || found {
+		return remote, err
 	}
 
 	// An empty org means "under the authenticated user". Anything else
@@ -71,6 +67,26 @@ func (g GitHub) EnsureRepo(ctx context.Context, owner string, spec RepoSpec, opt
 	default:
 		return Remote{}, err
 	}
+}
+
+// LookupRepo implements RepoLookup.
+func (g GitHub) LookupRepo(ctx context.Context, owner, name string, opts TargetOptions) (Remote, bool, error) {
+	client, err := g.targetClient(opts)
+	if err != nil {
+		return Remote{}, false, err
+	}
+	return g.lookup(ctx, client, owner, name)
+}
+
+func (g GitHub) lookup(ctx context.Context, client *gh.Client, owner, name string) (Remote, bool, error) {
+	repo, _, err := client.Repositories.Get(ctx, owner, name)
+	switch {
+	case err == nil:
+		return g.remote(repo, false), true, nil
+	case githubStatusIs(err, http.StatusNotFound):
+		return Remote{}, false, nil
+	}
+	return Remote{}, false, err
 }
 
 // SetDefaultBranch implements DefaultBranchSetter. GitHub, like git

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -72,6 +73,27 @@ type Remote struct {
 	// DefaultBranch is the repository's default branch, or "" when the
 	// forge does not report one or the repository has no branches yet.
 	DefaultBranch string
+}
+
+// RepoLookup is a Target that can read a repository without creating it.
+// A dry run uses it to report what the real run would refuse, such as an
+// existing repository with the wrong visibility, instead of predicting a
+// clean run it cannot have. found is false, with no error, only when the
+// forge answers that the repository does not exist.
+type RepoLookup interface {
+	LookupRepo(ctx context.Context, owner, name string, opts TargetOptions) (remote Remote, found bool, err error)
+}
+
+// lookupResult turns a REST forge's GET of a repository into LookupRepo's
+// answer: found on success, not found on a 404, and the error otherwise.
+func lookupResult(remote Remote, err error) (Remote, bool, error) {
+	switch {
+	case err == nil:
+		return remote, true, nil
+	case statusIs(err, http.StatusNotFound):
+		return Remote{}, false, nil
+	}
+	return Remote{}, false, err
 }
 
 // DefaultBranchSetter is a Target that can repoint a repository's default

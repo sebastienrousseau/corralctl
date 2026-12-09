@@ -39,13 +39,11 @@ func (g gitea) EnsureRepo(ctx context.Context, owner string, spec RepoSpec, opts
 	if err != nil {
 		return Remote{}, err
 	}
-	path := "/api/v1/repos/" + url.PathEscape(owner) + "/" + url.PathEscape(spec.Name)
-	var r giteaRepo
-	if _, err := c.call(ctx, http.MethodGet, path, nil, &r); err == nil {
-		return g.remote(r, false), nil
-	} else if !statusIs(err, http.StatusNotFound) {
-		return Remote{}, err
+	if remote, found, err := g.lookup(ctx, c, owner, spec.Name); err != nil || found {
+		return remote, err
 	}
+	path := giteaRepoPath(owner, spec.Name)
+	var r giteaRepo
 
 	createPath := "/api/v1/user/repos"
 	if owner != opts.Login {
@@ -69,6 +67,25 @@ func (g gitea) EnsureRepo(ctx context.Context, owner string, spec RepoSpec, opts
 	default:
 		return Remote{}, err
 	}
+}
+
+// LookupRepo implements RepoLookup.
+func (g gitea) LookupRepo(ctx context.Context, owner, name string, opts TargetOptions) (Remote, bool, error) {
+	c, err := g.targetClient(opts)
+	if err != nil {
+		return Remote{}, false, err
+	}
+	return g.lookup(ctx, c, owner, name)
+}
+
+func (g gitea) lookup(ctx context.Context, c *restClient, owner, name string) (Remote, bool, error) {
+	var r giteaRepo
+	_, err := c.call(ctx, http.MethodGet, giteaRepoPath(owner, name), nil, &r)
+	return lookupResult(g.remote(r, false), err)
+}
+
+func giteaRepoPath(owner, name string) string {
+	return "/api/v1/repos/" + url.PathEscape(owner) + "/" + url.PathEscape(name)
 }
 
 // SetDefaultBranch implements DefaultBranchSetter.
