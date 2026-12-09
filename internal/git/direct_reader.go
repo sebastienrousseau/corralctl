@@ -5,10 +5,12 @@ package git
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -265,8 +267,10 @@ func directIsEmpty(targetDir string) (bool, bool) {
 }
 
 // unbornHeadIsEmpty decides a HEAD whose ref did not resolve: the repository
-// is empty only when neither the loose ref nor any packed-refs file exists.
-// Anything present but unresolvable is left undecided for git to answer.
+// is empty only when neither the loose ref nor any packed-refs file exists,
+// and no other branch or tag is stored loose. HEAD naming a branch that was
+// renamed away leaves the rest of the repository in place. Anything present
+// but unresolvable is left undecided for git to answer.
 func unbornHeadIsEmpty(gitDir, refName string) (bool, bool) {
 	loosePath := filepath.Join(gitDir, filepath.Clean(filepath.FromSlash(refName)))
 	_, looseErr := os.Stat(loosePath)
@@ -274,6 +278,9 @@ func unbornHeadIsEmpty(gitDir, refName string) (bool, bool) {
 	_, packedErr := os.Stat(packedPath)
 
 	if !errors.Is(looseErr, os.ErrNotExist) || !errors.Is(packedErr, os.ErrNotExist) {
+		return false, false
+	}
+	if hasLooseRef(filepath.Join(gitDir, "refs", "heads")) || hasLooseRef(filepath.Join(gitDir, "refs", "tags")) {
 		return false, false
 	}
 	// Also check commondir for linked worktrees
@@ -285,6 +292,23 @@ func unbornHeadIsEmpty(gitDir, refName string) (bool, bool) {
 	return true, true // Unborn HEAD with no packed refs -> empty repo
 }
 
+// hasLooseRef reports whether any file is stored under dir. A walk error
+// counts as a ref, so an unreadable tree is left for git to decide.
+func hasLooseRef(dir string) bool {
+	found := false
+	err := filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() {
+			found = true
+			return fs.SkipAll
+		}
+		return nil
+	})
+	return found || (err != nil && !errors.Is(err, os.ErrNotExist))
+}
+
 // IsEmpty reports whether the repo at targetDir has no commits.
 //
 // This is the local mirror of "an empty GitHub repository" — one that
@@ -294,12 +318,15 @@ func unbornHeadIsEmpty(gitDir, refName string) (bool, bool) {
 // treat it as SKIP-with-reason instead of surfacing that git error to
 // the user.
 //
-// `git rev-parse --verify HEAD^{commit} -q` returns 0 exactly when
-// HEAD resolves to a commit. On any failure — unborn HEAD (empty
-// repo), corrupted refs, or the target not being a git repo at all —
-// this returns true. Callers should have already established that
-// targetDir *is* a git repo (via a .git-directory check) before
-// calling; the "not a git repo" case is defence-in-depth.
+// A repository is empty when HEAD does not resolve to a commit and no
+// branch or tag exists. HEAD alone is not enough: a clone whose HEAD
+// names a branch the forge renamed away still holds every other branch
+// and tag, and calling it empty would drop it from sync and from mirrors
+// with a reason that is false. On any failure — corrupted refs, or the
+// target not being a git repo at all — this returns true. Callers should
+// have already established that targetDir *is* a git repo (via a
+// .git-directory check) before calling; the "not a git repo" case is
+// defence-in-depth.
 func IsEmpty(ctx context.Context, targetDir string) bool {
 	if empty, ok := directIsEmpty(targetDir); ok {
 		return empty
@@ -307,9 +334,16 @@ func IsEmpty(ctx context.Context, targetDir string) bool {
 	ctx, cancel := withMetadataTimeout(ctx)
 	defer cancel()
 	// #nosec G204 -- fixed binary; targetDir is a local path.
-	cmd := exec.CommandContext(ctx, gitBinary, "-C", targetDir, "rev-parse", "--verify", "-q", "HEAD^{commit}")
-	cmd.Env = childEnv()
-	return cmd.Run() != nil
+	head := exec.CommandContext(ctx, gitBinary, "-C", targetDir, "rev-parse", "--verify", "-q", "HEAD^{commit}")
+	head.Env = childEnv()
+	if head.Run() == nil {
+		return false
+	}
+	// #nosec G204 -- fixed binary and arguments; targetDir is a local path.
+	refs := exec.CommandContext(ctx, gitBinary, "-C", targetDir, "for-each-ref", "--count=1", "--format=%(refname)", "refs/heads", "refs/tags")
+	refs.Env = childEnv()
+	out, err := refs.Output()
+	return err != nil || len(bytes.TrimSpace(out)) == 0
 }
 
 // RemoteOrigin retrieves the remote origin URL of the target directory by
