@@ -547,6 +547,9 @@ func TestCanonicalRemoteVariants(t *testing.T) {
 		"git@GitHub.com:Owner/Repo.git":         "github.com/owner/repo",
 		"relative/Owner/Repo.git":               "relative/owner/repo",
 		"https://user:pass@example.com/a/b.git": "example.com/a/b",
+		// An scp-style remote with an empty user is the same repository as
+		// one with a user: the identity is the host and path alone.
+		"@GitHub.com:Owner/Repo.git": "github.com/owner/repo",
 	}
 	for input, want := range tests {
 		if got := CanonicalRemote(input); got != want {
