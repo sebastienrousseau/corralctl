@@ -271,6 +271,12 @@ func resolveDestinations(ctx context.Context, opts Options, c *counters) []resol
 // The two read-only inspections run in dry-run mode as well, so a dry run
 // previews exactly the decisions a real run makes.
 func processOne(ctx context.Context, r Repo, dests []resolved, opts Options, c *counters) {
+	// Run's enqueue select picks at random between a cancelled context and
+	// an idle worker, so a repository can still be handed out after
+	// cancellation; it is dropped here rather than sent to the forge.
+	if ctx.Err() != nil {
+		return
+	}
 	if r.Conflict != "" {
 		for _, d := range dests {
 			c.emit(Result{Repo: r.Name, Destination: d.Name, Action: ActionError, Message: r.Conflict})
