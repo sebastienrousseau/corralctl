@@ -262,13 +262,16 @@ func pruneRepoWorktrees(ctx context.Context, idx *Index, repo RepoEntry, in prun
 }
 
 // pruneWorktree prunes, or in a dry run reports, one linked worktree of
-// the repository at safeRepo, recording the outcome in out. With
-// in.TempOnly, a worktree outside a temporary path is left alone.
+// the repository at safeRepo, recording the outcome in out. Only a stale
+// worktree (its path is gone) or a temporary one is in scope: any other
+// linked worktree is a checkout someone uses, ignored files and all, and
+// is left alone and unlisted. With in.TempOnly, a stale one outside a
+// temporary path is left alone too.
 func pruneWorktree(ctx context.Context, safeRepo, repoName string, wt git.WorktreeInfo, in pruneWorktreesInput, out *PruneWorktreesOutput) {
 	_, statErr := statPath(wt.Path)
 	isMissing := statErr != nil
-	isTemp := isTempWorktreePath(wt.Path)
-	if in.TempOnly && !isTemp {
+	reason, ok := pruneReason(isMissing, isTempWorktreePath(wt.Path), in.TempOnly)
+	if !ok {
 		return
 	}
 
@@ -276,34 +279,51 @@ func pruneWorktree(ctx context.Context, safeRepo, repoName string, wt git.Worktr
 		Repo:   repoName,
 		Path:   sanitize.Untrusted(wt.Path, 1024),
 		Branch: wt.Branch,
-		Reason: pruneReason(isMissing, isTemp),
+		Reason: reason,
 	}
 	if in.DryRun {
 		out.Pruned = append(out.Pruned, item)
 		out.PrunedCount++
 		return
 	}
-	if !isMissing {
-		if rmErr := gitRemoveWorktree(ctx, safeRepo, wt.Path, in.Force); rmErr != nil {
-			item.Reason = fmt.Sprintf("failed to remove: %v", rmErr)
-			out.Pruned = append(out.Pruned, item)
-			return
-		}
+	if err := pruneOne(ctx, safeRepo, wt.Path, isMissing, in.Force); err != nil {
+		item.Reason = fmt.Sprintf("failed to remove: %v", err)
+		out.Pruned = append(out.Pruned, item)
+		return
 	}
-	_ = gitPruneWorktrees(ctx, safeRepo)
 	item.Pruned = true
 	out.Pruned = append(out.Pruned, item)
 	out.PrunedCount++
 }
 
-// pruneReason says why a worktree is being pruned.
-func pruneReason(isMissing, isTemp bool) string {
+// pruneOne removes a temporary worktree that still exists, then drops
+// stale registrations. A missing worktree is only gone once that prune
+// succeeds, so its error is the worktree's.
+func pruneOne(ctx context.Context, safeRepo, path string, isMissing, force bool) error {
+	if !isMissing {
+		if err := gitRemoveWorktree(ctx, safeRepo, path, force); err != nil {
+			return err
+		}
+	}
+	err := gitPruneWorktrees(ctx, safeRepo)
+	if isMissing {
+		return err
+	}
+	return nil
+}
+
+// pruneReason says why a worktree is in scope for pruning, or reports
+// false for one that is not: a linked worktree at an ordinary path that
+// exists, or with tempOnly any worktree outside a temporary path.
+func pruneReason(isMissing, isTemp, tempOnly bool) (string, bool) {
 	switch {
+	case tempOnly && !isTemp:
+		return "", false
 	case isMissing:
-		return "stale worktree (path missing on disk)"
+		return "stale worktree (path missing on disk)", true
 	case isTemp:
-		return "temporary worktree path"
+		return "temporary worktree path", true
 	default:
-		return "linked worktree pruned"
+		return "", false
 	}
 }

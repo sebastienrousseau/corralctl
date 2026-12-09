@@ -6,6 +6,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The MCP tool `corral_prune_worktrees` no longer removes ordinary linked
+  worktrees. Run without `temp_only`, it called `git worktree remove` on
+  every linked worktree that still existed, so a clean checkout made with
+  `git worktree add` was deleted along with its ignored files, though the
+  tool is documented to prune stale or temporary worktrees only. It now
+  touches only worktrees whose path is gone or that sit in a temporary
+  location, as `corralctl worktree prune` always did.
+- `corralctl worktree prune` reports only what it does. It listed every
+  linked worktree as "would prune" or "Pruned", though it never touches one
+  outside a temporary location; on a real workspace it claimed 39 of 39
+  where 24 were removable. A removal git refuses (uncommitted changes,
+  without `--force`) was also reported as "Pruned". Each refusal is now
+  reported with git's reason, counted in `total_refused` in the JSON
+  output, and makes the command exit non-zero. A missing worktree is
+  counted as pruned only once `git worktree prune` succeeds, in both the
+  CLI and the MCP tool.
+
+### Changed
+
+- `corralctl worktree prune --temp-only` now limits pruning to temporary
+  locations, as documented and as the MCP tool's `temp_only` already did;
+  a missing worktree elsewhere is left for a plain `prune`.
+
 ## [0.0.63] - 2026-12-08
 
 ### Fixed
