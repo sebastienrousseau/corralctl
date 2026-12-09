@@ -4,6 +4,7 @@
 package cmd
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -67,12 +68,16 @@ type WorktreePruneEntry struct {
 	Branch string `json:"branch,omitempty"`
 	Reason string `json:"reason"`
 	Pruned bool   `json:"pruned"`
+	// Error is git's reason when it refused to remove or prune the
+	// worktree; the worktree is still there.
+	Error string `json:"error,omitempty"`
 }
 
 // WorktreePruneResult summarizes worktrees cleaned up across repositories.
 type WorktreePruneResult struct {
 	TotalChecked int                  `json:"total_checked"`
 	TotalPruned  int                  `json:"total_pruned"`
+	TotalRefused int                  `json:"total_refused"`
 	DryRun       bool                 `json:"dry_run"`
 	Worktrees    []WorktreePruneEntry `json:"worktrees"`
 }
@@ -348,7 +353,7 @@ func runWorktreePrune(ctx context.Context, root string) error {
 	}
 
 	if worktreeJSON || worktreeOutput == "json" {
-		return writeJSON(os.Stdout, res)
+		return cmp.Or(writeJSON(os.Stdout, res), pruneRefusals(res))
 	}
 
 	if len(targets) == 0 {
@@ -362,93 +367,146 @@ func runWorktreePrune(ctx context.Context, root string) error {
 	}
 
 	printWorktreePrune(res, len(targets))
+	return pruneRefusals(res)
+}
+
+// pruneRefusals fails the command when git refused any removal, so a
+// script cannot read a partial prune as a complete one.
+func pruneRefusals(res WorktreePruneResult) error {
+	if res.TotalRefused > 0 {
+		return fmt.Errorf("worktree prune: git refused %d of %d worktree(s)",
+			res.TotalRefused, res.TotalRefused+res.TotalPruned)
+	}
 	return nil
 }
 
-// pruneRepoWorktrees checks every linked worktree of repo, recording and,
-// unless --dry-run, pruning each one that qualifies. A repository whose
-// worktrees cannot be listed is skipped.
+// pruneRepoWorktrees checks every linked worktree of repo and records each
+// one that is missing or temporary. Unless --dry-run, a temporary one that
+// exists is removed, then `git worktree prune` drops the registrations of
+// missing ones; each entry reports what git actually did. A repository
+// whose worktrees cannot be listed is skipped.
 func pruneRepoWorktrees(ctx context.Context, repo corralmcp.RepoEntry, res *WorktreePruneResult) {
 	wts, listErr := worktreeListOp(ctx, repo.Path)
 	if listErr != nil {
 		return
 	}
-	repoNeedsPrune := false
+	var entries []WorktreePruneEntry
 	for _, wt := range wts {
 		if wt.Bare || wt.Path == repo.Path {
 			continue
 		}
 		res.TotalChecked++
-		if pruneLinkedWorktree(ctx, repo, wt, res) {
-			repoNeedsPrune = true
+		if entry, ok := pruneLinkedWorktree(ctx, repo, wt); ok {
+			entries = append(entries, entry)
 		}
 	}
-	if repoNeedsPrune && !worktreePruneDryRun {
-		_ = worktreePruneOp(ctx, repo.Path)
+	if len(entries) > 0 && !worktreePruneDryRun {
+		settleMissing(entries, worktreePruneOp(ctx, repo.Path))
+	}
+	res.record(entries)
+}
+
+// record adds one repository's candidate worktrees and their outcomes.
+func (r *WorktreePruneResult) record(entries []WorktreePruneEntry) {
+	for _, e := range entries {
+		r.Worktrees = append(r.Worktrees, e)
+		if e.Pruned {
+			r.TotalPruned++
+		} else if e.Error != "" {
+			r.TotalRefused++
+		}
 	}
 }
 
-// pruneLinkedWorktree records one linked worktree when it qualifies for
-// pruning, removing a temporary one that still exists unless --dry-run.
-// It reports whether the repository now needs `git worktree prune`.
-func pruneLinkedWorktree(ctx context.Context, repo corralmcp.RepoEntry, wt git.WorktreeInfo, res *WorktreePruneResult) bool {
+// pruneLinkedWorktree reports whether wt is a candidate and, unless
+// --dry-run, removes it when it is a temporary worktree that still exists.
+// A worktree that is neither missing nor temporary is someone's checkout
+// and is never a candidate. A missing one is settled by settleMissing.
+func pruneLinkedWorktree(ctx context.Context, repo corralmcp.RepoEntry, wt git.WorktreeInfo) (WorktreePruneEntry, bool) {
 	_, statErr := worktreeStat(wt.Path)
 	isMissing := statErr != nil
-	isTemp := isTemporaryPath(wt.Path)
-
-	reason, ok := worktreePruneReason(isMissing, isTemp)
+	reason, ok := worktreePruneReason(isMissing, isTemporaryPath(wt.Path))
 	if !ok {
-		return false
+		return WorktreePruneEntry{}, false
 	}
-
-	entry := WorktreePruneEntry{
-		Repo:   repo.Name,
-		Path:   wt.Path,
-		Branch: wt.Branch,
-		Reason: reason,
+	entry := WorktreePruneEntry{Repo: repo.Name, Path: wt.Path, Branch: wt.Branch, Reason: reason}
+	if worktreePruneDryRun || isMissing {
+		return entry, true
 	}
-
-	needsPrune := false
-	if !worktreePruneDryRun {
-		if isTemp && !isMissing {
-			_ = worktreeRemoveOp(ctx, repo.Path, wt.Path, worktreeForce)
-		}
-		needsPrune = true
-		entry.Pruned = true
-		res.TotalPruned++
+	if err := worktreeRemoveOp(ctx, repo.Path, wt.Path, worktreeForce); err != nil {
+		entry.Error = err.Error()
+		return entry, true
 	}
-	res.Worktrees = append(res.Worktrees, entry)
-	return needsPrune
+	entry.Pruned = true
+	return entry, true
 }
 
-// worktreePruneReason explains why a worktree qualifies for pruning, or
-// reports false when --temp-only excludes it.
+// settleMissing records the outcome of `git worktree prune` on the
+// missing worktrees among entries, which only it removes.
+func settleMissing(entries []WorktreePruneEntry, pruneErr error) {
+	for i := range entries {
+		e := &entries[i]
+		if e.Pruned || e.Error != "" {
+			continue
+		}
+		if pruneErr != nil {
+			e.Error = pruneErr.Error()
+			continue
+		}
+		e.Pruned = true
+	}
+}
+
+// worktreePruneReason explains why a worktree is a candidate for pruning:
+// its path is gone, or it sits in a temporary location. Anything else, and
+// a missing worktree outside a temporary path under --temp-only, is not.
 func worktreePruneReason(isMissing, isTemp bool) (string, bool) {
 	switch {
+	case worktreePruneTempOnly && !isTemp:
+		return "", false
 	case isMissing:
 		return "path does not exist on disk", true
 	case isTemp:
 		return "ephemeral scratchpad location", true
-	case !worktreePruneTempOnly:
-		return "linked worktree pruned", true
 	default:
 		return "", false
 	}
 }
 
-// printWorktreePrune prints each pruned (or would-be pruned) worktree and
-// the summary line.
+// printWorktreePrune prints what happened to each candidate worktree, or
+// what would in a dry run, and the summary line.
 func printWorktreePrune(res WorktreePruneResult, repoCount int) {
-	action := "Pruned"
-	if worktreePruneDryRun {
-		action = "Would prune"
-	}
-
 	for _, wt := range res.Worktrees {
-		fmt.Printf("%s %s (%s) in %s: %s\n", action, wt.Path, wt.Branch, wt.Repo, wt.Reason)
+		fmt.Printf("%s %s (%s) in %s: %s\n", pruneVerb(wt), wt.Path, wt.Branch, wt.Repo, pruneDetail(wt))
 	}
-	fmt.Printf("\nSummary: %d checked, %d %s across %d repositories.\n",
-		res.TotalChecked, len(res.Worktrees), strings.ToLower(action), repoCount)
+	if worktreePruneDryRun {
+		fmt.Printf("\nSummary: %d checked, %d would prune across %d repositories.\n",
+			res.TotalChecked, len(res.Worktrees), repoCount)
+		return
+	}
+	fmt.Printf("\nSummary: %d checked, %d pruned, %d refused across %d repositories.\n",
+		res.TotalChecked, res.TotalPruned, res.TotalRefused, repoCount)
+}
+
+// pruneVerb names what happened to one worktree.
+func pruneVerb(wt WorktreePruneEntry) string {
+	switch {
+	case worktreePruneDryRun:
+		return "Would prune"
+	case wt.Pruned:
+		return "Pruned"
+	default:
+		return "Refused"
+	}
+}
+
+// pruneDetail is the reason a worktree was a candidate, with git's
+// refusal appended when there was one.
+func pruneDetail(wt WorktreePruneEntry) string {
+	if wt.Error != "" {
+		return wt.Reason + "; git refused: " + wt.Error
+	}
+	return wt.Reason
 }
 
 func init() {
@@ -467,7 +525,7 @@ func init() {
 	worktreePruneCmd.Flags().StringVar(&worktreeRepoFilter, "repo", "", "Filter to a specific repository")
 	worktreePruneCmd.Flags().BoolVar(&worktreePruneDryRun, "dry-run", false, "Simulate pruning without removing worktrees")
 	worktreePruneCmd.Flags().BoolVarP(&worktreeForce, "force", "f", false, "Force removal of temporary worktrees even if modified")
-	worktreePruneCmd.Flags().BoolVar(&worktreePruneTempOnly, "temp-only", false, "Only prune temporary scratchpad worktrees")
+	worktreePruneCmd.Flags().BoolVar(&worktreePruneTempOnly, "temp-only", false, "Only prune worktrees in temporary scratchpad locations, not missing ones elsewhere")
 	worktreePruneCmd.Flags().StringVar(&worktreeOutput, "output", "text", "Output format (text, json)")
 	worktreePruneCmd.Flags().BoolVar(&worktreeJSON, "json", false, "Output as JSON (shorthand for --output json)")
 

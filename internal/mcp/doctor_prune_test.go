@@ -143,8 +143,8 @@ func TestCorralPruneWorktrees(t *testing.T) {
 	if !dryOut.DryRun {
 		t.Errorf("expected DryRun = true")
 	}
-	if dryOut.PrunedCount != 3 { // missingPath, existingTempPath, existingNonTempPath
-		t.Errorf("PrunedCount = %d, want 3", dryOut.PrunedCount)
+	if dryOut.PrunedCount != 2 { // missingPath and existingTempPath; existingNonTempPath is a checkout, out of scope
+		t.Errorf("PrunedCount = %d, want 2", dryOut.PrunedCount)
 	}
 	if len(removed) != 0 {
 		t.Errorf("dry run should not remove any worktrees")
@@ -169,11 +169,11 @@ func TestCorralPruneWorktrees(t *testing.T) {
 		"force": true,
 	}, &realOut)
 
-	if realOut.PrunedCount != 3 {
-		t.Errorf("real prune PrunedCount = %d, want 3", realOut.PrunedCount)
+	if realOut.PrunedCount != 2 {
+		t.Errorf("real prune PrunedCount = %d, want 2", realOut.PrunedCount)
 	}
-	if len(removed) != 2 { // existingTempPath and existingNonTempPath (missingPath is not on disk so git remove is skipped)
-		t.Errorf("removed count = %d, want 2", len(removed))
+	if len(removed) != 1 { // existingTempPath only: missingPath is not on disk, existingNonTempPath is out of scope
+		t.Errorf("removed count = %d, want 1", len(removed))
 	}
 	if prunedCalls < 1 {
 		t.Errorf("expected gitPruneWorktrees calls")
@@ -265,5 +265,57 @@ func TestIsTempWorktreePath(t *testing.T) {
 	}
 	if isTempWorktreePath("/home/user/code/normal-repo") {
 		t.Error("expected normal repo not to be temp")
+	}
+}
+
+// TestPruneWorktreesLeavesRealCheckoutsAlone: the tool prunes stale or
+// temporary worktrees. A linked worktree at an ordinary path is someone's
+// checkout, ignored files and all, and is never removed or listed.
+func TestPruneWorktreesLeavesRealCheckoutsAlone(t *testing.T) {
+	base := t.TempDir()
+	makeFakeRepo(t, base, "Public", "go", "alpha", "https://github.com/o/alpha.git", "")
+	h, _ := mutationHarness(t, base, false)
+
+	checkout := "/var/custom/checkout"
+	stubSeam(t, &statPath, func(string) (os.FileInfo, error) { return os.Stat(base) })
+	stubSeam(t, &gitListWorktrees, func(_ context.Context, repoPath string) ([]git.WorktreeInfo, error) {
+		return []git.WorktreeInfo{{Path: repoPath, Branch: "main"}, {Path: checkout, Branch: "work"}}, nil
+	})
+	var removed []string
+	stubSeam(t, &gitRemoveWorktree, func(_ context.Context, _, p string, _ bool) error {
+		removed = append(removed, p)
+		return nil
+	})
+	stubSeam(t, &gitPruneWorktrees, func(context.Context, string) error { return nil })
+
+	for _, dry := range []bool{true, false} {
+		var out PruneWorktreesOutput
+		h.callToolJSON("corral_prune_worktrees", map[string]any{"repo": "alpha", "dry_run": dry, "force": true}, &out)
+		if out.PrunedCount != 0 || len(out.Pruned) != 0 {
+			t.Errorf("dry_run=%v: a real checkout was listed: %+v", dry, out)
+		}
+	}
+	if len(removed) != 0 {
+		t.Fatalf("removed a real checkout: %v", removed)
+	}
+}
+
+// TestPruneWorktreesReportsAFailedMetadataPrune: a missing worktree is only
+// gone once `git worktree prune` succeeds.
+func TestPruneWorktreesReportsAFailedMetadataPrune(t *testing.T) {
+	base := t.TempDir()
+	makeFakeRepo(t, base, "Public", "go", "alpha", "https://github.com/o/alpha.git", "")
+	h, _ := mutationHarness(t, base, false)
+
+	stubSeam(t, &statPath, func(string) (os.FileInfo, error) { return nil, os.ErrNotExist })
+	stubSeam(t, &gitListWorktrees, func(_ context.Context, repoPath string) ([]git.WorktreeInfo, error) {
+		return []git.WorktreeInfo{{Path: repoPath, Branch: "main"}, {Path: "/var/gone", Branch: "gone"}}, nil
+	})
+	stubSeam(t, &gitPruneWorktrees, func(context.Context, string) error { return errors.New("cannot lock") })
+
+	var out PruneWorktreesOutput
+	h.callToolJSON("corral_prune_worktrees", map[string]any{"repo": "alpha"}, &out)
+	if out.PrunedCount != 0 || len(out.Pruned) != 1 || out.Pruned[0].Pruned || !strings.Contains(out.Pruned[0].Reason, "cannot lock") {
+		t.Errorf("a failed prune was reported as done: %+v", out)
 	}
 }

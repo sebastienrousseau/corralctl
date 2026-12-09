@@ -235,6 +235,13 @@ corralctl worktree prune --temp-only
 | `--force` | off | Force removal even if uncommitted changes exist |
 | `--output` | `text` | Output format: `text` or `json` |
 
+`prune` touches two kinds of linked worktree: one whose path no longer
+exists, whose registration it drops, and one in a temporary location such
+as `/tmp` or a scratchpad, which it removes. Any other linked worktree is a
+checkout in use and is left alone. Without `--force`, git refuses to remove
+a worktree with uncommitted or untracked changes; each refusal is reported
+with git's reason, and the command then exits non-zero.
+
 ## Multi-repository branching
 
 `corralctl branch` coordinates Git branching operations across multiple

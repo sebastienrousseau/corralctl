@@ -553,3 +553,110 @@ func TestWorktreePruneCommand(t *testing.T) {
 		t.Fatalf("expected alpha to be pruned, got: %v", prunedRepos)
 	}
 }
+
+// TestWorktreePruneReportsOnlyWhatItDoes pins the report to the actions
+// taken. A linked worktree that is neither missing nor temporary is never
+// touched, so it must not be listed as pruned; a removal git refuses is
+// reported as refused, with git's reason, and fails the command.
+func TestWorktreePruneReportsOnlyWhatItDoes(t *testing.T) {
+	root := t.TempDir()
+	origScan, origList, origStat, origPrune, origRemove := worktreeScan, worktreeListOp, worktreeStat, worktreePruneOp, worktreeRemoveOp
+	t.Cleanup(func() {
+		worktreeScan, worktreeListOp, worktreeStat, worktreePruneOp, worktreeRemoveOp = origScan, origList, origStat, origPrune, origRemove
+		resetWorktreeFlags()
+	})
+	worktreeScan = func(string) (*corralmcp.Index, error) {
+		return &corralmcp.Index{Root: root, Repos: []corralmcp.RepoEntry{{Name: "alpha", Path: "/path/alpha"}}}, nil
+	}
+	worktreeListOp = func(context.Context, string) ([]git.WorktreeInfo, error) {
+		return []git.WorktreeInfo{
+			{Path: "/path/alpha", Branch: "main"},
+			{Path: "/path/missing-wt", Branch: "gone"},
+			{Path: "/tmp/scratchpad/clean-wt", Branch: "clean"},
+			{Path: "/tmp/scratchpad/dirty-wt", Branch: "dirty"},
+			{Path: "/path/checkout-wt", Branch: "work"},
+		}, nil
+	}
+	worktreeStat = func(name string) (os.FileInfo, error) {
+		if strings.Contains(name, "missing") {
+			return nil, os.ErrNotExist
+		}
+		return fakeFileInfo{name: "wt", isDir: true}, nil
+	}
+	var removed []string
+	worktreeRemoveOp = func(_ context.Context, _, path string, _ bool) error {
+		if strings.Contains(path, "dirty") {
+			return errors.New("contains modified or untracked files, use --force to delete it")
+		}
+		removed = append(removed, path)
+		return nil
+	}
+	pruneErr := error(nil)
+	worktreePruneOp = func(context.Context, string) error { return pruneErr }
+
+	run := func() (string, error) {
+		var err error
+		out := captureStdout(t, func() { err = worktreePruneCmd.RunE(worktreePruneCmd, []string{root}) })
+		return out, err
+	}
+
+	// Dry run: only the missing and temporary worktrees are candidates.
+	resetWorktreeFlags()
+	worktreePruneDryRun = true
+	out, err := run()
+	if err != nil || strings.Contains(out, "checkout-wt") || !strings.Contains(out, "3 would prune") {
+		t.Fatalf("dry run listed a worktree it would not touch (err %v):\n%s", err, out)
+	}
+
+	// Real run: one pruned, one removed, one refused, the checkout untouched.
+	resetWorktreeFlags()
+	out, err = run()
+	if err == nil {
+		t.Fatalf("a refused removal did not fail the command:\n%s", out)
+	}
+	for _, want := range []string{
+		"Pruned /path/missing-wt", "Pruned /tmp/scratchpad/clean-wt",
+		"Refused /tmp/scratchpad/dirty-wt", "use --force",
+		"4 checked, 2 pruned, 1 refused",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "checkout-wt") || strings.Contains(out, "Pruned /tmp/scratchpad/dirty-wt") {
+		t.Errorf("reported an action not taken:\n%s", out)
+	}
+	if len(removed) != 1 || removed[0] != "/tmp/scratchpad/clean-wt" {
+		t.Errorf("removed %v, want only the clean temporary worktree", removed)
+	}
+
+	// JSON carries the same outcome.
+	resetWorktreeFlags()
+	worktreeJSON = true
+	out, err = run()
+	var res WorktreePruneResult
+	if jerr := json.Unmarshal([]byte(out), &res); jerr != nil || err == nil {
+		t.Fatalf("json %v, err %v:\n%s", jerr, err, out)
+	}
+	if res.TotalPruned != 2 || res.TotalRefused != 1 || len(res.Worktrees) != 3 {
+		t.Errorf("json result %+v", res)
+	}
+
+	// A failed `git worktree prune` leaves the missing worktree registered.
+	resetWorktreeFlags()
+	pruneErr = errors.New("cannot lock")
+	out, err = run()
+	if err == nil || !strings.Contains(out, "Refused /path/missing-wt") || !strings.Contains(out, "cannot lock") {
+		t.Errorf("a failed metadata prune was reported as done (err %v):\n%s", err, out)
+	}
+	pruneErr = nil
+
+	// --temp-only leaves the missing, non-temporary worktree alone too.
+	resetWorktreeFlags()
+	worktreePruneTempOnly = true
+	worktreePruneDryRun = true
+	out, _ = run()
+	if strings.Contains(out, "missing-wt") || !strings.Contains(out, "2 would prune") {
+		t.Errorf("--temp-only listed a non-temporary worktree:\n%s", out)
+	}
+}
