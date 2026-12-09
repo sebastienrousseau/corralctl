@@ -10,7 +10,8 @@ import (
 )
 
 // symlinkedRoot returns a workspace root reached through a symlink, as
-// macOS's /tmp -> /private/tmp is, and the directory it resolves to.
+// macOS's /tmp -> /private/tmp is, and the fully resolved directory it
+// points at.
 func symlinkedRoot(t *testing.T) (link, real string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -20,9 +21,15 @@ func symlinkedRoot(t *testing.T) (link, real string) {
 	}
 	link = filepath.Join(dir, "link")
 	if err := os.Symlink(real, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	// The temporary directory may itself sit behind a symlink (macOS's
+	// /var -> /private/var): what SafePath returns is fully resolved.
+	resolved, err := filepath.EvalSymlinks(real)
+	if err != nil {
 		t.Fatal(err)
 	}
-	return link, real
+	return link, resolved
 }
 
 // TestSafeMutationPathRefusesASymlinkedRoot pins the canonicalisation of

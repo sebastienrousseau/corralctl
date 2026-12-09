@@ -12,9 +12,9 @@ import (
 	"time"
 )
 
-// commitIn adds a commit to dir, dated at, and returns nothing: the tests
+// addCommit adds a commit to dir, dated at, and returns nothing: the tests
 // below read its effect through InspectRepoStatus.
-func commitIn(t *testing.T, dir, name string, at time.Time) {
+func addCommit(t *testing.T, dir, name string, at time.Time) {
 	t.Helper()
 	if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0o600); err != nil {
 		t.Fatal(err)
@@ -44,7 +44,7 @@ func TestInspectRepoStatusAheadOnlyIsNotDiverged(t *testing.T) {
 	bare, work := setupTestRepo(t)
 	defer cleanup(t, bare)
 	defer cleanup(t, work)
-	commitIn(t, work, "ahead.txt", time.Now())
+	addCommit(t, work, "ahead.txt", time.Now())
 
 	st := inspect(t, work)
 	if !st.HasUnpushed || st.UnpushedCount != 1 {
@@ -65,7 +65,7 @@ func TestInspectRepoStatusBehindOnlyIsNotDiverged(t *testing.T) {
 	run(t, "git", "clone", "-q", bare, other)
 	run(t, "git", "-C", other, "config", "user.name", "Other")
 	run(t, "git", "-C", other, "config", "user.email", "other@test.com")
-	commitIn(t, other, "upstream.txt", time.Now())
+	addCommit(t, other, "upstream.txt", time.Now())
 	run(t, "git", "-C", other, "push", "-q", "origin", "main")
 	run(t, "git", "-C", work, "fetch", "-q", "origin")
 
@@ -95,7 +95,7 @@ func TestInspectRepoStatusNoUpstreamAllPublished(t *testing.T) {
 func TestInspectRepoStatusRecentWorkIsNotDormant(t *testing.T) {
 	for _, age := range []time.Duration{0, 3 * 24 * time.Hour} {
 		bare, work := setupTestRepo(t)
-		commitIn(t, work, "recent.txt", time.Now().Add(-age))
+		addCommit(t, work, "recent.txt", time.Now().Add(-age))
 		if st := inspect(t, work); st.IsDormant {
 			t.Errorf("a clone whose last commit is %s old is not dormant", age)
 		}
