@@ -6,6 +6,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.66] - 2026-12-09
+
+### Fixed
+
+- `corralctl sync --dry-run` no longer predicts a clean run it cannot
+  have. It never contacted the destination and skipped the `--exact`
+  stale-branch check, so against a Gitea instance it reported 0 errors
+  where the real run then refused 11 repositories over visibility. A dry
+  run now reads each destination repository without creating anything,
+  refuses a stale branch under `--exact`, and reports the real run's
+  visibility error word for word; it says "would create" or "would ...
+  into the existing" otherwise.
+- The MCP tool `corral_prune_worktrees` counts only linked worktrees in
+  `total_checked`, as `corralctl worktree prune` does; it counted each
+  repository's main checkout too.
+
 ## [0.0.65] - 2026-12-09
 
 ### Fixed
@@ -3541,7 +3557,8 @@ cron-safety overhaul.
   100 % doc coverage.
 - All tests green under `-race -count=1`.
 
-[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.65...HEAD
+[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.66...HEAD
+[0.0.66]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.65...v0.0.66
 [0.0.65]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.64...v0.0.65
 [0.0.64]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.63...v0.0.64
 [0.0.63]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.62...v0.0.63
