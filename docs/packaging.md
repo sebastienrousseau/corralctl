@@ -28,7 +28,7 @@ list with versions is in [SBOM.md](../SBOM.md), which CI checks against
 
 ## Minimum toolchain policy
 
-The floor is the `go` directive in `go.mod` — currently **Go 1.26.10**. It
+The floor is the `go` directive in `go.mod` — currently **Go 1.26.12**. It
 is deliberately not restated anywhere else, so it cannot disagree with
 itself; CI sets `GOTOOLCHAIN=auto` and lets `go.mod` decide.
 
@@ -46,7 +46,7 @@ accepts any newer Go, including a point release that still carries a
 standard-library advisory the floor has a fix for. Go 1.27.0 to 1.27.2 are
 the current case: they carry GO-2026-6809 (`crypto/x509`), which corralctl
 reaches through its forge HTTPS client (`internal/github/transport.go`), and
-govulncheck reports it when the tree is built with them. 1.26.10 and 1.27.3
+govulncheck reports it when the tree is built with them. 1.26.12 and 1.27.3
 are fixed. Build with the floor, or with 1.27.3 or newer.
 
 A `toolchain` line in `go.mod` cannot express this. It only ever selects a
