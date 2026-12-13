@@ -1060,7 +1060,7 @@ corralctl is opinionated, and the opinions do not suit everyone.
 
 | | |
 |---|---|
-| **Go** | The `go` directive in [`go.mod`](go.mod) — currently **1.26.10** |
+| **Go** | The `go` directive in [`go.mod`](go.mod) — currently **1.26.12** |
 | **git** | 2.31 or newer, on `PATH` (credentials reach git through `GIT_CONFIG_COUNT`, which 2.31 introduced) |
 | **gh** | Optional; only for `--auth gh` |
 

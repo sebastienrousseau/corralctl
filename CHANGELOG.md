@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Raise the Go floor in `go.mod` and CI workflows from `1.26.10` to `1.26.12` to clear standard-library `net/http` advisories (`GO-2026-7049`, `GO-2026-7051`, and HTTP/2 writeChunk).
+- Update container base image to `alpine:3.25` by digest, `github.com/modelcontextprotocol/go-sdk` to `v1.9.1`, `golang.org/x/sys` to `v0.51.0`, and `github/codeql-action/upload-sarif` to `v4.39.6`.
+
 ## [0.0.66] - 2026-12-09
 
 ### Fixed
