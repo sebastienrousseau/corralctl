@@ -20,7 +20,7 @@
 # supply chain from a poisoned `alpine:3.20` tag rotation. Update the
 # digest when refreshing Alpine (e.g. moving to 3.21) or when the
 # upstream image publishes a security fix.
-FROM alpine:3.24@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
 # Runtime deps: git is required for clone/pull, ca-certificates for TLS.
 # Pin an explicit numeric uid/gid. hadolint DL3066 flags a non-numeric
