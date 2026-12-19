@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -98,7 +99,42 @@ func relocateIdentityMatch(result *RepoResult, job Job, targetDir string, dryRun
 		return targetDir, result
 	}
 	result.Moved = true
+	relinkWorktrees(job.Existing, targetDir)
 	return targetDir, nil
+}
+
+// relinkWorktrees points the linked worktrees of a clone that has just been
+// moved from oldDir to newDir at its new location, including any that were
+// inside oldDir and moved with it. A failure leaves the move in place and is
+// reported, since `git worktree repair` can be run again by hand.
+func relinkWorktrees(oldDir, newDir string) {
+	if err := repairWorktrees(context.Background(), newDir, oldDir, newDir); err != nil {
+		diag.Warnf("moved %s, but could not repair its linked worktrees: %v (run `git -C %s worktree repair`)", newDir, err, newDir)
+	}
+}
+
+// relinkTree repairs every worktree link a directory rename from oldRoot to
+// newRoot broke: each clone under newRoot is told where its worktrees are
+// now, and each linked worktree under newRoot whose clone lives elsewhere
+// tells that clone where it went.
+func relinkTree(oldRoot, newRoot string) {
+	var worktrees []string
+	_ = walkDir(newRoot, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || !d.IsDir() || !git.IsRepository(path) {
+			return nil //nolint:nilerr // best effort: an unreadable entry has nothing to repair
+		}
+		if git.IsLinkedWorktree(path) {
+			worktrees = append(worktrees, path)
+		} else if err := repairWorktrees(context.Background(), path, oldRoot, newRoot); err != nil {
+			diag.Warnf("could not repair the linked worktrees of %s: %v (run `git -C %s worktree repair`)", path, err, path)
+		}
+		return filepath.SkipDir
+	})
+	for _, wt := range worktrees {
+		if err := repairFromTree(context.Background(), wt); err != nil {
+			diag.Warnf("could not repair linked worktree %s: %v (run `git -C %s worktree repair`)", wt, err, wt)
+		}
+	}
 }
 
 // resolveTargetCollision handles a target path that already exists. It is

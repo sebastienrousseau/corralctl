@@ -187,6 +187,8 @@ var (
 	sameFile         = os.SameFile
 	mkdirAll         = os.MkdirAll
 	renamePath       = os.Rename
+	repairWorktrees  = git.RepairWorktrees
+	repairFromTree   = git.RepairFromWorktree
 	applyTags        = applyFinderTags
 )
 

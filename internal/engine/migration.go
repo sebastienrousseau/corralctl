@@ -75,7 +75,12 @@ func visitDiscovered(baseDir string, found map[string][]string, path string, d f
 		return nil
 	}
 	if git.IsRepository(path) {
-		recordDiscovered(found, path)
+		// A linked worktree shares its main clone's origin; counting it
+		// would report every repository with a release checkout as cloned
+		// twice and refuse to sync it.
+		if !git.IsLinkedWorktree(path) {
+			recordDiscovered(found, path)
+		}
 		return filepath.SkipDir
 	}
 	if skipDiscoveryDirectory(d.Name()) {
@@ -126,7 +131,9 @@ func migrateLegacy(baseDir string, repos []github.Repo) {
 			}
 			if err := os.Rename(legacyDir, targetDir); err != nil {
 				diag.Warnf("failed migrating %s to %s: %v", legacyDir, targetDir, err)
+				continue
 			}
+			relinkWorktrees(legacyDir, targetDir)
 		}
 	}
 }
@@ -230,6 +237,7 @@ func renameCaseOnly(src, dst string) bool {
 		_ = renamePath(tmp, src)
 		return false
 	}
+	relinkTree(src, dst)
 	return true
 }
 
