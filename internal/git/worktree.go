@@ -175,9 +175,9 @@ func movedWorktreePath(adminDir, oldRoot, newRoot string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	wt := filepath.Dir(strings.TrimSpace(string(data)))
+	wt := filepath.Dir(filepath.Clean(filepath.FromSlash(strings.TrimSpace(string(data)))))
 	if oldRoot != "" {
-		if rel, err := filepath.Rel(oldRoot, wt); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		if rel, ok := relUnder(oldRoot, wt); ok {
 			wt = filepath.Join(newRoot, rel)
 		}
 	}
@@ -185,4 +185,27 @@ func movedWorktreePath(adminDir, oldRoot, newRoot string) (string, bool) {
 		return "", false
 	}
 	return wt, true
+}
+
+// relUnder returns path relative to root when path lies under root. Git
+// records worktree paths with symlinks resolved (/private/var for /var on
+// macOS), so the comparison is also made against root's resolved form. root
+// itself has already been moved away, so its parent is what gets resolved.
+func relUnder(root, path string) (string, bool) {
+	for _, r := range []string{root, resolvedPath(root)} {
+		rel, err := filepath.Rel(r, path)
+		if err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return rel, true
+		}
+	}
+	return "", false
+}
+
+// resolvedPath is path with symlinks in its existing parent resolved.
+func resolvedPath(path string) string {
+	parent, err := filepath.EvalSymlinks(filepath.Dir(path))
+	if err != nil {
+		return path
+	}
+	return filepath.Join(parent, filepath.Base(path))
 }

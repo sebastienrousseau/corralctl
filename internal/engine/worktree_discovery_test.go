@@ -88,7 +88,7 @@ func TestRelocateIdentityMatchRepairsWorktrees(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), filepath.Join(target, ".git")) {
+	if !recordsPath(string(data), filepath.Join(target, ".git")) {
 		t.Errorf("worktree still points at the old clone: %q", data)
 	}
 }
@@ -128,7 +128,7 @@ func TestRenameCaseOnlyRepairsWorktreesBeneath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), filepath.Join(base, "Public", "html", "site", ".git")) {
+	if !recordsPath(string(data), filepath.Join(base, "Public", "html", "site", ".git")) {
 		t.Errorf("worktree still points at the old clone: %q", data)
 	}
 }
@@ -154,7 +154,7 @@ func TestRelinkTreeRepairsWorktreeWhoseCloneStayed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(string(gitdir), moved) {
+	if !recordsPath(string(gitdir), moved) {
 		t.Errorf("clone still records the worktree at %q", gitdir)
 	}
 }
@@ -176,4 +176,15 @@ func TestRelinkTreeReportsRepairFailures(t *testing.T) {
 	if !strings.Contains(out, "clone repair failed") || !strings.Contains(out, "worktree repair failed") {
 		t.Fatalf("both failures should be reported: %q", out)
 	}
+}
+
+// recordsPath reports whether text that git wrote (a .git file or a gitdir
+// record) names want. Git resolves symlinks (/var is /private/var on macOS)
+// and writes forward slashes (C:/Users/... on Windows), so both sides are
+// compared in that form.
+func recordsPath(got, want string) bool {
+	if real, err := filepath.EvalSymlinks(want); err == nil {
+		want = real
+	}
+	return strings.Contains(filepath.ToSlash(got), filepath.ToSlash(want))
 }

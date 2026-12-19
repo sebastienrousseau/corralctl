@@ -76,7 +76,7 @@ func TestRepairWorktreesAfterMove(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), filepath.Join(moved, ".git")) {
+	if !recordsPath(string(data), filepath.Join(moved, ".git")) {
 		t.Errorf("worktree .git still points elsewhere: %q", data)
 	}
 	runGit(t, worktreeDir, "status", "--short")
@@ -113,7 +113,7 @@ func TestRepairWorktreesAfterParentRename(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(string(gitdir), newWorktree) {
+	if !recordsPath(string(gitdir), newWorktree) {
 		t.Errorf("clone still records the worktree at %q", gitdir)
 	}
 }
@@ -133,7 +133,7 @@ func TestRepairFromWorktreeAfterWorktreeMove(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(string(gitdir), moved) {
+	if !recordsPath(string(gitdir), moved) {
 		t.Errorf("clone still records the worktree at %q", gitdir)
 	}
 }
@@ -150,5 +150,42 @@ func TestRepairWorktreesSkipsMissingWorktree(t *testing.T) {
 	}
 	if _, ok := movedWorktreePath(filepath.Join(t.TempDir(), "no-admin-dir"), "", ""); ok {
 		t.Error("an unreadable admin dir reported a worktree")
+	}
+}
+
+// recordsPath reports whether text that git wrote (a .git file or a gitdir
+// record) names want. Git resolves symlinks (/var is /private/var on macOS)
+// and writes forward slashes (C:/Users/... on Windows), so both sides are
+// compared in that form.
+func recordsPath(got, want string) bool {
+	if real, err := filepath.EvalSymlinks(want); err == nil {
+		want = real
+	}
+	return strings.Contains(filepath.ToSlash(got), filepath.ToSlash(want))
+}
+
+// relUnder matches a recorded (symlink-resolved) path against the root a
+// caller names through a symlink, the way /var and /private/var differ on
+// macOS, and rejects a path outside the root.
+func TestRelUnderMatchesResolvedRoot(t *testing.T) {
+	real, err := filepath.EvalSymlinks(t.TempDir()) // git records resolved paths
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(real, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	recorded := filepath.Join(real, "public", "site-v0.0.2")
+	rel, ok := relUnder(filepath.Join(link, "public"), recorded)
+	if !ok || rel != "site-v0.0.2" {
+		t.Fatalf("relUnder through a symlinked root = %q, %v; want site-v0.0.2, true", rel, ok)
+	}
+	if _, ok := relUnder(filepath.Join(link, "public"), filepath.Join(real, "private", "x")); ok {
+		t.Error("a path outside the root was matched")
+	}
+	missing := filepath.Join(t.TempDir(), "gone", "deeper", "root")
+	if got := resolvedPath(missing); got != missing {
+		t.Errorf("resolvedPath with a missing parent = %q, want it unchanged", got)
 	}
 }
