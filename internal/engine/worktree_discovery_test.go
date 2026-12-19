@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -181,10 +182,15 @@ func TestRelinkTreeReportsRepairFailures(t *testing.T) {
 // recordsPath reports whether text that git wrote (a .git file or a gitdir
 // record) names want. Git resolves symlinks (/var is /private/var on macOS)
 // and writes forward slashes (C:/Users/... on Windows), so both sides are
-// compared in that form.
+// compared in that form. macOS and Windows ignore case, so git may keep
+// the spelling a directory was created with (public for Public).
 func recordsPath(got, want string) bool {
 	if real, err := filepath.EvalSymlinks(want); err == nil {
 		want = real
 	}
-	return strings.Contains(filepath.ToSlash(got), filepath.ToSlash(want))
+	got, want = filepath.ToSlash(got), filepath.ToSlash(want)
+	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
+		got, want = strings.ToLower(got), strings.ToLower(want)
+	}
+	return strings.Contains(got, want)
 }
