@@ -6,6 +6,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A linked Git worktree is no longer taken for a second clone. Workspace
+  discovery counted a worktree kept next to its clone (`site-v0.0.2`,
+  `.worktrees/site-topic`) as another clone of the same repository, so
+  every repository with one was refused with "duplicate clone locations"
+  and never synced: 94 of 95 errors in one nightly run. Discovery now
+  skips a directory whose `.git` file names a worktree of another
+  repository; a submodule still counts as a repository.
+- Moving a clone into the layout no longer breaks its linked worktrees.
+  Both the identity-matched relocation and the legacy-layout migration
+  renamed the clone without telling its worktrees, whose `.git` files
+  kept naming the old path. corralctl now runs `git worktree repair`
+  after the move, and says how to finish by hand if that fails.
+- Repairing directory case no longer breaks worktrees either. On a
+  case-sensitive filesystem the layout renames `public` to `Public` and
+  `rust` to `Rust`, which moves every clone and worktree beneath at once;
+  each clone is now told where its worktrees went, and a worktree whose
+  clone lives elsewhere repairs the clone's record of it.
+
 ### Security
 
 - Raise the Go floor in `go.mod` and CI workflows from `1.26.10` to `1.26.12` to clear standard-library `net/http` advisories (`GO-2026-7049`, `GO-2026-7051`, and HTTP/2 writeChunk).
