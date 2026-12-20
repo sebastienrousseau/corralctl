@@ -6,6 +6,7 @@ package git
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -108,4 +109,103 @@ func parseWorktreeListPorcelain(out string) []WorktreeInfo {
 		list = append(list, *current)
 	}
 	return list
+}
+
+// IsLinkedWorktree reports whether dir is a linked worktree of another
+// repository rather than a repository of its own. A linked worktree's .git
+// is a file whose gitdir line names a .git/worktrees/<name> directory, and
+// that directory holds a commondir file pointing back at the main
+// repository. A submodule's .git is a file too, but its gitdir (under the
+// parent's .git/modules) has no commondir, so it still counts as a
+// repository.
+func IsLinkedWorktree(dir string) bool {
+	data, err := os.ReadFile(filepath.Join(dir, ".git")) // #nosec G304 -- dir is a discovered workspace path
+	if err != nil {
+		return false
+	}
+	gitdir, ok := strings.CutPrefix(strings.TrimSpace(string(data)), "gitdir:")
+	if !ok {
+		return false
+	}
+	gitdir = strings.TrimSpace(gitdir)
+	if !filepath.IsAbs(gitdir) {
+		gitdir = filepath.Join(dir, gitdir)
+	}
+	// The path comes from the repository's own .git file and is only
+	// stat'ed, never opened or written.
+	_, err = os.Stat(filepath.Join(gitdir, "commondir")) // #nosec G703 -- read-only stat of the gitdir the worktree names
+	return err == nil
+}
+
+// RepairWorktrees re-links the linked worktrees of the repository at dir
+// after a move. oldRoot and newRoot describe the move: everything that was
+// under oldRoot is now at the same place under newRoot. Each worktree the
+// repository records is looked for at its recorded path, or, when that path
+// was under oldRoot, at its new one, and the ones found are handed to
+// `git worktree repair` so both directions of each link are rewritten. A
+// repository without linked worktrees, or a directory that is not a
+// repository, is left alone. Empty roots mean only dir itself moved.
+func RepairWorktrees(ctx context.Context, dir, oldRoot, newRoot string) error {
+	entries, err := os.ReadDir(filepath.Join(dir, ".git", "worktrees"))
+	if err != nil || len(entries) == 0 {
+		return nil //nolint:nilerr // no worktrees directory: nothing to repair
+	}
+	args := []string{"worktree", "repair"}
+	for _, e := range entries {
+		if wt, ok := movedWorktreePath(filepath.Join(dir, ".git", "worktrees", e.Name()), oldRoot, newRoot); ok {
+			args = append(args, wt)
+		}
+	}
+	_, err = runGitOutput(ctx, dir, args...)
+	return err
+}
+
+// RepairFromWorktree repairs the link between the linked worktree at dir and
+// its main repository after the worktree alone was moved: git, run inside
+// the worktree, rewrites the main repository's record of where it is.
+func RepairFromWorktree(ctx context.Context, dir string) error {
+	_, err := runGitOutput(ctx, dir, "worktree", "repair")
+	return err
+}
+
+// movedWorktreePath returns where the worktree administered from adminDir
+// (a .git/worktrees/<name> directory) is now, and whether it exists there.
+func movedWorktreePath(adminDir, oldRoot, newRoot string) (string, bool) {
+	data, err := os.ReadFile(filepath.Join(adminDir, "gitdir")) // #nosec G304 -- inside the repository's own .git directory
+	if err != nil {
+		return "", false
+	}
+	wt := filepath.Dir(filepath.Clean(filepath.FromSlash(strings.TrimSpace(string(data)))))
+	if oldRoot != "" {
+		if rel, ok := relUnder(oldRoot, wt); ok {
+			wt = filepath.Join(newRoot, rel)
+		}
+	}
+	if _, err := os.Stat(wt); err != nil { // #nosec G703 -- read-only stat of a recorded worktree path
+		return "", false
+	}
+	return wt, true
+}
+
+// relUnder returns path relative to root when path lies under root. Git
+// records worktree paths with symlinks resolved (/private/var for /var on
+// macOS), so the comparison is also made against root's resolved form. root
+// itself has already been moved away, so its parent is what gets resolved.
+func relUnder(root, path string) (string, bool) {
+	for _, r := range []string{root, resolvedPath(root)} {
+		rel, err := filepath.Rel(r, path)
+		if err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return rel, true
+		}
+	}
+	return "", false
+}
+
+// resolvedPath is path with symlinks in its existing parent resolved.
+func resolvedPath(path string) string {
+	parent, err := filepath.EvalSymlinks(filepath.Dir(path))
+	if err != nil {
+		return path
+	}
+	return filepath.Join(parent, filepath.Base(path))
 }
