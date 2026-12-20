@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.67] - 2026-12-20
+
 ### Fixed
 
 - A linked Git worktree is no longer taken for a second clone. Workspace
@@ -3582,7 +3584,8 @@ cron-safety overhaul.
   100 % doc coverage.
 - All tests green under `-race -count=1`.
 
-[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.66...HEAD
+[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.67...HEAD
+[0.0.67]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.66...v0.0.67
 [0.0.66]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.65...v0.0.66
 [0.0.65]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.64...v0.0.65
 [0.0.64]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.63...v0.0.64
