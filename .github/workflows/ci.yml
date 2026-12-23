@@ -16,7 +16,7 @@ jobs:
     name: Go CI
     permissions:
       contents: read
-    uses: sebastienrousseau/pipelines/.github/workflows/go-ci.yml@b73a5af562ddcf95b021cbafd22a583a78dde4a4
+    uses: sebastienrousseau/pipelines/.github/workflows/go-ci.yml@bc5f32fbf640915cb3fb56a9cf907f308f80fcc6
     with:
       go-version: '1.26.12'
       run-cross-platform: true
@@ -414,7 +414,7 @@ jobs:
       # deploy workflow, because a change that breaks it was previously
       # invisible until after it had merged.
       - name: Install cargo-binstall
-        uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+        uses: cargo-bins/cargo-binstall@61bf47cba4e290bf1ba43faad383b29f44f7e5c6 # v1.30.0
 
       - name: Install ssg
         run: |
