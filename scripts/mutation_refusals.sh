@@ -12,6 +12,8 @@ set -euo pipefail
 
 GREMLINS="github.com/go-gremlins/gremlins/cmd/gremlins@${GREMLINS_VERSION:-v0.8.0}"
 
+WORKERS="$("${BASH_SOURCE[0]%/*}/mutation_workers.sh")"
+
 # package, then the files in it to mutate.
 TARGETS=(
   "internal/mcp mutations_delete.go mutations_worktree.go index_path.go"
@@ -31,7 +33,7 @@ run_one() { # pkg file...
     exclude+=(-E "${base//./\\.}\$")
   done
   echo "=== $pkg: $*"
-  go run "$GREMLINS" unleash --workers 4 --test-selection "${exclude[@]}" "./$pkg"
+  go run "$GREMLINS" unleash --workers "$WORKERS" --test-selection "${exclude[@]}" "./$pkg"
 }
 
 for target in "${TARGETS[@]}"; do

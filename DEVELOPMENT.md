@@ -164,6 +164,10 @@ equivalent: two `>` to `>=` on a truncation that yields the same slice
 branch falls through to the same result, and the exact 60-day dormancy
 boundary, which no test can hit against the wall clock.
 
+Both use two workers, or four where `CI=true`; set `MUTATION_WORKERS` to
+choose another number. Mutation runs are heavy on memory and disk, so test
+one package at a time, one run at a time.
+
 Two properties the suite deliberately enforces:
 
 - **Order independence.** `-shuffle=on` plus three fixed seeds. A

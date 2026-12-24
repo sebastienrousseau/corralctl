@@ -171,11 +171,13 @@ vuln-check:
 # lines: most are a missing boundary test, some are equivalent (a change
 # no input can observe) and stay. Not a CI gate: a run takes minutes per
 # package, and an equivalent mutant would hold the gate red for no
-# defect. Pinned like the other tools.
+# defect. Pinned like the other tools. scripts/mutation_workers.sh sets
+# the worker count: two, or four on CI; MUTATION_WORKERS overrides it.
 GREMLINS_VERSION ?= v0.8.0
 PKG ?= ./internal/mirror
 mutation:
-	go run github.com/go-gremlins/gremlins/cmd/gremlins@$(GREMLINS_VERSION) unleash --workers 4 $(PKG)
+	@workers=$$(scripts/mutation_workers.sh) || exit $$?; set -x; \
+	go run github.com/go-gremlins/gremlins/cmd/gremlins@$(GREMLINS_VERSION) unleash --workers "$$workers" $(PKG)
 
 ## mutation-refusals: mutation-test only the files behind prune, delete and migrate refusals
 mutation-refusals:

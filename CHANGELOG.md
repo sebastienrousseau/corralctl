@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `make mutation` and `make mutation-refusals` use two workers instead of
+  four, to spare a developer's machine; four where `CI=true`. Set
+  `MUTATION_WORKERS` to choose another number.
+
 ## [0.0.67] - 2026-12-20
 
 ### Fixed
