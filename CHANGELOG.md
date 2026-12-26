@@ -6,11 +6,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.68] - 2026-12-26
+
+### Added
+
+- `corralctl init [owner]` checks which forges have a credential, proposes a
+  workspace, previews the owner's first sync, and prints how to connect an
+  agent to it. Without `--yes` it creates and clones nothing.
+- `corralctl migrate` moves the clones in a workspace to another layout. It
+  contacts no forge, checks every move before the first, needs `--yes`, and
+  keeps linked worktrees working.
+- `--layout by-forge` files clones as `Collection/Language/Host/Path`, so
+  repositories of one name on two forges stay apart. Layout templates gain
+  `{{.Host}}`, `{{.Namespace}}` and `{{.Path}}`.
+- `corralctl worktree create --isolation shared`, and `isolation` on the MCP
+  tool `corral_create_worktree`, make a checkout with its own hooks,
+  configuration, branches and stash. Linked worktrees remain the default.
+- `--workspace-manifest` writes `CORRAL.md`, a list of the workspace's
+  repositories for agents, and an `AGENTS.md` that points to it if there is
+  none. Later runs keep the list current.
+- `--full-clone` downloads every file of every commit, as happens today. It is
+  here ahead of the change announced below.
+- Each release publishes `eval-report.json`, which says how often symbol
+  lookup and search found the right thing on a fixed set of questions, and
+  `docs/performance.md` records what the common operations cost.
+
 ### Changed
 
+- A run that would bring a second forge into a workspace with the default
+  layout is refused before it clones anything, and names `corralctl migrate`.
+  It used to fail one repository at a time as a target collision.
+- `--help` is styled, with examples and flags grouped. Errors keep their plain
+  text.
+- The README leads with the cross-repository index and is under 300 lines. The
+  detail moved to <https://docs.corrallib.com>.
+- The security model was reviewed in full. It gains claims for `deps apply`
+  and shared clones, and states their limits.
 - `make mutation` and `make mutation-refusals` use two workers instead of
   four, to spare a developer's machine; four where `CI=true`. Set
   `MUTATION_WORKERS` to choose another number.
+
+### Deprecated
+
+- Downloading every file by default. A later release makes `--blobless` the
+  default for new clones. Pass `--full-clone`, or set `"full-clone": true`
+  under `"defaults"` in the configuration, to keep every file local.
+
+### Fixed
+
+- `prune` and `corral_delete_repo` see uncommitted work in a clone's linked
+  worktrees. They looked only at the main checkout, so a clone could be
+  removed together with an agent's unsaved work in `.git/corral-worktrees`.
+- `corral_delete_repo` cannot be sent to another directory by swapping a
+  parent for a symbolic link after its checks. It works through a handle on
+  the parent, opened before the first check.
+- `--orphans` and `prune` no longer overlook a deleted repository in a nested
+  group because another group has one of the same name.
+- The MCP index finds repositories in nested groups under a host directory.
+- The documentation names the sync sidecar where it is,
+  `.git/corral-state.json`, and no longer says that symbol lookup uses
+  Universal Ctags.
+- The tests pass on a machine whose global Git configuration signs commits or
+  sets a hooks path.
 
 ## [0.0.67] - 2026-12-20
 
@@ -3590,7 +3647,8 @@ cron-safety overhaul.
   100 % doc coverage.
 - All tests green under `-race -count=1`.
 
-[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.67...HEAD
+[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.68...HEAD
+[0.0.68]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.67...v0.0.68
 [0.0.67]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.66...v0.0.67
 [0.0.66]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.65...v0.0.66
 [0.0.65]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.64...v0.0.65
