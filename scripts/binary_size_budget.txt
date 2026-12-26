@@ -1,0 +1,3 @@
+# The largest the released linux/amd64 binary may be, in bytes. It was
+# 16,674,978 at 0.0.68; the rest is room for ordinary growth.
+18000000

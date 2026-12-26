@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-only
+
+name: Mutation Testing
+
+# Coverage says a line ran; a surviving mutant says no test would notice it
+# changing. Weekly and never required: a run takes minutes per package, and
+# an equivalent mutant would hold a pull request red for no defect.
+on:
+  schedule:
+    - cron: '0 3 * * 1' # Mondays
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  mutation:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # threshold is the efficacy, in percent, below which the job fails.
+        # Raise it when the score rises; 0 only records the score, until
+        # two runs agree on one.
+        include:
+          - name: Refusals
+            run: make mutation-refusals
+            threshold: 0
+          - name: internal/mcp
+            run: make mutation PKG=./internal/mcp
+            threshold: 0
+          - name: internal/mirror
+            run: make mutation PKG=./internal/mirror
+            threshold: 95
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Mutate
+        env:
+          GOTOOLCHAIN: auto
+          MUTATION_THRESHOLD: ${{ matrix.threshold }}
+          COMMAND: ${{ matrix.run }}
+          TARGET: ${{ matrix.name }}
+        run: |
+          set -uo pipefail
+          status=0
+          bash -c "${COMMAND}" 2>&1 | tee mutation.log || status=$?
+          {
+            echo "### ${TARGET} (threshold ${MUTATION_THRESHOLD}%)"
+            echo '```text'
+            grep -E '^===|LIVED|TIMED OUT|efficacy|coverage' mutation.log || echo 'no result'
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+          exit "${status}"

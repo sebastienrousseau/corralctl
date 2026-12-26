@@ -66,6 +66,19 @@ jobs:
           set -euo pipefail
           go version
           go test -race -shuffle=on ./...
+      # The suite must not read the developer's git configuration. Two
+      # fixtures did, and `make check` failed on any machine that signs its
+      # commits while every job here, with no global config at all, passed.
+      - name: Test under a git config that cannot sign
+        env:
+          GOTOOLCHAIN: auto
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/signing.gitconfig
+        run: |
+          set -euo pipefail
+          git config --file "${GIT_CONFIG_GLOBAL}" commit.gpgsign true
+          git config --file "${GIT_CONFIG_GLOBAL}" gpg.format ssh
+          git config --file "${GIT_CONFIG_GLOBAL}" user.signingkey /nonexistent.pub
+          go test -count=1 ./...
       # Benchmarks are compiled and executed, briefly, on every run. Not to
       # measure anything — runner timings are far too noisy for that — but so
       # a benchmark cannot rot into something that no longer builds or panics
@@ -89,6 +102,60 @@ jobs:
             go test -count=1 -shuffle="${seed}" ./...
             echo "::endgroup::"
           done
+
+  # encoding/json/v2 behind its experiment, before it becomes the default.
+  # corralctl decodes forge responses and arguments an agent supplies, and
+  # v2 differs on duplicate keys, invalid UTF-8 and nil slices. Not a
+  # required check until Go makes v2 the default.
+  json-v2:
+    name: JSON v2 Experiment
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test with GOEXPERIMENT=jsonv2
+        env:
+          GOTOOLCHAIN: auto
+          GOEXPERIMENT: jsonv2
+        run: go test ./...
+
+  # The workflows hold the release credentials, so they are audited like
+  # code. zizmor was run by hand for 0.0.60 and by nothing since. It runs on
+  # every pull request, not only those touching .github/: a required check
+  # that a path filter skips never reports, and blocks the merge.
+  workflow-audit:
+    name: Workflow Audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # advanced-security off: with it on, findings go to code scanning and
+      # the job passes whatever it found. Online audits off, so the result
+      # depends on this tree alone; Dependabot reports vulnerable actions.
+      - name: zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: 1.33.1
+          inputs: .github/workflows
+          advanced-security: false
+          online-audits: false
+
+      # zizmor fails a checkout that omits the setting, but reads an
+      # explicit true as a choice.
+      - name: No checkout keeps its credentials
+        run: |
+          if grep -rnE 'persist-credentials: *true' .github/workflows; then
+            echo "::error::a checkout keeps the token in .git/config"
+            exit 1
+          fi
 
   # golangci-lint, which the Makefile has run since the beginning and CI
   # never did.
@@ -299,6 +366,9 @@ jobs:
           distribution: goreleaser
           version: '~> v2'
           args: release --clean --snapshot --skip=publish,sign,announce
+
+      - name: The binary is within its size budget
+        run: scripts/size_budget.sh dist/corralctl_linux_amd64_v1/corralctl
 
   docs-check:
     name: Documentation Coverage Check

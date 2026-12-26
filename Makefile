@@ -37,7 +37,7 @@ LDFLAGS = -s -w \
 	-X $(VERSION_PKG)/internal/tui.Version=$(VERSION)
 
 .PHONY: all build docs install uninstall install-smoke test test-race vet lint \
-        clean format sbom-check sbom-fix example-check doc-check spdx-check pkg-check eval staticcheck race-hard bench claims-check \
+        clean format sbom-check sbom-fix example-check doc-check spdx-check pkg-check eval staticcheck race-hard bench claims-check bench-table size-check \
         docs-lint help demo vuln-check check complexity-check complexity-update mutation mutation-refusals
 
 VHS ?= $(shell which vhs 2>/dev/null || echo /opt/homebrew/bin/vhs)
@@ -119,6 +119,20 @@ test-race:
 bench:
 	go test -run '^$$' -bench . -benchtime 1x ./...
 
+## bench-table: measure the key operations and write docs/performance.md
+#
+# Run it with nothing else busy on the machine: the figures are published.
+bench-table:
+	go run scripts/bench_table.go
+
+## size-check: hold the linux/amd64 release binary to its size budget
+#
+# Built with the release's own flags, so it is the size a user downloads.
+size-check:
+	@mkdir -p $(DIST)
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags '-s -w' -o $(DIST)/corralctl-size ./cmd/corralctl
+	scripts/size_budget.sh $(DIST)/corralctl-size
+
 ## race-hard: hammer the concurrent packages under the race detector
 #
 # One pass of `test-race` is weak evidence. A real race in
@@ -175,9 +189,11 @@ vuln-check:
 # the worker count: two, or four on CI; MUTATION_WORKERS overrides it.
 GREMLINS_VERSION ?= v0.8.0
 PKG ?= ./internal/mirror
+# The share of covered mutants the tests must kill; 0 only reports.
+MUTATION_THRESHOLD ?= 0
 mutation:
 	@workers=$$(scripts/mutation_workers.sh) || exit $$?; set -x; \
-	go run github.com/go-gremlins/gremlins/cmd/gremlins@$(GREMLINS_VERSION) unleash --workers "$$workers" $(PKG)
+	go run github.com/go-gremlins/gremlins/cmd/gremlins@$(GREMLINS_VERSION) unleash --workers "$$workers" --threshold-efficacy "$(MUTATION_THRESHOLD)" $(PKG)
 
 ## mutation-refusals: mutation-test only the files behind prune, delete and migrate refusals
 mutation-refusals:
@@ -208,10 +224,10 @@ doc-check:
 # directory, so a relative one would land under internal/mcp.
 eval:
 	@mkdir -p $(DIST)
-	CORRAL_EVAL_REPORT=$(CURDIR)/$(DIST)/eval.json \
+	CORRAL_EVAL_REPORT=$(CURDIR)/$(DIST)/eval-report.json \
 	  go test ./internal/mcp/ -count=1 -v \
 	  -run 'TestEval|TestEveryReadTool|TestToolDescriptions|TestEveryToolIsDescribed|TestServerInstructionsOrient'
-	@echo "eval report: $(DIST)/eval.json"
+	@echo "eval report: $(DIST)/eval-report.json"
 
 ## claims-check: verify the project's measurable claims about itself
 #
