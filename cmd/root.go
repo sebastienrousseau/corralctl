@@ -45,6 +45,7 @@ var (
 	includeLanguagesCSV string
 	excludeLanguagesCSV string
 	cloneBlobless       bool
+	fullClone           bool
 	cloneSingleBranch   bool
 	cloneDepth          int
 	forceSync           bool
