@@ -77,6 +77,13 @@ func MigrateLayout(ctx context.Context, baseDir, layout string, dryRun bool) ([]
 	if err := refuseLayoutConflicts(baseDir, moves); err != nil {
 		return nil, err
 	}
+	return moves, applyLayoutMoves(ctx, baseDir, moves, dryRun)
+}
+
+// applyLayoutMoves makes each planned move, recording its outcome in moves,
+// or with dryRun marks it as one that would be made. A move that fails does
+// not stop the others.
+func applyLayoutMoves(ctx context.Context, baseDir string, moves []LayoutMove, dryRun bool) error {
 	failed := 0
 	for i := range moves {
 		m := &moves[i]
@@ -85,7 +92,7 @@ func MigrateLayout(ctx context.Context, baseDir, layout string, dryRun bool) ([]
 		case dryRun:
 			m.Action = "DRY-RUN"
 		case ctx.Err() != nil:
-			return moves, fmt.Errorf("stopped; run the same command again to finish: %w", ctx.Err())
+			return fmt.Errorf("stopped; run the same command again to finish: %w", ctx.Err())
 		default:
 			if err := moveClone(baseDir, m.From, m.To); err != nil {
 				m.Action, m.Message = "ERROR", err.Error()
@@ -94,9 +101,9 @@ func MigrateLayout(ctx context.Context, baseDir, layout string, dryRun bool) ([]
 		}
 	}
 	if failed > 0 {
-		return moves, fmt.Errorf("%d of the clones could not be moved; the others were", failed)
+		return fmt.Errorf("%d of the clones could not be moved; the others were", failed)
 	}
-	return moves, nil
+	return nil
 }
 
 // planLayoutMoves works out where every clone belongs, in path order.
