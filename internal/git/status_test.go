@@ -129,7 +129,9 @@ func TestInspectRepoStatusFallbackAndDormant(t *testing.T) {
 	run(t, "git", "-C", dir, "add", "init.txt")
 
 	cmd := exec.Command("git", "-C", dir, "commit", "-m", "init", "--date", "2020-01-01T00:00:00Z") // #nosec G204 -- test repository directory
-	cmd.Env = append(os.Environ(), "GIT_COMMITTER_DATE=2020-01-01T00:00:00Z")
+	cmd.Env = append(os.Environ(),
+		"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null",
+		"GIT_COMMITTER_DATE=2020-01-01T00:00:00Z")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("commit failed: %v (%s)", err, string(out))
 	}
