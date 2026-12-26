@@ -211,7 +211,7 @@ func TestDeleteRepoReportsIntentAuditFailure(t *testing.T) {
 	makeFakeRepo(t, base, "Public", "go", "alpha", "", "")
 	safeGuards(t)
 	removed := false
-	stubSeam(t, &removeMutation, func(string) error { removed = true; return nil })
+	stubSeam(t, &removeStagedClone, func(*pinnedClone, string) error { removed = true; return nil })
 	h, _ := mutationHarness(t, base, true)
 	failingAudit(t)
 
@@ -231,7 +231,7 @@ func TestDeleteRepoReportsRemovalAndAuditFailureTogether(t *testing.T) {
 	base := t.TempDir()
 	makeFakeRepo(t, base, "Public", "go", "alpha", "", "")
 	safeGuards(t)
-	stubSeam(t, &removeMutation, func(string) error { return errors.New("device busy") })
+	stubSeam(t, &removeStagedClone, func(*pinnedClone, string) error { return errors.New("device busy") })
 	h, _ := mutationHarness(t, base, true)
 
 	// Let the intent record land, then break auditing so the completion

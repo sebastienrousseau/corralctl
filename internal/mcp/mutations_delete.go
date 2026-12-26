@@ -6,9 +6,7 @@ package mcp
 import (
 	"context"
 	"crypto/rand"
-	"encoding/hex"
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -66,42 +64,10 @@ func deleteGuards(ctx context.Context, path string) (reason string, ok bool) {
 // doctor, which must recognise a directory this left behind.
 const stagePrefix = git.DeletionStagePrefix
 
-// stageForRemoval renames dir aside within its own parent directory.
-//
-// Within the parent, so the rename is a same-directory operation and
-// therefore atomic and never a cross-device copy. A name that collides is
-// treated as a failure rather than worked around: the only way one exists
-// is a previous deletion that crashed midway, and silently reusing it
-// would delete whatever it holds.
-var stageForRemoval = func(dir string) (string, error) {
-	parent := filepath.Dir(dir)
-	suffix := make([]byte, 8)
-	if _, err := randRead(suffix); err != nil {
-		return "", fmt.Errorf("generating a staging name: %w", err)
-	}
-	staged := filepath.Join(parent, stagePrefix+filepath.Base(dir)+"-"+hex.EncodeToString(suffix))
-	if _, err := os.Lstat(staged); err == nil {
-		return "", fmt.Errorf("staging path %s already exists", staged)
-	}
-	if err := os.Rename(dir, staged); err != nil {
-		return "", err
-	}
-	return staged, nil
-}
-
 // randRead is crypto/rand.Read, indirected so a test can make a staging
 // name deterministic and drive the collision path, which is otherwise
 // unreachable at one chance in 2^64.
 var randRead = rand.Read
-
-// unstageRemoval puts a staged clone back where it came from.
-//
-// Indirected alongside stageForRemoval so a test can drive the case where
-// restoring fails, which is the one that leaves a user with a directory
-// under a name they would never think to look for.
-var unstageRemoval = func(staged, original string) error {
-	return os.Rename(staged, original)
-}
 
 // handleDeleteRepo deletes one clone from the workspace after rigorous safety checks.
 func (s *Server) handleDeleteRepo(ctx context.Context, req *mcp.CallToolRequest, in queryInput) (*mcp.CallToolResult, MutationOutput, error) {
@@ -125,6 +91,14 @@ func (s *Server) handleDeleteRepo(ctx context.Context, req *mcp.CallToolRequest,
 		Args:   map[string]any{"query": query},
 	}
 
+	// Held from before the first check to the removal, so all of them are
+	// about one directory.
+	pin, err := pinClone(s.opts.Root, safe)
+	if err != nil {
+		return nil, MutationOutput{}, s.refuseDelete(rec, err.Error(), err)
+	}
+	defer pin.close()
+
 	// Refusal cascade: any single check failing aborts, audits,
 	// and returns to the agent with a specific reason.
 	if reason, ok := deleteGuards(ctx, safe); !ok {
@@ -145,7 +119,7 @@ func (s *Server) handleDeleteRepo(ctx context.Context, req *mcp.CallToolRequest,
 	if err != nil {
 		return nil, MutationOutput{}, fmt.Errorf("audit intent failed: %v", err)
 	}
-	if err := s.removeStaged(ctx, rec, safe); err != nil {
+	if err := s.removeStaged(ctx, rec, pin); err != nil {
 		return nil, MutationOutput{}, err
 	}
 	if err := s.completeMutation(rec, "ok", ""); err != nil {
@@ -211,18 +185,19 @@ func (s *Server) confirmDelete(req *mcp.CallToolRequest, rec AuditRecord, repo *
 	return nil, false, nil
 }
 
-// removeStaged renames the clone at safe aside, re-runs the refusal
+// removeStaged renames the pinned clone aside, re-runs the refusal
 // cascade against the staged copy, and removes it, restoring it on any
 // failure. Each failure is recorded as the completion of rec.
-func (s *Server) removeStaged(ctx context.Context, rec AuditRecord, safe string) error {
-	staged, stageErr := stageForRemoval(safe)
+func (s *Server) removeStaged(ctx context.Context, rec AuditRecord, pin *pinnedClone) error {
+	staged, stageErr := stageForRemoval(pin)
 	if stageErr != nil {
 		return s.failMutation(rec, "staging for removal failed: ", stageErr)
 	}
-	if reason, ok := deleteGuards(ctx, staged); !ok {
+	stagedPath := filepath.Join(pin.dir, staged)
+	if reason, ok := stagedGuards(ctx, pin, staged); !ok {
 		restored := "restored"
-		if unstageErr := unstageRemoval(staged, safe); unstageErr != nil {
-			restored = "could NOT be restored, and is now at " + staged +
+		if unstageErr := unstageRemoval(pin, staged); unstageErr != nil {
+			restored = "could NOT be restored, and is now at " + stagedPath +
 				"; move it back by hand (" + unstageErr.Error() + ")"
 		}
 		msg := reason + " (detected after staging, so the clone was not deleted and was " + restored + ")"
@@ -231,11 +206,26 @@ func (s *Server) removeStaged(ctx context.Context, rec AuditRecord, safe string)
 		}
 		return fmt.Errorf("%s", msg)
 	}
-	if err := removeMutation(staged); err != nil {
-		if unstageErr := unstageRemoval(staged, safe); unstageErr != nil {
-			err = fmt.Errorf("%w; and the staged copy at %s could not be restored: %v", err, staged, unstageErr)
+	if err := removeStagedClone(pin, staged); err != nil {
+		if unstageErr := unstageRemoval(pin, staged); unstageErr != nil {
+			err = fmt.Errorf("%w; and the staged copy at %s could not be restored: %v", err, stagedPath, unstageErr)
 		}
 		return s.failMutation(rec, "remove failed: ", err)
 	}
 	return nil
+}
+
+// stagedGuards runs the refusal cascade against the staged copy, checking
+// before and after that the path git was given is the pinned clone.
+func stagedGuards(ctx context.Context, pin *pinnedClone, staged string) (reason string, ok bool) {
+	if err := pin.verify(staged); err != nil {
+		return err.Error(), false
+	}
+	if reason, ok := deleteGuards(ctx, filepath.Join(pin.dir, staged)); !ok {
+		return reason, false
+	}
+	if err := pin.verify(staged); err != nil {
+		return err.Error(), false
+	}
+	return "", true
 }

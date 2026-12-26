@@ -712,9 +712,9 @@ func TestDeleteStagesBeforeRemoving(t *testing.T) {
 	h, repo := confirmHarness(t, true, c)
 
 	var staged string
-	stubSeam(t, &removeMutation, func(p string) error {
-		staged = p
-		return os.RemoveAll(p)
+	stubSeam(t, &removeStagedClone, func(p *pinnedClone, name string) error {
+		staged = filepath.Join(p.dir, name)
+		return p.parent.RemoveAll(name)
 	})
 
 	out, isErr := h.callTool("corral_delete_repo", map[string]any{"query": "doomed"})
@@ -761,7 +761,7 @@ func TestDeleteRestoresWhenTheSecondCheckFails(t *testing.T) {
 		}
 		return false, ""
 	})
-	stubSeam(t, &removeMutation, func(string) error {
+	stubSeam(t, &removeStagedClone, func(*pinnedClone, string) error {
 		t.Error("nothing should be removed once the second check fails")
 		return nil
 	})
@@ -802,7 +802,7 @@ func TestDeleteReportsAFailedRestore(t *testing.T) {
 		calls++
 		return calls > 1, "2 commits reachable only from local refs"
 	})
-	stubSeam(t, &unstageRemoval, func(string, string) error {
+	stubSeam(t, &unstageRemoval, func(*pinnedClone, string) error {
 		return errors.New("device busy")
 	})
 
@@ -820,10 +820,10 @@ func TestDeleteReportsAFailedRestore(t *testing.T) {
 func TestDeleteReportsAStagingFailure(t *testing.T) {
 	c := &stubConfirmer{decision: confirmApproved}
 	h, repo := confirmHarness(t, true, c)
-	stubSeam(t, &stageForRemoval, func(string) (string, error) {
+	stubSeam(t, &stageForRemoval, func(*pinnedClone) (string, error) {
 		return "", errors.New("read-only file system")
 	})
-	stubSeam(t, &removeMutation, func(string) error {
+	stubSeam(t, &removeStagedClone, func(*pinnedClone, string) error {
 		t.Error("nothing should be removed when staging failed")
 		return nil
 	})
@@ -846,7 +846,7 @@ func TestDeleteReportsAStagingFailure(t *testing.T) {
 func TestDeleteRestoresWhenRemovalFails(t *testing.T) {
 	c := &stubConfirmer{decision: confirmApproved}
 	h, repo := confirmHarness(t, true, c)
-	stubSeam(t, &removeMutation, func(string) error {
+	stubSeam(t, &removeStagedClone, func(*pinnedClone, string) error {
 		return errors.New("directory not empty")
 	})
 
@@ -876,7 +876,7 @@ func TestStageForRemovalRefusesAnExistingName(t *testing.T) {
 		}
 		return len(b), nil
 	})
-	first, err := stageForRemoval(dir)
+	first, err := stageForRemoval(pinned(t, dir))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -884,7 +884,7 @@ func TestStageForRemovalRefusesAnExistingName(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := stageForRemoval(dir); err == nil {
+	if _, err := stageForRemoval(pinned(t, dir)); err == nil {
 		t.Errorf("staging onto an existing path %q should fail", first)
 	}
 }
@@ -893,13 +893,18 @@ func TestStageForRemovalReportsARandomnessFailure(t *testing.T) {
 	stubSeam(t, &randRead, func([]byte) (int, error) {
 		return 0, errors.New("entropy pool exhausted")
 	})
-	if _, err := stageForRemoval(t.TempDir()); err == nil {
+	if _, err := stageForRemoval(pinned(t, t.TempDir())); err == nil {
 		t.Error("a staging name that cannot be made unique is a failure")
 	}
 }
 
 func TestStageForRemovalReportsARenameFailure(t *testing.T) {
-	if _, err := stageForRemoval(filepath.Join(t.TempDir(), "absent")); err == nil {
+	dir := t.TempDir()
+	pin := pinned(t, dir)
+	if err := os.Remove(dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := stageForRemoval(pin); err == nil {
 		t.Error("staging a path that does not exist should fail")
 	}
 }
@@ -912,7 +917,7 @@ func TestDeleteReportsAuditFailuresAroundStaging(t *testing.T) {
 	t.Run("staging failed", func(t *testing.T) {
 		c := &stubConfirmer{decision: confirmApproved}
 		h, _ := confirmHarness(t, true, c)
-		stubSeam(t, &stageForRemoval, func(string) (string, error) {
+		stubSeam(t, &stageForRemoval, func(*pinnedClone) (string, error) {
 			return "", errors.New("read-only file system")
 		})
 		failAuditAfter(t, 2)
@@ -948,10 +953,10 @@ func TestDeleteReportsAuditFailuresAroundStaging(t *testing.T) {
 	t.Run("restore failed after a failed removal", func(t *testing.T) {
 		c := &stubConfirmer{decision: confirmApproved}
 		h, _ := confirmHarness(t, true, c)
-		stubSeam(t, &removeMutation, func(string) error {
+		stubSeam(t, &removeStagedClone, func(*pinnedClone, string) error {
 			return errors.New("directory not empty")
 		})
-		stubSeam(t, &unstageRemoval, func(string, string) error {
+		stubSeam(t, &unstageRemoval, func(*pinnedClone, string) error {
 			return errors.New("device busy")
 		})
 

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Package safefs opens files inside a directory tree without following
-// symbolic links.
+// Package safefs opens files and directories inside a directory tree
+// without following symbolic links.
 //
 // A clone can commit a symlink to any path on disk. Code that walks a
 // repository and then reads what it found must not let such a link
@@ -45,7 +45,62 @@ var (
 	lstat    = os.Lstat
 	openFile = os.Open
 	fstat    = func(f *os.File) (fs.FileInfo, error) { return f.Stat() }
+	openRoot = os.OpenRoot
+	openSub  = func(r *os.Root, name string) (*os.Root, error) { return r.OpenRoot(name) }
+	statRoot = func(r *os.Root) (fs.FileInfo, error) { return r.Stat(".") }
 )
+
+// OpenDir opens the directory root/rel as an os.Root, refusing a symbolic
+// link in any component below root. What the caller then does through the
+// handle happens in the directory that was opened, whatever is later moved
+// or linked into its path. rel may be "." for root itself.
+func OpenDir(root, rel string) (*os.Root, error) {
+	clean := filepath.Clean(filepath.FromSlash(rel))
+	if clean != "." && escapesRoot(clean) {
+		return nil, fmt.Errorf("%s: %w", rel, ErrOutsideRoot)
+	}
+	cur, err := openRoot(root)
+	if err != nil {
+		return nil, err
+	}
+	if clean == "." {
+		return cur, nil
+	}
+	for _, part := range strings.Split(clean, string(filepath.Separator)) {
+		next, err := descend(cur, part)
+		_ = cur.Close()
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", rel, err)
+		}
+		cur = next
+	}
+	return cur, nil
+}
+
+// descend opens the directory name inside dir, refusing a symbolic link
+// and a directory replaced between the check and the open.
+func descend(dir *os.Root, name string) (*os.Root, error) {
+	checked, err := dir.Lstat(name)
+	if err != nil {
+		return nil, err
+	}
+	if checked.Mode()&fs.ModeSymlink != 0 {
+		return nil, ErrSymlink
+	}
+	next, err := openSub(dir, name)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := statRoot(next)
+	if err == nil && !os.SameFile(checked, opened) {
+		err = ErrChanged
+	}
+	if err != nil {
+		_ = next.Close()
+		return nil, err
+	}
+	return next, nil
+}
 
 // OpenRegular opens root/rel for reading. It refuses the path if rel leaves
 // root, if any component below root is a symbolic link, if the last

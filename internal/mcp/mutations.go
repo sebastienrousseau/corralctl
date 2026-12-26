@@ -53,7 +53,6 @@ var (
 	statMutation       = os.Stat
 	statPath           = os.Stat
 	mkdirMutation      = os.MkdirAll
-	removeMutation     = os.RemoveAll
 	markSynced         = markStateSynced
 	adoptExecFunc      = adopt.Execute
 	adoptForgeResolve  = forge.Resolve

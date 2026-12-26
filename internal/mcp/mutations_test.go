@@ -235,7 +235,7 @@ func TestDeleteRepoGuardCascade(t *testing.T) {
 			safeGuards(t)
 			tc.stub(t)
 			removed := 0
-			stubSeam(t, &removeMutation, func(string) error { removed++; return nil })
+			stubSeam(t, &removeStagedClone, func(*pinnedClone, string) error { removed++; return nil })
 			h, audit := mutationHarness(t, base, true)
 
 			text, isErr := h.callTool("corral_delete_repo", map[string]any{"query": "alpha"})
@@ -246,7 +246,7 @@ func TestDeleteRepoGuardCascade(t *testing.T) {
 				t.Errorf("refusal should say why (%q), got: %s", tc.expect, text)
 			}
 			if removed != 0 {
-				t.Fatalf("nothing may be removed after a refusal, removeMutation called %d times", removed)
+				t.Fatalf("nothing may be removed after a refusal, removeStagedClone called %d times", removed)
 			}
 			// A refusal is still auditable: it is evidence an agent tried.
 			recs := auditRecords(t, audit)
@@ -262,7 +262,10 @@ func TestDeleteRepoSucceedsWhenClean(t *testing.T) {
 	makeFakeRepo(t, base, "Public", "go", "alpha", "", "")
 	safeGuards(t)
 	removed := ""
-	stubSeam(t, &removeMutation, func(p string) error { removed = p; return nil })
+	stubSeam(t, &removeStagedClone, func(p *pinnedClone, name string) error {
+		removed = filepath.Join(p.dir, name)
+		return nil
+	})
 	h, audit := mutationHarness(t, base, true)
 
 	var got map[string]any
@@ -271,7 +274,7 @@ func TestDeleteRepoSucceedsWhenClean(t *testing.T) {
 		t.Errorf("result = %v, want deleted", got["result"])
 	}
 	// The clone is staged aside before it is removed (SEC-5), so what
-	// reaches removeMutation is the staged name — in the same directory,
+	// reaches removeStagedClone is the staged name — in the same directory,
 	// derived from the original, and marked as machinery.
 	if !strings.HasPrefix(filepath.Base(removed), stagePrefix+"alpha-") {
 		t.Errorf("removed %q, want a staged copy of alpha", removed)
@@ -298,7 +301,7 @@ func TestDeleteRepoRefusesTargetThatStoppedBeingARepository(t *testing.T) {
 	repo := makeFakeRepo(t, base, "Public", "go", "alpha", "", "")
 	safeGuards(t)
 	removed := false
-	stubSeam(t, &removeMutation, func(string) error { removed = true; return nil })
+	stubSeam(t, &removeStagedClone, func(*pinnedClone, string) error { removed = true; return nil })
 	h, auditPath := mutationHarness(t, base, true)
 
 	// Populate the scan cache while it is still a repository.
@@ -456,7 +459,7 @@ func TestMutationFailurePathsReportCause(t *testing.T) {
 			tool: "corral_delete_repo", args: map[string]any{"query": "alpha"},
 			stub: func(t *testing.T) {
 				safeGuards(t)
-				stubSeam(t, &removeMutation, func(string) error { return boom })
+				stubSeam(t, &removeStagedClone, func(*pinnedClone, string) error { return boom })
 			},
 			wants: []string{"remove failed", "boom"},
 		},
@@ -466,7 +469,7 @@ func TestMutationFailurePathsReportCause(t *testing.T) {
 			auditFails: true,
 			stub: func(t *testing.T) {
 				safeGuards(t)
-				stubSeam(t, &removeMutation, func(string) error { return nil })
+				stubSeam(t, &removeStagedClone, func(*pinnedClone, string) error { return nil })
 			},
 			wants: []string{"audit completion failed"},
 		},
@@ -478,7 +481,7 @@ func TestMutationFailurePathsReportCause(t *testing.T) {
 				stubSeam(t, &hasDirtyWorkingTree, func(context.Context, string) (bool, string) {
 					return true, "M README.md"
 				})
-				stubSeam(t, &removeMutation, func(string) error {
+				stubSeam(t, &removeStagedClone, func(*pinnedClone, string) error {
 					t.Error("a refused delete must not remove anything")
 					return nil
 				})
@@ -518,7 +521,7 @@ func TestMutationsRefuseAnUnscannableRoot(t *testing.T) {
 		t.Error("pull ran against an unscannable root")
 		return nil
 	})
-	stubSeam(t, &removeMutation, func(string) error {
+	stubSeam(t, &removeStagedClone, func(*pinnedClone, string) error {
 		t.Error("removal ran against an unscannable root")
 		return nil
 	})
@@ -630,7 +633,7 @@ func TestDeleteRefusalsWithLostAuditRecord(t *testing.T) {
 			makeFakeRepo(t, base, "Public", "go", "alpha", "", "")
 			safeGuards(t)
 			g.stub(t)
-			stubSeam(t, &removeMutation, func(string) error {
+			stubSeam(t, &removeStagedClone, func(*pinnedClone, string) error {
 				t.Error("a refused delete must not remove anything")
 				return nil
 			})
