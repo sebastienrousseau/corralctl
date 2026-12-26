@@ -114,6 +114,8 @@ func newCloneFlags() *pflag.FlagSet {
 	fs.BoolVar(&ignoreSubmoduleErrs, "ignore-submodule-failures", false,
 		"with --recurse-submodules, swallow submodule update failures so the parent repo still syncs")
 	fs.StringVar(&layout, "layout", "", "path structure for repositories: by-forge, or a template (e.g. {{.Visibility}}/{{.Language}}/{{.Name}})")
+	fs.BoolVar(&writeManifest, "workspace-manifest", false,
+		"write CORRAL.md, a list of the workspace's repositories, and an AGENTS.md pointing to it if there is none")
 	fs.BoolVar(&finderTags, "finder-tags", runtime.GOOS == "darwin", "apply managed macOS Finder Tags to repository folders")
 	return fs
 }

@@ -147,6 +147,7 @@ func cloneRunOptions(owner, bDir string, lim int) engine.RunOptions {
 		Concurrency: concurrency,
 		DryRun:      dryRun,
 		Orphans:     orphans,
+		Manifest:    writeManifest,
 		Protocol:    protocol,
 		DoSync:      !noSync,
 		Output:      engine.OutputFormat(output),

@@ -291,7 +291,7 @@ var profileCmd = &cobra.Command{
 func operationalRunOptions(owner string, preview bool, format engine.OutputFormat) engine.RunOptions {
 	return engine.RunOptions{
 		Owner: owner, BaseDir: resolvedBaseDir(nil), Concurrency: concurrency,
-		DryRun: preview, Orphans: orphans, Protocol: protocol, DoSync: !noSync,
+		DryRun: preview, Orphans: orphans, Manifest: writeManifest, Protocol: protocol, DoSync: !noSync,
 		Output: format, Interactive: false, Layout: layout, FinderTags: finderTags, Version: Version,
 		Forge: forgeName, ForgeURL: forgeURL,
 		Fetch: github.FetchOptions{

@@ -50,6 +50,7 @@ var (
 	layout              string
 	interactive         bool
 	finderTags          bool
+	writeManifest       bool
 	assumeYes           bool
 	repoType            string
 	repoSort            string

@@ -74,6 +74,10 @@ type RunOptions struct {
 	Layout string
 	// FinderTags enables managed macOS Finder metadata on repository folders.
 	FinderTags bool
+	// Manifest, when true, writes CORRAL.md, a list of the workspace's
+	// repositories, and an AGENTS.md that points to it if there is none. A
+	// workspace that has the manifest keeps it current without this.
+	Manifest bool
 	// Version is the build version of Corral.
 	Version string
 }
@@ -347,6 +351,9 @@ func finishRun(
 	orphanPaths := emitOrphanReport(opts, repos, outcome, encoder)
 
 	if err := emitAggregate(opts, outcome, orphanPaths); err != nil {
+		return err
+	}
+	if err := finishManifest(opts); err != nil {
 		return err
 	}
 	return runOutcomeError(outcome)
