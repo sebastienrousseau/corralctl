@@ -30,3 +30,5 @@ the decision was made on a weaker basis than it appeared.
 | [0005](0005-generated-manpages-and-completions.md) | Manpages and completions are generated, never committed | Accepted |
 | [0006](0006-symbol-extraction-without-cgo.md) | Symbol extraction uses `go/ast`, not tree-sitter | Accepted, corrected |
 | [0007](0007-three-transports-one-command-line.md) | stdio, Streamable HTTP and SSE from one command line | Accepted |
+| [0008](0008-by-forge-layout.md) | The default layout stays, and a second forge gets its own | Accepted |
+| [0009](0009-isolation-for-agents.md) | Linked worktrees by default, shared clones when asked | Accepted |
