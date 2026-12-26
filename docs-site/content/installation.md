@@ -75,7 +75,7 @@ other mise tools.
 brew install sebastienrousseau/tap/corralctl
 ```
 
-This is a cask, which is a macOS-only mechanism — `brew install` on Linux will
+This is a cask, which is a macOS-only mechanism: `brew install` on Linux will
 refuse it. On Linux use the `.deb` or `.rpm` packages, the tarballs attached to
 each release, mise, or the Go toolchain.
 
@@ -97,7 +97,7 @@ Installs into `$(go env GOPATH)/bin`, or `$GOBIN` when it is set.
 
 A binary built this way reports `corralctl version dev`. The real version is
 stamped by the release pipeline through `-ldflags`, which `go install` does not
-apply — so if you need `--version` to mean something, take a release artefact
+apply, so if you need `--version` to mean something, take a release artefact
 instead.
 
 ### From source
