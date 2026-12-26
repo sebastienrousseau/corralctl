@@ -81,7 +81,7 @@ func TestWorktreesHoldWorkFailsClosed(t *testing.T) {
 	old := runGitOutput
 	t.Cleanup(func() { runGitOutput = old })
 	runGitOutput = func(context.Context, string, ...string) (string, error) { return "", errors.New("no") }
-	if held, detail := worktreesHoldWork(context.Background(), clone); !held || !strings.Contains(detail, "unable to") {
+	if held, detail := worktreesHoldWork(context.Background(), clone); !held || !strings.Contains(detail, "cannot inspect") {
 		t.Errorf("held=%t %q", held, detail)
 	}
 }

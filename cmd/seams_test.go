@@ -10,7 +10,6 @@ import (
 
 	"github.com/sebastienrousseau/corralctl/internal/engine"
 	"github.com/sebastienrousseau/corralctl/internal/forge"
-	gitutil "github.com/sebastienrousseau/corralctl/internal/git"
 	"github.com/sebastienrousseau/corralctl/internal/mirror"
 )
 
@@ -31,7 +30,7 @@ func TestCmdSeamsBindToRealImplementations(t *testing.T) {
 		{"engineRun", engineRun, engine.Run},
 		{"preflightRunner", preflightRunner, runPreflight},
 		{"opsFetchRepos", opsFetchRepos, fetchReposForOps},
-		{"localStateCheck", localStateCheck, gitutil.HasUnpublishedWork},
+		{"localStateCheck", localStateCheck, cloneHoldsWork},
 		{"removeAll", removeAll, os.RemoveAll},
 		{"userHomeDir", userHomeDir, os.UserHomeDir},
 		{"syncWalk", syncWalk, mirror.Walk},

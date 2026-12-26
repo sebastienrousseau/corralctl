@@ -205,7 +205,11 @@ Unpublished state includes the checkouts made from a clone. Uncommitted work
 in any linked worktree counts, and a clone is never removed while a shared
 clone (`--isolation shared`) borrows its objects. Before v0.0.68 uncommitted
 work in a linked worktree was not seen, so `prune` and `corral_delete_repo`
-could remove a clone together with it.
+could remove a clone together with it. Worktrees are looked for inside the
+clone and not only where Git recorded them, because Git records absolute
+paths and a deletion renames the clone before its second checks. Gitignored
+files count too, in the clone and in the worktrees inside it. Before v0.0.68
+`prune` did not look for them.
 
 What is deleted is what was checked. The clone's parent directory is held open
 from before the first check, reached without following a link, and the
@@ -244,7 +248,8 @@ for an unattended workspace the operator is willing to lose.
   linked worktrees.
 - `internal/mcp/delete_pin_test.go` swaps a parent directory at each step of a
   deletion and asserts nothing outside the checked clone is touched.
-- `internal/git/worktree_work_test.go` and `shared_clone_test.go` cover work
+- `internal/git/worktree_work_test.go`, `moved_worktree_test.go` and
+  `shared_clone_test.go` cover work
   held in linked worktrees and in shared clones, including the cases where it
   cannot be read.
 - `internal/git/submodule_test.go` covers the submodule guard against real
@@ -387,9 +392,9 @@ land in the developer's clone.
 
 **Limits.** This separates git state; it is not a sandbox. The agent runs as
 the same user and can write anywhere that user can. Worktrees remain the
-default because they are faster. A shared clone reads objects from its parent:
-once a branch is deleted or rewritten there, a later `git gc` in the parent can
-remove objects the shared clone still needs.
+default because they are faster. A shared clone reads objects from its parent,
+which keeps refs to those it had when the clone was made. Objects the parent
+gains later and then deletes are not kept for it.
 
 **Evidence.** `TestSharedCloneIsIsolated` makes the same changes in both kinds
 of checkout and asserts what reaches the parent;

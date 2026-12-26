@@ -43,8 +43,17 @@ var (
 	pruneOutput     string
 	opsFetchRepos   = fetchReposForOps
 	removeAll       = os.RemoveAll
-	localStateCheck = gitutil.HasUnpublishedWork
+	localStateCheck = cloneHoldsWork
 )
+
+// cloneHoldsWork reports what only the clone at path has: unpublished Git
+// state, or files .gitignore hides from `git status`.
+func cloneHoldsWork(ctx context.Context, path string) (bool, string) {
+	if held, detail := gitutil.HasUnpublishedWork(ctx, path); held {
+		return true, detail
+	}
+	return gitutil.HasIgnoredContent(ctx, path)
+}
 
 var statusCmd = &cobra.Command{
 	Use:   "status [base_dir]",

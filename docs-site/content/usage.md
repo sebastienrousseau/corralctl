@@ -172,8 +172,8 @@ corralctl clone my-group --forge gitlab --layout by-forge
 
 `migrate` contacts no forge. It checks every move before the first: if two
 clones would share a directory, or a target exists, nothing moves. A clone
-outside the layout, or without a readable origin, stays where it is, and linked
-worktrees keep working. Set `"layout": "by-forge"` under `"defaults"` in the
+outside the layout, without a readable origin, or whose origin names an ssh
+alias, stays where it is, and linked worktrees keep working. Set `"layout": "by-forge"` under `"defaults"` in the
 configuration, or pass `--layout` every time: a run with the default layout
 moves the clones back.
 
@@ -515,8 +515,8 @@ pushes to the repository's own origin. Three things to know:
 - `worktree prune` leaves shared clones alone. Remove each one when its work is
   pushed; removal refuses one that still holds work, unless you pass `--force`.
 - The repository cannot be pruned or deleted while a shared clone of it exists.
-- Its objects are the repository's. If you delete or rewrite branches there and
-  `git gc` runs, commits the shared clone relies on can go with them.
+- Its objects are the repository's, which keeps refs under
+  `refs/corral-clones/` so that `git gc` does not remove them.
 
 It separates Git state only. The agent still runs as you.
 

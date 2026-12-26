@@ -166,30 +166,35 @@ func HasLocalChanges(ctx context.Context, targetDir string) (bool, string) {
 // reported clean while holding the content that is least recoverable: local
 // .env files, SQLite databases, build caches with credentials in them. Deleting
 // on the strength of "clean" therefore destroyed exactly the files no remote
-// has a copy of. Callers about to remove a clone consult this too.
+// has a copy of. Callers about to remove a clone consult this too. The linked
+// worktrees inside the clone are removed with it, and so are looked at too.
 func HasIgnoredContent(ctx context.Context, targetDir string) (bool, string) {
 	out, err := runGitOutput(ctx, targetDir, "status", "--porcelain", "--ignored=matching")
 	if err != nil {
 		return true, fmt.Sprintf("cannot inspect ignored files: %v", err)
 	}
+	if detail := describeIgnored(out); detail != "" {
+		return true, detail
+	}
+	return worktreesHoldIgnored(ctx, targetDir)
+}
+
+// describeIgnored summarises the ignored entries of `git status --porcelain
+// --ignored`, or returns "" when there are none.
+func describeIgnored(status string) string {
 	var ignored []string
-	for _, line := range strings.Split(out, "\n") {
+	for _, line := range strings.Split(status, "\n") {
 		// Porcelain v1 marks ignored entries with "!!".
 		if strings.HasPrefix(line, "!! ") {
 			ignored = append(ignored, strings.TrimSpace(strings.TrimPrefix(line, "!!")))
 		}
 	}
 	if len(ignored) == 0 {
-		return false, ""
+		return ""
 	}
-	sample := ignored
 	const maxSample = 3
-	if len(sample) > maxSample {
-		sample = sample[:maxSample]
-	}
-	detail := fmt.Sprintf("%d gitignored path(s) present, e.g. %s",
-		len(ignored), strings.Join(sample, ", "))
-	return true, detail
+	return fmt.Sprintf("%d gitignored path(s) present, e.g. %s",
+		len(ignored), strings.Join(ignored[:min(len(ignored), maxSample)], ", "))
 }
 
 // submodulesHaveUnpublishedWork checks each initialised submodule for commits

@@ -209,30 +209,3 @@ func resolvedPath(path string) string {
 	}
 	return filepath.Join(parent, filepath.Base(path))
 }
-
-// worktreesHoldWork reports a linked worktree of the clone at targetDir
-// with uncommitted changes. Corral keeps agents' worktrees inside the
-// clone's .git directory, so deleting the clone deletes them, and `git
-// status` in the clone does not look at them. Their commits need no check
-// here: `rev-list --all` counts the HEAD of every worktree. It fails closed.
-func worktreesHoldWork(ctx context.Context, targetDir string) (bool, string) {
-	// Absent in a clone that has no linked worktrees, and in a linked
-	// worktree, where .git is a file and the others are not at stake.
-	if _, err := os.Stat(filepath.Join(targetDir, ".git", "worktrees")); err != nil {
-		return false, ""
-	}
-	list, err := ListWorktrees(ctx, targetDir)
-	if err != nil {
-		return true, "unable to list linked worktrees: " + err.Error()
-	}
-	for i, wt := range list {
-		// The first entry is always the clone itself.
-		if _, err := os.Stat(wt.Path); i == 0 || err != nil {
-			continue
-		}
-		if dirty, detail := HasLocalChanges(ctx, wt.Path); dirty {
-			return true, "linked worktree " + wt.Path + ": " + detail
-		}
-	}
-	return false, ""
-}

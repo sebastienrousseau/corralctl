@@ -38,8 +38,10 @@ Its `origin` is the repository's origin and not the repository, so a push
 cannot land in the developer's clone. Its path to the objects is relative, so
 moving the repository does not break it.
 
-It is not protected from `git gc` in the parent. An object only the shared
-clone needs can be removed once no branch in the parent reaches it.
+While it exists the parent keeps refs under `refs/corral-clones/` to what it
+borrowed, so `git gc` there does not remove an object it needs. Objects the
+parent gains later are not covered: commits fetched into the parent after the
+clone was made, used by the clone, and then deleted from the parent.
 `worktree prune` leaves shared clones alone, so they are removed by name.
 
 ## What would make this wrong

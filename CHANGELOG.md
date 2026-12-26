@@ -57,6 +57,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `prune` and `corral_delete_repo` see uncommitted work in a clone's linked
   worktrees. They looked only at the main checkout, so a clone could be
   removed together with an agent's unsaved work in `.git/corral-worktrees`.
+- `prune` refuses a clone that holds gitignored files, such as a `.env`, as
+  its documentation said it did. It never looked for them.
+- Both also find that work after the clone has been renamed or moved, which
+  leaves Git's record of each worktree pointing at the old path, and count
+  gitignored files in the worktrees inside the clone.
 - `corral_delete_repo` cannot be sent to another directory by swapping a
   parent for a symbolic link after its checks. It works through a handle on
   the parent, opened before the first check.

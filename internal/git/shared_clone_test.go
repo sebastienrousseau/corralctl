@@ -128,6 +128,20 @@ func TestRemoveSharedCloneRefusesWork(t *testing.T) {
 		"tag": {want: "local-only tag v9", work: func(t *testing.T, _, shared string) {
 			mustGit(t, shared, "tag", "v9")
 		}},
+		"ignored": {want: "gitignored", work: func(t *testing.T, _, shared string) {
+			writeFile(t, filepath.Join(shared, ".git", "info", "exclude"), ".env\n")
+			writeFile(t, filepath.Join(shared, ".env"), "x")
+		}},
+		"a worktree's changes": {want: "linked worktree", work: func(t *testing.T, _, shared string) {
+			writeFile(t, filepath.Join(agentWorktree(t, shared, "nested"), "f"), "x")
+		}},
+		"a shared clone of its own": {want: "1 shared clone", work: func(t *testing.T, _, shared string) {
+			mustShare(t, shared, "nested")
+		}},
+		"a branch the parent deleted": {want: "1 unpublished", work: func(t *testing.T, clone, _ string) {
+			mustGit(t, clone, "tag", "-d", "parent-tag")
+			mustGit(t, clone, "reset", "-q", "--hard", "origin/main")
+		}},
 		"submodule check": {want: "submodule", work: func(t *testing.T, _, shared string) {
 			old := runGitOutput
 			t.Cleanup(func() { runGitOutput = old })
@@ -220,6 +234,81 @@ func TestCreateSharedCloneRefusals(t *testing.T) {
 	}
 }
 
+// TestConcurrentCreatesKeepTheWinner: the loser cleans up, and must not
+// clean up the clone somebody else made and is working in.
+func TestConcurrentCreatesKeepTheWinner(t *testing.T) {
+	ctx := context.Background()
+	clone := publishedClone(t)
+	old := runGitOutput
+	t.Cleanup(func() { runGitOutput = old })
+	var work string
+	runGitOutput = func(ctx context.Context, dir string, args ...string) (string, error) {
+		if args[0] == "clone" && work == "" {
+			work = "racing"
+			if _, err := CreateSharedClone(ctx, clone, "agent"); err == nil {
+				t.Error("two calls made the same clone")
+			}
+		}
+		return old(ctx, dir, args...)
+	}
+	path, err := CreateSharedClone(ctx, clone, "agent")
+	if err != nil || !IsSharedClone(clone, path) {
+		t.Fatalf("the first call lost its clone: %v", err)
+	}
+	mustGit(t, path, "log", "-1")
+}
+
+// TestSharedCloneOutlivesParentHistory: the parent deletes the branch the
+// clone was made from and collects its garbage.
+func TestSharedCloneOutlivesParentHistory(t *testing.T) {
+	ctx := context.Background()
+	clone := publishedClone(t)
+	mustGit(t, clone, "checkout", "-q", "-b", "feat")
+	writeFile(t, filepath.Join(clone, "f"), "1")
+	mustGit(t, clone, "add", "f")
+	mustGit(t, clone, "commit", "-q", "-m", "only here")
+	mustGit(t, clone, "remote", "set-head", "origin", "main")
+	shared := mustShare(t, clone, "agent")
+	if got := mustGit(t, shared, "symbolic-ref", "refs/remotes/origin/HEAD"); got != "refs/remotes/origin/main" {
+		t.Errorf("the default branch is %s", got)
+	}
+	collect := func() {
+		mustGit(t, clone, "reflog", "expire", "--expire=now", "--all")
+		mustGit(t, clone, "gc", "-q", "--prune=now")
+	}
+	mustGit(t, clone, "checkout", "-q", "main")
+	mustGit(t, clone, "branch", "-q", "-D", "feat")
+	collect()
+	mustGit(t, shared, "fsck", "--connectivity-only")
+
+	if err := RemoveSharedClone(ctx, clone, shared, true); err != nil {
+		t.Fatal(err)
+	}
+	if refs := mustGit(t, clone, "for-each-ref", "refs/corral-clones"); refs != "" {
+		t.Errorf("refs left in the parent: %s", refs)
+	}
+}
+
+// TestSharedCloneOfABloblessClone reads a file neither of them has.
+func TestSharedCloneOfABloblessClone(t *testing.T) {
+	full := publishedClone(t)
+	origin := filepath.Join(filepath.Dir(full), "origin.git")
+	for _, body := range []string{"old", "new"} {
+		writeFile(t, filepath.Join(full, "f"), body)
+		mustGit(t, full, "add", "f")
+		mustGit(t, full, "commit", "-q", "-m", body)
+	}
+	mustGit(t, full, "push", "-q")
+	mustGit(t, origin, "config", "uploadpack.allowFilter", "true")
+	mustGit(t, origin, "config", "uploadpack.allowAnySHA1InWant", "true")
+	blobless := filepath.Join(filepath.Dir(full), "blobless")
+	mustGit(t, full, "clone", "-q", "--filter=blob:none", "file://"+filepath.ToSlash(origin), blobless)
+	shared := mustShare(t, blobless, "agent")
+	if got := mustGit(t, shared, "show", "HEAD~1:f"); got != "old" {
+		t.Errorf("got %q", got)
+	}
+}
+
 func failOn(next func(context.Context, string, ...string) (string, error), command string) func(context.Context, string, ...string) (string, error) {
 	return func(ctx context.Context, dir string, args ...string) (string, error) {
 		if args[0] == command {
@@ -248,13 +337,38 @@ func TestSharedCloneFailures(t *testing.T) {
 	}
 	writeAlternates = oldWrite
 
+	for _, command := range []string{"fetch", "show-ref"} {
+		runGitOutput = failOn(oldGit, command)
+		if held, _ := sharedCloneHoldsCommits(ctx, clone, shared); held != (command == "show-ref") {
+			t.Errorf("%s: held=%t", command, held)
+		}
+	}
+	for _, command := range []string{"fetch", "checkout"} {
+		runGitOutput = failOn(oldGit, command)
+		if _, err := CreateSharedClone(ctx, clone, "x"); err == nil {
+			t.Errorf("made a clone although git %s failed", command)
+		}
+	}
+	runGitOutput = failOn(oldGit, "for-each-ref")
+	other := mustShare(t, clone, "other")
+	if err := RemoveSharedClone(ctx, clone, other, false); err == nil || !strings.Contains(err.Error(), "was removed") {
+		t.Errorf("err = %v", err)
+	}
+	oldRemove := removeClone
+	t.Cleanup(func() { removeClone = oldRemove })
+	removeClone = func(string) error { return errors.New("no") }
+	if err := RemoveSharedClone(ctx, clone, shared, true); err == nil {
+		t.Error("a failed removal was reported as done")
+	}
+	removeClone = oldRemove
+
 	runGitOutput = failOn(oldGit, "rev-list")
 	if held, _ := sharedCloneHoldsWork(ctx, clone, shared); !held {
 		t.Error("unverifiable commits must hold the clone")
 	}
 	for _, dir := range []string{clone, shared} {
 		runGitOutput = func(ctx context.Context, d string, args ...string) (string, error) {
-			if d == dir && args[0] == "show-ref" {
+			if d == dir && args[0] == "show-ref" && args[1] == "--tags" {
 				return "", errors.New("no")
 			}
 			return oldGit(ctx, d, args...)
@@ -264,6 +378,16 @@ func TestSharedCloneFailures(t *testing.T) {
 		}
 	}
 	runGitOutput = oldGit
+
+	if os.Getuid() != 0 {
+		closed := publishedClone(t)
+		if err := os.Mkdir(SharedCloneDir(closed), 0o500); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := CreateSharedClone(ctx, closed, "x"); err == nil || strings.Contains(err.Error(), "already exists") {
+			t.Errorf("err = %v", err)
+		}
+	}
 
 	// A file where a directory belongs.
 	blocked := publishedClone(t)

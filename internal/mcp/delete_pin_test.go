@@ -7,10 +7,13 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/sebastienrousseau/corralctl/internal/git"
 )
 
 // pinned pins dir, whose parent stands in for the workspace root.
@@ -182,4 +185,40 @@ func TestDeleteRefusesACloneItCannotPin(t *testing.T) {
 	if len(recs) == 0 || recs[len(recs)-1].Result != "refused" {
 		t.Errorf("refusal should be audited, got %+v", recs)
 	}
+}
+
+// An agent writes in its worktree after the first checks, as it may while a
+// person is asked. Staging renames the clone, which breaks the paths git
+// recorded for the worktree; the second checks must find it all the same.
+func TestDeleteSeesWorktreeWorkAfterStaging(t *testing.T) {
+	base, parent, _ := swapFixture(t)
+	clone := filepath.Join(parent, "alpha")
+	wt := filepath.Join(clone, ".git", "corral-worktrees", "agent")
+	for _, args := range [][]string{
+		{"init", "-q"},
+		{"-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "one"},
+		{"update-ref", "refs/remotes/origin/main", "HEAD"},
+		{"worktree", "add", "-q", "--detach", wt},
+	} {
+		if out, err := exec.Command("git", append([]string{"-C", clone}, args...)...).CombinedOutput(); err != nil { // #nosec G204 -- fixed test arguments
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	h, _ := mutationHarness(t, base, true)
+	calls := 0
+	stubSeam(t, &hasIgnoredContent, func(context.Context, string) (bool, string) {
+		if calls++; calls == 1 {
+			if err := os.WriteFile(filepath.Join(wt, "notes"), []byte("only copy"), 0o600); err != nil {
+				t.Error(err)
+			}
+		}
+		return false, ""
+	})
+	stubSeam(t, &hasUnpushedCommits, git.HasUnpublishedWork)
+
+	out, isErr := h.callTool("corral_delete_repo", map[string]any{"query": "Public/go/alpha"})
+	if !isErr || !strings.Contains(out, "linked worktree") {
+		t.Errorf("want a refusal naming the worktree: %s", out)
+	}
+	mustExist(t, filepath.Join(wt, "notes"))
 }

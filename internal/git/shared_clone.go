@@ -74,15 +74,20 @@ func CreateSharedClone(ctx context.Context, repoDir, branch string) (string, err
 		return "", fmt.Errorf("%s is not a main clone, so it has no place for a shared clone", repoDir)
 	}
 	path := SharedClonePath(repoDir, branch)
-	if _, err := os.Lstat(path); err == nil {
-		return "", fmt.Errorf("a shared clone already exists at %s", path)
-	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return "", fmt.Errorf("create shared clone directory: %w", err)
 	}
+	// Mkdir fails if the directory exists, so of two calls for one branch
+	// only one gets past here, and the removal below is only of its own.
+	if err := os.Mkdir(path, 0o700); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			return "", fmt.Errorf("a shared clone already exists at %s", path)
+		}
+		return "", fmt.Errorf("create shared clone directory: %w", err)
+	}
 	if err := buildSharedClone(ctx, repoDir, path, branch); err != nil {
-		// Nobody has worked in it yet: it was made by this call.
 		_ = removeClone(path)
+		_ = unpinObjects(ctx, repoDir, path)
 		return "", fmt.Errorf("create shared clone: %w", err)
 	}
 	return path, nil
@@ -91,6 +96,9 @@ func CreateSharedClone(ctx context.Context, repoDir, branch string) (string, err
 // buildSharedClone runs the steps of CreateSharedClone that can fail half
 // way.
 func buildSharedClone(ctx context.Context, repoDir, path, branch string) error {
+	if err := pinObjects(ctx, repoDir, path); err != nil {
+		return err
+	}
 	if _, err := runGitOutput(ctx, repoDir, "clone", "--quiet", "--shared", "--no-checkout", "--", repoDir, path); err != nil {
 		return err
 	}
@@ -101,12 +109,20 @@ func buildSharedClone(ctx context.Context, repoDir, path, branch string) error {
 	// The clone's origin/* are repoDir's own branches. Replace them with
 	// what repoDir knows of the forge, and keep its branches under a name
 	// of their own.
+	// origin/HEAD names the branch repoDir has checked out; what it should
+	// name is the forge's default. It is absent when that HEAD is detached.
+	const originHead = "refs/remotes/origin/HEAD"
+	_, _ = runGitOutput(ctx, path, "symbolic-ref", "--delete", originHead)
 	steps := [][]string{
-		{"fetch", "--quiet", "--prune", "origin", "+refs/remotes/origin/*:refs/remotes/origin/*", "+refs/heads/*:" + parentRefs + "*"},
+		{"fetch", "--quiet", "--prune", "origin", "+refs/remotes/origin/*:refs/remotes/origin/*", "^" + originHead, "+refs/heads/*:" + parentRefs + "*"},
 		{"checkout", "--quiet", "--no-track", "-b", branch},
+	}
+	if branch, err := runGitOutput(ctx, repoDir, "symbolic-ref", "--quiet", originHead); err == nil {
+		steps = append(steps, []string{"symbolic-ref", originHead, strings.TrimSpace(branch)})
 	}
 	if url, err := RemoteOriginFromConfig(repoDir); err == nil && url != "" {
 		steps = append(steps, []string{"remote", "set-url", "origin", url})
+		steps = append(steps, promisorSteps(ctx, repoDir)...)
 	} else {
 		steps = append(steps, []string{"remote", "remove", "origin"})
 	}
@@ -116,6 +132,47 @@ func buildSharedClone(ctx context.Context, repoDir, path, branch string) error {
 		}
 	}
 	return nil
+}
+
+// promisorSteps are the settings that let a clone of a blobless repository
+// fetch the file contents its parent does not have either.
+func promisorSteps(ctx context.Context, repoDir string) [][]string {
+	var steps [][]string
+	for _, key := range []string{"remote.origin.promisor", "remote.origin.partialclonefilter"} {
+		// An error means the key is unset: the repository is complete.
+		if value, err := runGitOutput(ctx, repoDir, "config", "--get", key); err == nil {
+			steps = append(steps, []string{"config", key, strings.TrimSpace(value)})
+		}
+	}
+	return steps
+}
+
+// pinPrefix is where the parent keeps refs to what the shared clone at path
+// borrows. Without them `git gc` in the parent could remove an object once
+// the parent's own branch for it is gone.
+func pinPrefix(path string) string {
+	return "refs/corral-clones/" + filepath.Base(path) + "/"
+}
+
+// pinObjects records the parent's current refs for the shared clone at path.
+func pinObjects(ctx context.Context, repoDir, path string) error {
+	pin := pinPrefix(path)
+	if _, err := runGitOutput(ctx, repoDir, "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--no-auto-gc", ".",
+		"+HEAD:"+pin+"HEAD", "+refs/heads/*:"+pin+"heads/*",
+		"+refs/tags/*:"+pin+"tags/*", "+refs/remotes/*:"+pin+"remotes/*"); err != nil {
+		return fmt.Errorf("keep the objects it borrows: %w", err)
+	}
+	return nil
+}
+
+// unpinObjects removes the refs pinObjects made.
+func unpinObjects(ctx context.Context, repoDir, path string) error {
+	refs, err := runGitOutput(ctx, repoDir, "for-each-ref", "--format=%(refname)", pinPrefix(path))
+	for _, ref := range strings.Fields(refs) {
+		_, refErr := runGitOutput(ctx, repoDir, "update-ref", "--no-deref", "-d", ref)
+		err = errors.Join(err, refErr)
+	}
+	return err
 }
 
 // ListSharedClones returns the paths of the shared clones of repoDir.
@@ -163,7 +220,13 @@ func RemoveSharedClone(ctx context.Context, repoDir, path string, force bool) er
 			return fmt.Errorf("refusing to remove shared clone: %s", detail)
 		}
 	}
-	return removeClone(path)
+	if err := removeClone(path); err != nil {
+		return err
+	}
+	if err := unpinObjects(ctx, repoDir, path); err != nil {
+		return fmt.Errorf("the shared clone was removed, but not every ref under %s: %w", pinPrefix(path), err)
+	}
+	return nil
 }
 
 // sharedCloneHoldsWork reports work that exists only in the shared clone at
@@ -178,14 +241,42 @@ func sharedCloneHoldsWork(ctx context.Context, repoDir, path string) (bool, stri
 	if held, detail := submodulesHaveUnpublishedWork(ctx, path); held {
 		return true, detail
 	}
-	count, err := runGitOutput(ctx, path, "rev-list", "--count", "--all", "--not", "--remotes")
+	if held, detail := HasIgnoredContent(ctx, path); held {
+		return true, detail
+	}
+	if held, detail := worktreesHoldWork(ctx, path); held {
+		return true, detail
+	}
+	if held, detail := sharedClonesPresent(path); held {
+		return true, detail
+	}
+	if held, detail := sharedCloneHoldsCommits(ctx, repoDir, path); held {
+		return true, detail
+	}
+	return sharedCloneHoldsTags(ctx, repoDir, path)
+}
+
+// sharedCloneHoldsCommits reports commits of the shared clone at path that
+// neither a remote nor a branch its parent has now can reach. The parent's
+// branches as they were when the clone was made do not count: one may have
+// been deleted since.
+func sharedCloneHoldsCommits(ctx context.Context, repoDir, path string) (bool, string) {
+	parent, err := refMap(ctx, repoDir, "show-ref", "--head", "--heads")
+	if err != nil {
+		return true, "unable to inspect the parent's branches: " + err.Error()
+	}
+	args := []string{"rev-list", "--count", "--all", "--not", "--exclude=" + strings.TrimPrefix(parentRefs, "refs/remotes/") + "*", "--remotes"}
+	for _, commit := range parent {
+		args = append(args, commit)
+	}
+	count, err := runGitOutput(ctx, path, args...)
 	if err != nil {
 		return true, "unable to verify its commits: " + err.Error()
 	}
 	if n := strings.TrimSpace(count); n != "0" {
 		return true, n + " unpublished commits"
 	}
-	return sharedCloneHoldsTags(ctx, repoDir, path)
+	return false, ""
 }
 
 // sharedCloneHoldsTags reports a tag of the shared clone at path that its
