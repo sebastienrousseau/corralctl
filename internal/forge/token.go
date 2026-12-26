@@ -21,15 +21,21 @@ import (
 // client, which knows the ladder from an explicit token through the
 // environment to the gh CLI. Use [Token] when that ladder is wanted here.
 func EnvToken(name string) string {
+	return firstEnv(EnvTokenNames(name)...)
+}
+
+// EnvTokenNames lists the variables EnvToken reads for a forge, first
+// choice first. It is empty for "github".
+func EnvTokenNames(name string) []string {
 	switch name {
 	case "github":
-		return ""
+		return nil
 	case "gitlab":
-		return firstEnv("CORRAL_GITLAB_TOKEN", "GITLAB_TOKEN", "CI_JOB_TOKEN")
+		return []string{"CORRAL_GITLAB_TOKEN", "GITLAB_TOKEN", "CI_JOB_TOKEN"}
 	case "bitbucket":
-		return firstEnv("CORRAL_BITBUCKET_TOKEN", "BITBUCKET_TOKEN")
+		return []string{"CORRAL_BITBUCKET_TOKEN", "BITBUCKET_TOKEN"}
 	default:
-		return firstEnv("CORRAL_FORGE_TOKEN", "FORGEJO_TOKEN", "GITEA_TOKEN", "CODEBERG_TOKEN")
+		return []string{"CORRAL_FORGE_TOKEN", "FORGEJO_TOKEN", "GITEA_TOKEN", "CODEBERG_TOKEN"}
 	}
 }
 
