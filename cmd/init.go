@@ -178,9 +178,10 @@ func shellQuote(word string) string {
 }
 
 func init() {
-	initCmd.Flags().StringVar(&forgeName, "forge", "",
-		"hosting service to sync from: "+strings.Join(forge.Names(), ", ")+" (default github)")
-	initCmd.Flags().StringVar(&forgeURL, "forge-url", "", "base URL of a self-hosted instance")
+	// The first sync is a clone, so it takes what clone takes, from the
+	// command line and from the configuration alike.
+	initCmd.Flags().AddFlagSet(fetchFlags())
+	initCmd.Flags().AddFlagSet(cloneFlags())
 	initCmd.Flags().BoolVarP(&assumeYes, "yes", "y", false, "create the workspace and clone the owner's repositories")
 	rootCmd.AddCommand(initCmd)
 }

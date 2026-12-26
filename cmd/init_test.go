@@ -180,3 +180,13 @@ func TestInitFailures(t *testing.T) {
 		t.Error("a bad configured default should be an error")
 	}
 }
+
+// TestInitTakesTheConfiguredDefaults: a first sync that ignored the
+// configured layout would move an existing workspace back to the default.
+func TestInitTakesTheConfiguredDefaults(t *testing.T) {
+	for _, name := range []string{"layout", "protocol", "visibility", "include-forks", "blobless", "full-clone", "auth", "forge", "forge-url"} {
+		if initCmd.Flags().Lookup(name) == nil {
+			t.Errorf("init has no --%s, so the configured value is dropped", name)
+		}
+	}
+}
