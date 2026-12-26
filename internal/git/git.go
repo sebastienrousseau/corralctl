@@ -67,8 +67,8 @@ func SplitRemote(raw string) (host, path string, ok bool) {
 
 // HasUnpublishedWork reports whether deleting targetDir could discard Git
 // objects or state that are not represented by its remotes. It checks commits
-// reachable from every local branch, working-tree changes, stashes, and
-// local-only or divergent tags.
+// reachable from every local branch, working-tree changes here and in every
+// linked worktree, stashes, and local-only or divergent tags.
 // Verification errors fail closed and are returned in the detail string.
 func HasUnpublishedWork(ctx context.Context, targetDir string) (bool, string) {
 	if dirty, detail := HasLocalChanges(ctx, targetDir); dirty {
@@ -101,6 +101,9 @@ func HasUnpublishedWork(ctx context.Context, targetDir string) (bool, string) {
 	branchCount := strings.TrimSpace(branchOut)
 	if branchCount != "" && branchCount != "0" {
 		return true, branchCount + " commits reachable only from local refs or HEAD"
+	}
+	if held, detail := worktreesHoldWork(ctx, targetDir); held {
+		return true, detail
 	}
 	return tagsUnpublished(ctx, targetDir)
 }
