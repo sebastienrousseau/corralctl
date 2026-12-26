@@ -67,10 +67,11 @@ func cutLast(s, sep string) (before, after string, found bool) {
 // instead of rendering an empty directory name.
 type layoutRemote struct{ url string }
 
-// Host is the hosting service's domain, such as "gitlab.com".
+// Host is the hosting service's domain, such as "gitlab.com", also when the
+// URL names the host it serves ssh over port 443 from.
 func (l layoutRemote) Host() (string, error) {
 	parts, err := splitRemoteURL(l.url)
-	return parts.host, err
+	return forgeHost(parts.host), err
 }
 
 // Namespace is everything between the host and the repository's name,

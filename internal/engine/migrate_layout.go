@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"text/template"
@@ -92,6 +93,11 @@ func applyLayoutMoves(ctx context.Context, baseDir string, moves []LayoutMove, d
 		case dryRun:
 			m.Action = "DRY-RUN"
 		case ctx.Err() != nil:
+			for j := i; j < len(moves); j++ {
+				if moves[j].Action == "MOVE" {
+					moves[j].Action, moves[j].Message = "KEEP", "not moved: the run was stopped"
+				}
+			}
 			return fmt.Errorf("stopped; run the same command again to finish: %w", ctx.Err())
 		default:
 			if err := moveClone(baseDir, m.From, m.To); err != nil {
@@ -106,12 +112,19 @@ func applyLayoutMoves(ctx context.Context, baseDir string, moves []LayoutMove, d
 	return nil
 }
 
-// planLayoutMoves works out where every clone belongs, in path order.
-func planLayoutMoves(baseDir string, tmpl *template.Template) ([]LayoutMove, error) {
+// clonesToMigrate lists every clone under baseDir, in path order.
+func clonesToMigrate(baseDir string) ([]string, error) {
 	var clones []string
-	err := walkDir(baseDir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || !d.IsDir() || path == baseDir {
+	// The separator makes the walk enter a workspace that is itself a
+	// symbolic link.
+	root := filepath.Clean(baseDir) + string(filepath.Separator)
+	err := walkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || !d.IsDir() || path == root {
 			return nil //nolint:nilerr // an unreadable entry holds no clone that could be moved
+		}
+		// Left by an interrupted deletion, for a person to look at.
+		if git.IsDeletionStaging(path) {
+			return filepath.SkipDir
 		}
 		if git.IsRepository(path) {
 			if !git.IsLinkedWorktree(path) {
@@ -124,6 +137,12 @@ func planLayoutMoves(baseDir string, tmpl *template.Template) ([]LayoutMove, err
 		}
 		return nil
 	})
+	return clones, err
+}
+
+// planLayoutMoves works out where every clone belongs, in path order.
+func planLayoutMoves(baseDir string, tmpl *template.Template) ([]LayoutMove, error) {
+	clones, err := clonesToMigrate(baseDir)
 	if err != nil {
 		return nil, fmt.Errorf("reading the workspace: %w", err)
 	}
@@ -145,11 +164,10 @@ func planLayoutMove(baseDir, clone string, tmpl *template.Template) (LayoutMove,
 	keep := func(why string) (LayoutMove, error) {
 		return LayoutMove{From: clone, Action: "KEEP", Message: why}, nil
 	}
-	rel, err := filepath.Rel(baseDir, clone)
+	parts, err := pathBelow(baseDir, clone)
 	if err != nil {
 		return keep(err.Error())
 	}
-	parts := strings.Split(filepath.ToSlash(rel), "/")
 	if len(parts) < 3 || canonicalCollectionName(parts[0]) == "" {
 		return keep("not under a collection and a language directory")
 	}
@@ -157,7 +175,8 @@ func planLayoutMove(baseDir, clone string, tmpl *template.Template) (LayoutMove,
 	if err != nil {
 		return keep("its origin remote could not be read: " + err.Error())
 	}
-	if _, err := splitRemoteURL(origin); err != nil {
+	remote, err := splitRemoteURL(origin)
+	if err != nil {
 		return keep(err.Error())
 	}
 	var out bytes.Buffer
@@ -171,11 +190,28 @@ func planLayoutMove(baseDir, clone string, tmpl *template.Template) (LayoutMove,
 	if err != nil {
 		return LayoutMove{}, err
 	}
+	if usesHostAlias(target, remote.host) {
+		return keep("its origin's host, " + remote.host + ", looks like an ssh alias; set the origin to the forge's own URL to move it")
+	}
 	to := filepath.Join(baseDir, filepath.FromSlash(target))
 	if to == filepath.Clean(clone) {
 		return keep("already in place")
 	}
 	return LayoutMove{From: clone, To: to, Action: "MOVE"}, nil
+}
+
+// pathBelow is path relative to baseDir, one element for each directory.
+func pathBelow(baseDir, path string) ([]string, error) {
+	rel, err := filepath.Rel(baseDir, path)
+	return strings.Split(filepath.ToSlash(rel), "/"), err
+}
+
+// usesHostAlias reports a target with a directory named after a host that
+// is not a domain, such as the github-work of git@github-work:owner/repo.
+// The forge lists the repository under its real host, so the next clone
+// would make a second copy there.
+func usesHostAlias(target, host string) bool {
+	return !strings.Contains(host, ".") && slices.Contains(strings.Split(target, "/"), host)
 }
 
 // refuseLayoutConflicts returns an error naming every target that two
@@ -199,11 +235,28 @@ func refuseLayoutConflicts(baseDir string, moves []LayoutMove) error {
 			problems = append(problems, why)
 		}
 	}
+	problems = append(problems, nestedTargets(baseDir, moves, claimed)...)
 	if len(problems) == 0 {
 		return nil
 	}
 	sort.Strings(problems)
 	return fmt.Errorf("nothing was moved:\n  %s", strings.Join(problems, "\n  "))
+}
+
+// nestedTargets names each target that would be inside another one.
+func nestedTargets(baseDir string, moves []LayoutMove, claimed map[string]string) []string {
+	var problems []string
+	for _, m := range moves {
+		if m.Action != "MOVE" {
+			continue
+		}
+		for dir := filepath.Dir(m.To); len(dir) > len(baseDir); dir = filepath.Dir(dir) {
+			if other, taken := claimed[strings.ToLower(dir)]; taken {
+				problems = append(problems, fmt.Sprintf("%s would be inside %s, where %s goes", m.To, dir, other))
+			}
+		}
+	}
+	return problems
 }
 
 // targetTaken says why a clone cannot move to its target, or "".

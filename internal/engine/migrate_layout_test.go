@@ -216,6 +216,10 @@ func TestMigrateLayoutRefusesBeforeMoving(t *testing.T) {
 			clones: map[string]string{"Public/Go/a": "https://github.com/acme/tool", "Public/Go/github.com": "/srv/git/x.git"},
 			layout: ByForgeLayout, want: "inside the clone",
 		},
+		"target in another target": {
+			clones: map[string]string{"Public/Go/a": "https://github.com/acme/tool", "Public/Go/b": "https://github.com/acme/tool/sub"},
+			layout: ByForgeLayout, want: "would be inside",
+		},
 		"a field only a forge knows": {
 			clones: map[string]string{"Public/Go/a": "https://github.com/acme/tool"},
 			layout: "{{.ID}}/{{.Name}}", want: "cannot be applied to clones on disk",
@@ -300,8 +304,12 @@ func TestMigrateLayoutFailures(t *testing.T) {
 		base := setup(t)
 		canceled, cancel := context.WithCancel(ctx)
 		cancel()
-		if _, err := MigrateLayout(canceled, base, ByForgeLayout, false); !errors.Is(err, context.Canceled) {
+		moves, err := MigrateLayout(canceled, base, ByForgeLayout, false)
+		if !errors.Is(err, context.Canceled) {
 			t.Errorf("err = %v", err)
+		}
+		if len(moves) != 1 || moves[0].Action != "KEEP" {
+			t.Errorf("a move that was not made is reported as %+v", moves)
 		}
 		if !isClone(base, "Public/Go/a") {
 			t.Error("moved after the interrupt")
@@ -313,6 +321,30 @@ func TestMigrateLayoutFailures(t *testing.T) {
 			t.Errorf("%+v, %v", m, err)
 		}
 	})
+}
+
+// Each clone would be, or become, a second copy or a wrong one if moved.
+func TestMigrateLayoutLeavesAmbiguousClones(t *testing.T) {
+	base := t.TempDir()
+	makeClone(t, base, "Public/Go/alias", "git@github-work:acme/alias")
+	makeClone(t, base, "Public/Go/.corral-deleting-1-x", "https://github.com/acme/x")
+	makeClone(t, base, "Public/Go/port", "ssh://git@ssh.github.com:443/acme/port.git")
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(base, link); err != nil {
+		t.Skip("no symlinks here")
+	}
+	moves, err := MigrateLayout(context.Background(), link, ByForgeLayout, false)
+	if err != nil || len(moves) != 2 {
+		t.Fatalf("moves = %+v, %v", moves, err)
+	}
+	if moves[0].Action != "KEEP" || !strings.Contains(moves[0].Message, "ssh alias") {
+		t.Errorf("alias: %+v", moves[0])
+	}
+	for _, rel := range []string{"Public/Go/.corral-deleting-1-x", "Public/Go/github.com/acme/port"} {
+		if !isClone(base, rel) {
+			t.Errorf("no clone at %s", rel)
+		}
+	}
 }
 
 // TestMigrateLayoutKeepsWorktreesWorking uses real git: a clone's linked
