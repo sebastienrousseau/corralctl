@@ -99,8 +99,8 @@ func skipDir(name string) bool {
 	return false
 }
 
-// SearchRepo walks one repository and returns the lines matching m.
-func SearchRepo(ctx context.Context, root string, m *Matcher, allowed FileFilter) (*Result, error) {
+// InRepo walks one repository and returns the lines matching m.
+func InRepo(ctx context.Context, root string, m *Matcher, allowed FileFilter) (*Result, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -112,8 +112,8 @@ func SearchRepo(ctx context.Context, root string, m *Matcher, allowed FileFilter
 	return searchPaths(ctx, root, m, paths, hitFileCap || skippedLarge), nil
 }
 
-// SearchRepoPaths searches only the listed files.
-func SearchRepoPaths(ctx context.Context, root string, m *Matcher, paths []string, truncated bool) (*Result, error) {
+// InPaths searches only the listed files.
+func InPaths(ctx context.Context, root string, m *Matcher, paths []string, truncated bool) (*Result, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}

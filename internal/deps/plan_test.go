@@ -19,7 +19,7 @@ func TestBuildOrdersByTierThenRepoThenNumber(t *testing.T) {
 		pr("o/a", 9, "bump d from 1.0.0 to 1.0.1"), // tier 1
 		pr("o/a", 3, "bump e from 1.0.0 to 1.0.1"), // tier 1
 	}, nil)
-	var got [][2]any
+	got := make([][2]any, 0, len(p.Decisions))
 	for _, d := range p.Decisions {
 		got = append(got, [2]any{d.PR.Repo, d.PR.Number})
 	}
@@ -79,15 +79,16 @@ func TestBuildFindsFleetsOfThreeOrMore(t *testing.T) {
 }
 
 func TestBuildSortsFleetsBySizeThenName(t *testing.T) {
-	var prs []PR
+	prs := make([]PR, 0, 10)
 	for i, r := range []string{"o/1", "o/2", "o/3", "o/4"} {
 		prs = append(prs, pr(r, i, "bump big from 1.0.0 to 1.0.1"))
 	}
 	for i, r := range []string{"o/1", "o/2", "o/3"} {
 		prs = append(prs, pr(r, 10+i, "bump b from 1.0.0 to 1.0.1"), pr(r, 20+i, "bump a from 1.0.0 to 1.0.1"))
 	}
-	var got []string
-	for _, f := range Build(prs, nil).Fleets {
+	fleets := Build(prs, nil).Fleets
+	got := make([]string, 0, len(fleets))
+	for _, f := range fleets {
 		got = append(got, f.Package)
 	}
 	if want := []string{"big", "a", "b"}; !reflect.DeepEqual(got, want) {

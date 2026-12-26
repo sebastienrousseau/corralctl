@@ -181,7 +181,7 @@ var (
 	statMCP    = os.Stat
 )
 
-func runMCP(cmd *cobra.Command, args []string) error {
+func runMCP(cmd *cobra.Command, _ []string) error {
 	abs, err := resolveMCPRoot()
 	if err != nil {
 		return err

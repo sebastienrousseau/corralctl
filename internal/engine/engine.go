@@ -278,7 +278,7 @@ func RunE(ctx context.Context, opts RunOptions) error {
 		return nil
 	}
 
-	layoutTemplate, err := parseLayoutTemplate(effectiveLayout(opts, github.Repo{}))
+	layoutTemplate, err := parseLayoutTemplate(effectiveLayout(opts))
 	if err != nil {
 		return fmt.Errorf("invalid layout template: %w", err)
 	}

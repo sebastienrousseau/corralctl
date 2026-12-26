@@ -346,7 +346,7 @@ func TestWorkspaceWatcherAutoWarmsSymbolsOnActiveQuery(t *testing.T) {
 
 	warmCalled := make(chan struct{}, 1)
 	oldWarm := watcherWarm
-	watcherWarm = func(s *Server, ctx context.Context) {
+	watcherWarm = func(_ *Server, _ context.Context) {
 		select {
 		case warmCalled <- struct{}{}:
 		default:
@@ -392,7 +392,7 @@ func TestWorkspaceWatcherSkipsWarmingWhenIdle(t *testing.T) {
 
 	warmCalled := make(chan struct{}, 1)
 	oldWarm := watcherWarm
-	watcherWarm = func(s *Server, ctx context.Context) {
+	watcherWarm = func(_ *Server, _ context.Context) {
 		select {
 		case warmCalled <- struct{}{}:
 		default:

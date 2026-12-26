@@ -18,9 +18,9 @@ func exactFixture(t *testing.T) (workDir, destDir string) {
 	bareDir, workDir := setupTestRepo(t)
 	t.Cleanup(func() { cleanup(t, bareDir); cleanup(t, workDir) })
 	destDir = t.TempDir()
-	run(t, "git", "-C", destDir, "init", "--bare")
-	run(t, "git", "-C", workDir, "remote", "add", "dest", destDir)
-	run(t, "git", "-C", workDir, "tag", "-a", "v1", "-m", "v1")
+	run(t, "-C", destDir, "init", "--bare")
+	run(t, "-C", workDir, "remote", "add", "dest", destDir)
+	run(t, "-C", workDir, "tag", "-a", "v1", "-m", "v1")
 	return workDir, destDir
 }
 
@@ -44,11 +44,11 @@ func TestPushMirrorExactRewindsAndReports(t *testing.T) {
 
 	// Someone commits on the destination; the local clone rewrites main.
 	other := t.TempDir()
-	run(t, "git", "clone", "-q", "-b", "main", destDir, other)
+	run(t, "clone", "-q", "-b", "main", destDir, other)
 	writeFile(t, filepath.Join(other, "x.txt"), "x")
-	run(t, "git", "-C", other, "-c", "user.name=o", "-c", "user.email=o@o", "add", "x.txt")
-	run(t, "git", "-C", other, "-c", "user.name=o", "-c", "user.email=o@o", "commit", "-qm", "on dest")
-	run(t, "git", "-C", other, "push", "-q", "origin", "main")
+	run(t, "-C", other, "-c", "user.name=o", "-c", "user.email=o@o", "add", "x.txt")
+	run(t, "-C", other, "-c", "user.name=o", "-c", "user.email=o@o", "commit", "-qm", "on dest")
+	run(t, "-C", other, "push", "-q", "origin", "main")
 	destHead := revParse(t, other, "HEAD")
 
 	forced, err := PushMirrorExact(ctx, workDir, "dest", destDir, nil)
@@ -80,7 +80,7 @@ func TestPushMirrorWithoutExactRefusesTheRewind(t *testing.T) {
 	if err := PushMirror(ctx, workDir, "dest", destDir, nil); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", workDir, "commit", "-q", "--amend", "-m", "rewritten")
+	run(t, "-C", workDir, "commit", "-q", "--amend", "-m", "rewritten")
 	if err := PushMirror(ctx, workDir, "dest", destDir, nil); err == nil {
 		t.Fatal("PushMirror forced a rewritten branch")
 	}
@@ -92,7 +92,7 @@ func TestStaleBranches(t *testing.T) {
 	if stale, err := StaleBranches(ctx, workDir); err != nil || len(stale) != 0 {
 		t.Fatalf("fresh clone: stale=%v err=%v", stale, err)
 	}
-	run(t, "git", "-C", workDir, "commit", "-q", "--amend", "-m", "rewritten")
+	run(t, "-C", workDir, "commit", "-q", "--amend", "-m", "rewritten")
 	if stale, err := StaleBranches(ctx, workDir); err != nil || !reflect.DeepEqual(stale, []string{"main"}) {
 		t.Fatalf("diverged clone: stale=%v err=%v; want [main]", stale, err)
 	}

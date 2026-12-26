@@ -62,7 +62,7 @@ relocates them into the corralctl workspace layout, creates remote repositories 
 the requested forge (GitHub, GitLab, Gitea, Forgejo, Codeberg, Bitbucket), and
 links local repositories to their new remote origin.`,
 	Args: cobra.MaximumNArgs(1),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		adoptProtocol = strings.ToLower(strings.TrimSpace(adoptProtocol))
 		if adoptProtocol != "https" && adoptProtocol != "ssh" {
 			return errors.New("--protocol must be either https or ssh")

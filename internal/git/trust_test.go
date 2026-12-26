@@ -20,9 +20,9 @@ func plantCleanFilter(t *testing.T, workDir, marker string) {
 	t.Helper()
 	writeFile(t, filepath.Join(workDir, ".gitattributes"), "a.txt filter=x\n")
 	writeFile(t, filepath.Join(workDir, "a.txt"), "hi\n")
-	run(t, "git", "-C", workDir, "add", ".gitattributes", "a.txt")
-	run(t, "git", "-C", workDir, "commit", "-m", "attrs")
-	run(t, "git", "-C", workDir, "config", "filter.x.clean", "sh -c 'touch \""+marker+"\"; cat'")
+	run(t, "-C", workDir, "add", ".gitattributes", "a.txt")
+	run(t, "-C", workDir, "commit", "-m", "attrs")
+	run(t, "-C", workDir, "config", "filter.x.clean", "sh -c 'touch \""+marker+"\"; cat'")
 	writeFile(t, filepath.Join(workDir, "a.txt"), "hX\n")
 }
 

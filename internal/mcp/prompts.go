@@ -43,7 +43,7 @@ func (s *Server) registerPrompts() {
 // corral_workspace_index tools and summarise the layout for the user
 // — how many repos, what languages, which orgs, which are freshly
 // synced vs stale.
-func (s *Server) handleExplainWorkspace(ctx context.Context, _ *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
+func (s *Server) handleExplainWorkspace(_ context.Context, _ *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
 	return &mcp.GetPromptResult{
 		Description: "Survey the Corral workspace",
 		Messages: []*mcp.PromptMessage{
@@ -70,7 +70,7 @@ func (s *Server) handleExplainWorkspace(ctx context.Context, _ *mcp.GetPromptReq
 // and flag clones whose upstream has moved but whose local state has
 // not. Intended as the "which of my forks/mirrors need attention"
 // question every developer periodically wants answered.
-func (s *Server) handleIdentifyStaleRepos(ctx context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
+func (s *Server) handleIdentifyStaleRepos(_ context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
 	threshold := "30"
 	if req != nil && req.Params != nil && req.Params.Arguments != nil {
 		if t := req.Params.Arguments["threshold_days"]; t != "" {

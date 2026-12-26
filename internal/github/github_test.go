@@ -71,7 +71,7 @@ func TestFetchReposWithOptionsAuthModes(t *testing.T) {
 
 	oldRunAuth := runGitHubCLIAuthToken
 	defer func() { runGitHubCLIAuthToken = oldRunAuth }()
-	runGitHubCLIAuthToken = func(ctx context.Context, _ string) (string, error) {
+	runGitHubCLIAuthToken = func(_ context.Context, _ string) (string, error) {
 		return "gh-token", nil
 	}
 
@@ -603,7 +603,9 @@ func TestRoundTripContextCancellation(t *testing.T) {
 	}
 	cancel() // cancel before the wait so the select picks ctx.Done
 
-	if _, err := tr.RoundTrip(req); err == nil {
+	resp, err := tr.RoundTrip(req)
+	if err == nil {
+		_ = resp.Body.Close()
 		t.Fatalf("expected context cancellation error")
 	}
 }
@@ -618,7 +620,9 @@ func TestRoundTripNilBase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("new request: %v", err)
 	}
-	if _, err := tr.RoundTrip(req); err == nil {
+	resp, err := tr.RoundTrip(req)
+	if err == nil {
+		_ = resp.Body.Close()
 		t.Fatalf("expected connection error")
 	}
 }
@@ -662,7 +666,7 @@ func TestResolveTokenAutoFallback(t *testing.T) {
 	mustUnsetenv(t, "GH_TOKEN")
 
 	// Auto mode with no env falls through to gh CLI failure.
-	runGitHubCLIAuthToken = func(ctx context.Context, _ string) (string, error) {
+	runGitHubCLIAuthToken = func(_ context.Context, _ string) (string, error) {
 		return "", errors.New("gh failed")
 	}
 	if _, err := resolveToken(context.Background(), AuthModeAuto); err == nil ||
@@ -671,7 +675,7 @@ func TestResolveTokenAutoFallback(t *testing.T) {
 	}
 
 	// Auto mode with successful gh CLI fallback.
-	runGitHubCLIAuthToken = func(ctx context.Context, _ string) (string, error) {
+	runGitHubCLIAuthToken = func(_ context.Context, _ string) (string, error) {
 		return "cli-token", nil
 	}
 	tok, err := resolveToken(context.Background(), AuthModeAuto)

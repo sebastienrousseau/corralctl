@@ -77,7 +77,7 @@ func TestExecuteAdoptionRelocation(t *testing.T) {
 	}
 
 	// Mkdir failure
-	adoptMkdirAll = func(path string, perm os.FileMode) error {
+	adoptMkdirAll = func(_ string, _ os.FileMode) error {
 		return errors.New("mkdir failed")
 	}
 	_, err = Execute(ctx, Options{
@@ -91,8 +91,8 @@ func TestExecuteAdoptionRelocation(t *testing.T) {
 	}
 
 	// Rename failure
-	adoptMkdirAll = func(path string, perm os.FileMode) error { return nil }
-	adoptRename = func(oldpath, newpath string) error {
+	adoptMkdirAll = func(_ string, _ os.FileMode) error { return nil }
+	adoptRename = func(_, _ string) error {
 		return errors.New("rename failed")
 	}
 	_, err = Execute(ctx, Options{
@@ -106,7 +106,7 @@ func TestExecuteAdoptionRelocation(t *testing.T) {
 	}
 
 	// Successful relocation without remote
-	adoptRename = func(oldpath, newpath string) error { return nil }
+	adoptRename = func(_, _ string) error { return nil }
 	res, err = Execute(ctx, Options{
 		RepoName:      "testrepo",
 		LocalPath:     "/old/path",
@@ -124,8 +124,8 @@ func TestExecuteAdoptionRelocation(t *testing.T) {
 		adoptCopyDir = origCopyDir
 		adoptRemoveAll = origRemoveAll
 	}()
-	adoptRename = func(oldpath, newpath string) error { return syscall.EXDEV }
-	adoptCopyDir = func(src, dst string) error { return errors.New("copy failed") }
+	adoptRename = func(_, _ string) error { return syscall.EXDEV }
+	adoptCopyDir = func(_, _ string) error { return errors.New("copy failed") }
 	_, err = Execute(ctx, Options{
 		RepoName:      "testrepo",
 		LocalPath:     "/old/path",
@@ -138,8 +138,8 @@ func TestExecuteAdoptionRelocation(t *testing.T) {
 
 	// EXDEV with copyDir success
 	removed := false
-	adoptCopyDir = func(src, dst string) error { return nil }
-	adoptRemoveAll = func(path string) error {
+	adoptCopyDir = func(_, _ string) error { return nil }
+	adoptRemoveAll = func(_ string) error {
 		removed = true
 		return nil
 	}
@@ -173,7 +173,7 @@ func TestExecuteAdoptionForgeProvisioning(t *testing.T) {
 	}
 
 	// EnsureRepo failure
-	mockTgt.ensureFn = func(ctx context.Context, owner string, spec forge.RepoSpec, opts forge.TargetOptions) (forge.Remote, error) {
+	mockTgt.ensureFn = func(_ context.Context, _ string, _ forge.RepoSpec, _ forge.TargetOptions) (forge.Remote, error) {
 		return forge.Remote{}, errors.New("remote error")
 	}
 	_, err = Execute(ctx, Options{
@@ -189,7 +189,7 @@ func TestExecuteAdoptionForgeProvisioning(t *testing.T) {
 	mockTgt.ensureFn = nil
 	origAddRemote := adoptAddRemote
 	defer func() { adoptAddRemote = origAddRemote }()
-	adoptAddRemote = func(ctx context.Context, targetDir, name, url string) error {
+	adoptAddRemote = func(_ context.Context, _, _, _ string) error {
 		return errors.New("remote add failure")
 	}
 	_, err = Execute(ctx, Options{
@@ -217,10 +217,10 @@ func TestExecuteAdoptionPushFlow(t *testing.T) {
 		adoptPushUpstream = origPush
 	}()
 
-	adoptAddRemote = func(ctx context.Context, targetDir, name, url string) error { return nil }
+	adoptAddRemote = func(_ context.Context, _, _, _ string) error { return nil }
 
 	// Empty repository skips push
-	adoptIsEmpty = func(ctx context.Context, dir string) bool { return true }
+	adoptIsEmpty = func(_ context.Context, _ string) bool { return true }
 	res, err := Execute(ctx, Options{
 		RepoName:  "emptyrepo",
 		LocalPath: "/tmp/emptyrepo",
@@ -231,11 +231,11 @@ func TestExecuteAdoptionPushFlow(t *testing.T) {
 	}
 
 	// Non-empty repository: branch error falls back to main and push fails
-	adoptIsEmpty = func(ctx context.Context, dir string) bool { return false }
-	adoptCurrentBranch = func(ctx context.Context, dir string) (string, error) {
+	adoptIsEmpty = func(_ context.Context, _ string) bool { return false }
+	adoptCurrentBranch = func(_ context.Context, _ string) (string, error) {
 		return "", errors.New("no branch")
 	}
-	adoptPushUpstream = func(ctx context.Context, dir, remote, branch, pushURL string, cred *git.PushCredential) error {
+	adoptPushUpstream = func(_ context.Context, _, _, _, _ string, _ *git.PushCredential) error {
 		return errors.New("push rejected")
 	}
 	_, err = Execute(ctx, Options{
@@ -248,13 +248,13 @@ func TestExecuteAdoptionPushFlow(t *testing.T) {
 	}
 
 	// Successful HTTPS push with credentials
-	adoptPushUpstream = func(ctx context.Context, dir, remote, branch, pushURL string, cred *git.PushCredential) error {
+	adoptPushUpstream = func(_ context.Context, _, _, _, _ string, cred *git.PushCredential) error {
 		if cred == nil || cred.Secret != "secret-token" {
 			t.Fatalf("expected credential with secret-token, got %+v", cred)
 		}
 		return nil
 	}
-	adoptCurrentBranch = func(ctx context.Context, dir string) (string, error) { return "trunk", nil }
+	adoptCurrentBranch = func(_ context.Context, _ string) (string, error) { return "trunk", nil }
 	res, err = Execute(ctx, Options{
 		RepoName:     "successepoch",
 		LocalPath:    "/tmp/successepoch",
@@ -267,7 +267,7 @@ func TestExecuteAdoptionPushFlow(t *testing.T) {
 	}
 
 	// Successful SSH push (SSH URL selected, nil credential passed)
-	adoptPushUpstream = func(ctx context.Context, dir, remote, branch, pushURL string, cred *git.PushCredential) error {
+	adoptPushUpstream = func(_ context.Context, _, _, _, pushURL string, cred *git.PushCredential) error {
 		if cred != nil {
 			t.Fatalf("expected nil credential for ssh push, got %+v", cred)
 		}
@@ -312,7 +312,7 @@ func TestCopyDirRecursive(t *testing.T) {
 	// Read error
 	origReadFile := adoptReadFile
 	defer func() { adoptReadFile = origReadFile }()
-	adoptReadFile = func(name string) ([]byte, error) {
+	adoptReadFile = func(_ string) ([]byte, error) {
 		return nil, errors.New("read error")
 	}
 	if err := copyDirRecursive(src, filepath.Join(t.TempDir(), "target2")); err == nil {

@@ -372,7 +372,7 @@ func TestSearchCodeSurvivesAnUnreadableRepository(t *testing.T) {
 		if calls.Add(1) == 1 {
 			return nil, errors.New("permission denied")
 		}
-		return search.SearchRepo(ctx, root, m, f)
+		return search.InRepo(ctx, root, m, f)
 	})
 
 	body := searchCode(t, h, map[string]any{"query": "retry_limit"})
@@ -620,7 +620,7 @@ func TestSearchCodeBatchBoundaryAndPartials(t *testing.T) {
 
 	t.Run("a repository reports its own partial result", func(t *testing.T) {
 		stubSeam(t, &searchRepo, func(ctx context.Context, root string, m *search.Matcher, f search.FileFilter) (*search.Result, error) {
-			res, err := search.SearchRepo(ctx, root, m, f)
+			res, err := search.InRepo(ctx, root, m, f)
 			if err == nil && res != nil {
 				res.Truncated = true
 			}

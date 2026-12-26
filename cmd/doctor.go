@@ -91,7 +91,7 @@ type DoctorCacheStatus struct {
 
 func calculateDirSize(dir string) int64 {
 	var total int64
-	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+	_ = filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() {
 			if info, err := d.Info(); err == nil {
 				total += info.Size()
@@ -376,7 +376,7 @@ var doctorCmd = &cobra.Command{
 	Use:   "doctor [base_dir]",
 	Short: "Audit workspace health, git hygiene, worktrees, disk usage, and cache integrity",
 	Args:  cobra.MaximumNArgs(1),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if doctorOutput != "text" && doctorOutput != "json" {
 			return errors.New("--output must be text or json")
 		}

@@ -94,7 +94,7 @@ func TestIndexInjectedFailuresAndBounds(t *testing.T) {
 			fileEntry = entry
 		}
 	}
-	walkIndex = func(base string, fn fs.WalkDirFunc) error {
+	walkIndex = func(_ string, fn fs.WalkDirFunc) error {
 		_ = fn(file, fileEntry, nil)
 		_ = fn(dir, dirEntry, errors.New("dir unreadable"))
 		_ = fn(file, nil, errors.New("file unreadable"))
@@ -104,21 +104,21 @@ func TestIndexInjectedFailuresAndBounds(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	walkIndex = func(base string, fn fs.WalkDirFunc) error { _ = fn(dir, dirEntry, nil); return nil }
+	walkIndex = func(_ string, fn fs.WalkDirFunc) error { _ = fn(dir, dirEntry, nil); return nil }
 	relIndex = func(string, string) (string, error) { return "", errors.New("rel failed") }
 	if _, err := Scan(root); err != nil {
 		t.Fatal(err)
 	}
 	relIndex = filepath.Rel
 	deep := filepath.Join(root, "a", "b", "c", "d", "e")
-	walkIndex = func(base string, fn fs.WalkDirFunc) error { _ = fn(deep, dirEntry, nil); return nil }
+	walkIndex = func(_ string, fn fs.WalkDirFunc) error { _ = fn(deep, dirEntry, nil); return nil }
 	if _, err := Scan(root); err != nil {
 		t.Fatal(err)
 	}
 
 	maxIndexRepos = 0
-	walkIndex = func(base string, fn fs.WalkDirFunc) error {
-		if got := fn(root, dirEntry, nil); got != fs.SkipAll {
+	walkIndex = func(_ string, fn fs.WalkDirFunc) error {
+		if got := fn(root, dirEntry, nil); !errors.Is(got, fs.SkipAll) {
 			t.Fatalf("cap callback = %v", got)
 		}
 		return nil

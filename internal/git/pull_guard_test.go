@@ -27,9 +27,9 @@ func cloneWithUpstreamChange(t *testing.T) (target string) {
 	if err := os.WriteFile(filepath.Join(workDir, "upstream.txt"), []byte("u"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", workDir, "add", "upstream.txt")
-	run(t, "git", "-C", workDir, "commit", "-m", "upstream")
-	run(t, "git", "-C", workDir, "push", "origin", "main")
+	run(t, "-C", workDir, "add", "upstream.txt")
+	run(t, "-C", workDir, "commit", "-m", "upstream")
+	run(t, "-C", workDir, "push", "origin", "main")
 	return target
 }
 

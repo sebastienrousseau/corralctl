@@ -29,10 +29,10 @@ type GraphDependenciesOutput struct {
 	Dependencies     []string            `json:"dependencies,omitempty"`
 }
 
-func (s *Server) handleGraphDependencies(ctx context.Context, _ *mcp.CallToolRequest, in graphDependenciesInput) (*mcp.CallToolResult, GraphDependenciesOutput, error) {
+func (s *Server) handleGraphDependencies(_ context.Context, _ *mcp.CallToolRequest, in graphDependenciesInput) (*mcp.CallToolResult, GraphDependenciesOutput, error) {
 	idx, err := s.scan()
 	if err != nil {
-		return nil, GraphDependenciesOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, GraphDependenciesOutput{}, fmt.Errorf("scan workspace: %w", err)
 	}
 
 	repos := make([]graph.RepoInput, 0, len(idx.Repos))
@@ -108,10 +108,10 @@ var (
 	discoverReposFunc        = discover.Discover
 )
 
-func (s *Server) handleDoctor(ctx context.Context, _ *mcp.CallToolRequest, in doctorInput) (*mcp.CallToolResult, DoctorOutput, error) {
+func (s *Server) handleDoctor(ctx context.Context, _ *mcp.CallToolRequest, _ doctorInput) (*mcp.CallToolResult, DoctorOutput, error) {
 	idx, err := s.scan()
 	if err != nil {
-		return nil, DoctorOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, DoctorOutput{}, fmt.Errorf("scan workspace: %w", err)
 	}
 
 	t := doctorTally{
@@ -190,7 +190,7 @@ type DiscoverReposOutput struct {
 func (s *Server) handleDiscoverRepos(ctx context.Context, _ *mcp.CallToolRequest, input discoverReposInput) (*mcp.CallToolResult, DiscoverReposOutput, error) {
 	idx, err := s.scan()
 	if err != nil {
-		return nil, DiscoverReposOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, DiscoverReposOutput{}, fmt.Errorf("scan workspace: %w", err)
 	}
 	base := idx.Root
 	if input.BaseDir != "" {

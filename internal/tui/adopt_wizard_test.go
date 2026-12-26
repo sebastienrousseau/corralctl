@@ -110,7 +110,7 @@ func TestRunAdoptWizard(t *testing.T) {
 	defer func() { runAdoptProgram = origRunner }()
 
 	// Program error
-	runAdoptProgram = func(ctx context.Context, m tea.Model) (tea.Model, error) {
+	runAdoptProgram = func(_ context.Context, _ tea.Model) (tea.Model, error) {
 		return nil, errors.New("terminal failure")
 	}
 	_, _, err = RunAdoptWizard(ctx, candidates)
@@ -119,7 +119,7 @@ func TestRunAdoptWizard(t *testing.T) {
 	}
 
 	// Quitting / canceled
-	runAdoptProgram = func(ctx context.Context, m tea.Model) (tea.Model, error) {
+	runAdoptProgram = func(_ context.Context, m tea.Model) (tea.Model, error) {
 		wm := m.(*AdoptWizardModel)
 		wm.Quitting = true
 		return wm, nil
@@ -130,7 +130,7 @@ func TestRunAdoptWizard(t *testing.T) {
 	}
 
 	// Confirmed selection
-	runAdoptProgram = func(ctx context.Context, m tea.Model) (tea.Model, error) {
+	runAdoptProgram = func(_ context.Context, m tea.Model) (tea.Model, error) {
 		wm := m.(*AdoptWizardModel)
 		wm.Confirmed = true
 		return wm, nil

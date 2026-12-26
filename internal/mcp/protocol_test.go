@@ -612,7 +612,7 @@ func TestServeStdioWithMetricsAddr(t *testing.T) {
 func TestStartMetricsServerListenError(t *testing.T) {
 	oldListen := listenMetrics
 	defer func() { listenMetrics = oldListen }()
-	listenMetrics = func(network, address string) (net.Listener, error) {
+	listenMetrics = func(_, _ string) (net.Listener, error) {
 		return nil, errors.New("simulated listen error")
 	}
 
@@ -637,7 +637,7 @@ func (mockErrListener) Addr() net.Addr            { return &net.TCPAddr{IP: net.
 func TestStartMetricsServerServeError(t *testing.T) {
 	oldListen := listenMetrics
 	defer func() { listenMetrics = oldListen }()
-	listenMetrics = func(network, address string) (net.Listener, error) {
+	listenMetrics = func(_, _ string) (net.Listener, error) {
 		return mockErrListener{}, nil
 	}
 

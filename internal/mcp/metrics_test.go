@@ -131,7 +131,7 @@ func TestToolInstrumentationMiddleware(t *testing.T) {
 	mw := srv.toolInstrumentationMiddleware()
 
 	// 1. Success case
-	nextOK := mw(func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+	nextOK := mw(func(_ context.Context, _ string, _ mcp.Request) (mcp.Result, error) {
 		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: "ok"}}}, nil
 	})
 	_, _ = nextOK(context.Background(), "tools/call", &mcp.CallToolRequest{
@@ -139,7 +139,7 @@ func TestToolInstrumentationMiddleware(t *testing.T) {
 	})
 
 	// 2. IsError tool result case
-	nextIsError := mw(func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+	nextIsError := mw(func(_ context.Context, _ string, _ mcp.Request) (mcp.Result, error) {
 		return &mcp.CallToolResult{IsError: true}, nil
 	})
 	_, _ = nextIsError(context.Background(), "tools/call", &mcp.CallToolRequest{
@@ -147,7 +147,7 @@ func TestToolInstrumentationMiddleware(t *testing.T) {
 	})
 
 	// 3. Error return case
-	nextErr := mw(func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+	nextErr := mw(func(_ context.Context, _ string, _ mcp.Request) (mcp.Result, error) {
 		return nil, errors.New("boom")
 	})
 	_, _ = nextErr(context.Background(), "tools/call", &mcp.CallToolRequest{
@@ -155,13 +155,13 @@ func TestToolInstrumentationMiddleware(t *testing.T) {
 	})
 
 	// 4. Non-tools/call method success
-	nextOther := mw(func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+	nextOther := mw(func(_ context.Context, _ string, _ mcp.Request) (mcp.Result, error) {
 		return nil, nil
 	})
 	_, _ = nextOther(context.Background(), "tools/list", &mcp.ListToolsRequest{})
 
 	// 5. Non-tools/call method error
-	nextOtherErr := mw(func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+	nextOtherErr := mw(func(_ context.Context, _ string, _ mcp.Request) (mcp.Result, error) {
 		return nil, errors.New("non-tool error")
 	})
 	_, _ = nextOtherErr(context.Background(), "tools/list", &mcp.ListToolsRequest{})
@@ -178,7 +178,7 @@ func TestToolInstrumentationMiddleware(t *testing.T) {
 	}
 }
 
-func TestStatusRecorderFlush(t *testing.T) {
+func TestStatusRecorderFlush(_ *testing.T) {
 	rec := &statusRecorder{ResponseWriter: httptest.NewRecorder(), status: http.StatusOK}
 	rec.Flush()
 }

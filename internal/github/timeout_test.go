@@ -160,8 +160,11 @@ func TestRetryReportsAnUnwaitableRateLimit(t *testing.T) {
 	}
 
 	start := time.Now()
-	_, err = transport.RoundTrip(req)
+	resp, err := transport.RoundTrip(req)
 	elapsed := time.Since(start)
+	if err == nil {
+		_ = resp.Body.Close()
+	}
 
 	var budget *RetryBudgetError
 	if !errors.As(err, &budget) {

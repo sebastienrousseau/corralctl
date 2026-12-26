@@ -70,7 +70,7 @@ var rootCmd = &cobra.Command{
 	Use:   "corralctl <owner|topic:<topic>|language:<language>> [base_dir] [limit]",
 	Short: "Automatically clone and organise repositories by owner, topic, or language.",
 	Args:  validateRootArgs,
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(cmd *cobra.Command, _ []string) error {
 		return validateCommonFlags(cmd)
 	},
 	// The bare form: `corralctl <owner>` does what `corralctl clone <owner>`

@@ -82,12 +82,12 @@ func TestOnDiskIndexRoundTrips(t *testing.T) {
 
 		// And the search driven by the mapped index must find what an
 		// exhaustive search finds.
-		want, err := SearchRepo(context.Background(), root, m, func(string) bool { return true })
+		want, err := InRepo(context.Background(), root, m, func(string) bool { return true })
 		if err != nil {
 			t.Fatal(err)
 		}
 		if gotOK {
-			got, err := SearchRepoPaths(context.Background(), root, m,
+			got, err := InPaths(context.Background(), root, m,
 				FilterCandidates(gotC, m), mi.Truncated())
 			if err != nil {
 				t.Fatal(err)

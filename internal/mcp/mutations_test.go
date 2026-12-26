@@ -367,16 +367,16 @@ func TestMutationRefusedWhenAuditFails(t *testing.T) {
 // both what went wrong and that the record of it is missing.
 func failAuditAfter(t *testing.T, n int) {
 	t.Helper()
-	real := openAuditFile
+	actual := openAuditFile
 	calls := 0
 	openAuditFile = func(name string, flag int, perm os.FileMode) (auditFile, error) {
 		calls++
 		if calls >= n {
 			return nil, errors.New("disk on fire")
 		}
-		return real(name, flag, perm)
+		return actual(name, flag, perm)
 	}
-	t.Cleanup(func() { openAuditFile = real })
+	t.Cleanup(func() { openAuditFile = actual })
 }
 
 // Every failure path in a mutation must surface as a tool error carrying the
@@ -719,7 +719,7 @@ func TestWorktreeReleaseAndAudits(t *testing.T) {
 	stubSeam(t, &hasLocalChanges, func(context.Context, string) (bool, string) { return false, "" })
 	var removedTarget string
 	var removedForce bool
-	stubSeam(t, &gitRemoveWorktree, func(_ context.Context, repo, target string, force bool) error {
+	stubSeam(t, &gitRemoveWorktree, func(_ context.Context, _, target string, force bool) error {
 		removedTarget = target
 		removedForce = force
 		return nil
@@ -913,14 +913,14 @@ func TestWorktreeAuditAndFilesystemFailures(t *testing.T) {
 		makeFakeRepo(t, base, "Public", "go", "alpha", "", "")
 		h, _ := mutationHarness(t, base, false)
 
-		real := relSafePath
+		actual := relSafePath
 		calls := 0
 		stubSeam(t, &relSafePath, func(b, target string) (string, error) {
 			calls++
 			if calls > 1 {
 				return "", errors.New("rel failure")
 			}
-			return real(b, target)
+			return actual(b, target)
 		})
 
 		text, isErr := h.callTool("corral_create_worktree", map[string]any{"repo": "alpha", "branch": "feat"})

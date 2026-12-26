@@ -207,7 +207,7 @@ func TestApplyCandidateFinderTags(t *testing.T) {
 	// Success with tags
 	var writtenTags []string
 	readFinderTags = func(string) ([]string, error) { return []string{"Client\n4"}, nil }
-	writeFinderTags = func(path string, tags []string) error {
+	writeFinderTags = func(_ string, tags []string) error {
 		writtenTags = tags
 		return nil
 	}

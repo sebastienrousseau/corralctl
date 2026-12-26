@@ -72,7 +72,7 @@ var randRead = rand.Read
 // handleDeleteRepo deletes one clone from the workspace after rigorous safety checks.
 func (s *Server) handleDeleteRepo(ctx context.Context, req *mcp.CallToolRequest, in queryInput) (*mcp.CallToolResult, MutationOutput, error) {
 	query := in.Query
-	_, repo, safe, err := s.resolveMutationRepo(query)
+	repo, safe, err := s.resolveMutationRepo(query)
 	if err != nil {
 		return nil, MutationOutput{}, err
 	}
@@ -117,13 +117,13 @@ func (s *Server) handleDeleteRepo(ctx context.Context, req *mcp.CallToolRequest,
 
 	rec, err = s.beginMutation(rec)
 	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("audit intent failed: %v", err)
+		return nil, MutationOutput{}, fmt.Errorf("audit intent failed: %w", err)
 	}
 	if err := s.removeStaged(ctx, rec, pin); err != nil {
 		return nil, MutationOutput{}, err
 	}
 	if err := s.completeMutation(rec, "ok", ""); err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("audit completion failed: %v", err)
+		return nil, MutationOutput{}, fmt.Errorf("audit completion failed: %w", err)
 	}
 	s.invalidateScanCache()
 	out := MutationOutput{Tool: "corral_delete_repo", Target: safe, Result: "deleted"}
@@ -132,20 +132,20 @@ func (s *Server) handleDeleteRepo(ctx context.Context, req *mcp.CallToolRequest,
 
 // resolveMutationRepo finds the clone query names and the sandboxed path
 // a mutation of it may touch.
-func (s *Server) resolveMutationRepo(query string) (*Index, *RepoEntry, string, error) {
+func (s *Server) resolveMutationRepo(query string) (*RepoEntry, string, error) {
 	idx, err := s.scan()
 	if err != nil {
-		return nil, nil, "", fmt.Errorf("scan workspace: %v", err)
+		return nil, "", fmt.Errorf("scan workspace: %w", err)
 	}
 	repo, err := idx.Find(query)
 	if err != nil {
-		return nil, nil, "", fmt.Errorf("%v", err)
+		return nil, "", fmt.Errorf("%w", err)
 	}
 	safe, err := idx.SafeMutationPath(repo.Path)
 	if err != nil {
-		return nil, nil, "", fmt.Errorf("%v", err)
+		return nil, "", fmt.Errorf("%w", err)
 	}
-	return idx, repo, safe, nil
+	return repo, safe, nil
 }
 
 // refuseDelete audits a deletion refused for reason and returns the error
@@ -154,7 +154,7 @@ func (s *Server) resolveMutationRepo(query string) (*Index, *RepoEntry, string, 
 func (s *Server) refuseDelete(rec AuditRecord, reason string, refusal error) error {
 	rec.Message = reason
 	if auditErr := s.auditRefusal(rec, reason); auditErr != nil {
-		return fmt.Errorf("%s; audit failed: %v", reason, auditErr)
+		return fmt.Errorf("%s; audit failed: %w", reason, auditErr)
 	}
 	return refusal
 }
@@ -202,13 +202,13 @@ func (s *Server) removeStaged(ctx context.Context, rec AuditRecord, pin *pinnedC
 		}
 		msg := reason + " (detected after staging, so the clone was not deleted and was " + restored + ")"
 		if auditErr := s.completeMutation(rec, "refused", msg); auditErr != nil {
-			return fmt.Errorf("%s; audit completion failed: %v", msg, auditErr)
+			return fmt.Errorf("%s; audit completion failed: %w", msg, auditErr)
 		}
 		return fmt.Errorf("%s", msg)
 	}
 	if err := removeStagedClone(pin, staged); err != nil {
 		if unstageErr := unstageRemoval(pin, staged); unstageErr != nil {
-			err = fmt.Errorf("%w; and the staged copy at %s could not be restored: %v", err, stagedPath, unstageErr)
+			err = fmt.Errorf("%w; and the staged copy at %s could not be restored: %w", err, stagedPath, unstageErr)
 		}
 		return s.failMutation(rec, "remove failed: ", err)
 	}

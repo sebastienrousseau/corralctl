@@ -427,7 +427,7 @@ func refuseStale(ctx context.Context, r Repo) error {
 	}
 	if len(stale) > 0 {
 		return fmt.Errorf("refusing --exact: %s behind its upstream (%s); fetch first, or the destination would be rewound",
-			plural(len(stale), "branch is", "branches are"), strings.Join(capNames(stale, 5), ", "))
+			plural(len(stale), "branch is", "branches are"), strings.Join(capNames(stale), ", "))
 	}
 	return nil
 }
@@ -486,7 +486,7 @@ func mirrorMessage(remote forge.Remote, moved string, forced []string, verified 
 		msg += "; default branch " + remote.DefaultBranch + " -> " + moved
 	}
 	if len(forced) > 0 {
-		msg += "; forced " + strings.Join(capNames(forced, 5), ", ")
+		msg += "; forced " + strings.Join(capNames(forced), ", ")
 	}
 	if verified {
 		msg += "; verified"

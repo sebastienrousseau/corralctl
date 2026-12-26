@@ -37,7 +37,7 @@ func defaultRunOptions(baseDir string) RunOptions {
 func TestEngineRunError(t *testing.T) {
 	oldFetchRepos := fetchRepos
 	defer func() { fetchRepos = oldFetchRepos }()
-	fetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions, _, _ string) ([]github.Repo, error) {
+	fetchRepos = func(_ context.Context, _ string, _ github.FetchOptions, _, _ string) ([]github.Repo, error) {
 		return nil, fmt.Errorf("mock error")
 	}
 
@@ -83,7 +83,7 @@ func TestEngineRunHeadlessErrors(t *testing.T) {
 
 	oldFetchRepos := fetchRepos
 	defer func() { fetchRepos = oldFetchRepos }()
-	fetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions, _, _ string) ([]github.Repo, error) {
+	fetchRepos = func(_ context.Context, _ string, _ github.FetchOptions, _, _ string) ([]github.Repo, error) {
 		return []github.Repo{
 			{Name: "repo_error", Language: "Go", Visibility: "Public", DefaultBranch: "main"},
 			{Name: "repo_skip", Language: "Go", Visibility: "Public", DefaultBranch: "main"},
@@ -92,7 +92,7 @@ func TestEngineRunHeadlessErrors(t *testing.T) {
 
 	oldGitClone := gitClone
 	defer func() { gitClone = oldGitClone }()
-	gitClone = func(ctx context.Context, url, targetDir string, opts git.CloneOptions) error {
+	gitClone = func(_ context.Context, _, targetDir string, _ git.CloneOptions) error {
 		if strings.Contains(targetDir, "repo_error") {
 			return fmt.Errorf("err")
 		}
@@ -106,7 +106,7 @@ func TestEngineRunHeadlessErrors(t *testing.T) {
 
 	oldIsTerminal := isTerminal
 	defer func() { isTerminal = oldIsTerminal }()
-	isTerminal = func(fd uintptr) bool { return false }
+	isTerminal = func(_ uintptr) bool { return false }
 
 	opts := defaultRunOptions(baseDir)
 	opts.Fetch.Limit = 2
@@ -120,7 +120,7 @@ func TestEngineRunHeadlessErrors(t *testing.T) {
 func TestEngineRunSuccess(t *testing.T) {
 	oldFetchRepos := fetchRepos
 	defer func() { fetchRepos = oldFetchRepos }()
-	fetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions, _, _ string) ([]github.Repo, error) {
+	fetchRepos = func(_ context.Context, _ string, _ github.FetchOptions, _, _ string) ([]github.Repo, error) {
 		return []github.Repo{
 			{Name: "repo1", Language: "Go", Visibility: "Public", DefaultBranch: "main"},
 			{Name: "repo2", Language: "Go", Visibility: "Public", DefaultBranch: "main"},
@@ -134,11 +134,11 @@ func TestEngineRunSuccess(t *testing.T) {
 
 	oldIsTerminal := isTerminal
 	defer func() { isTerminal = oldIsTerminal }()
-	isTerminal = func(fd uintptr) bool { return true }
+	isTerminal = func(_ uintptr) bool { return true }
 
 	oldRunProgram := runProgram
 	defer func() { runProgram = oldRunProgram }()
-	runProgram = func(p *tea.Program) (tea.Model, error) {
+	runProgram = func(_ *tea.Program) (tea.Model, error) {
 		return nil, nil
 	}
 
@@ -154,11 +154,11 @@ func TestEngineRunSuccess(t *testing.T) {
 		t.Errorf("Expected exit code 0, got %d", exitCode)
 	}
 
-	isTerminal = func(fd uintptr) bool { return false }
+	isTerminal = func(_ uintptr) bool { return false }
 	Run(context.Background(), opts)
 
-	isTerminal = func(fd uintptr) bool { return true }
-	runProgram = func(p *tea.Program) (tea.Model, error) {
+	isTerminal = func(_ uintptr) bool { return true }
+	runProgram = func(_ *tea.Program) (tea.Model, error) {
 		return nil, fmt.Errorf("tui err")
 	}
 	Run(context.Background(), opts)
@@ -227,14 +227,14 @@ func TestProcessRepoFull(t *testing.T) {
 		gitIsEmpty = oldGitIsEmpty
 	}()
 
-	gitClone = func(ctx context.Context, url, targetDir string, opts git.CloneOptions) error { return nil }
-	gitPull = func(ctx context.Context, targetDir string, opts git.PullOptions) error { return nil }
-	gitCurrentBranch = func(_ context.Context, targetDir string) (string, error) { return "main", nil }
-	gitRemoteOrigin = func(targetDir string) (string, error) { return "https://github.com/owner/repo1.git", nil }
+	gitClone = func(_ context.Context, _, _ string, _ git.CloneOptions) error { return nil }
+	gitPull = func(_ context.Context, _ string, _ git.PullOptions) error { return nil }
+	gitCurrentBranch = func(_ context.Context, _ string) (string, error) { return "main", nil }
+	gitRemoteOrigin = func(_ string) (string, error) { return "https://github.com/owner/repo1.git", nil }
 	// Assume the fake .git directory in this test is populated;
 	// gitIsEmpty is a v0.0.13 addition that would otherwise SKIP the
 	// SYNC path before gitPull is exercised.
-	gitIsEmpty = func(_ context.Context, targetDir string) bool { return false }
+	gitIsEmpty = func(_ context.Context, _ string) bool { return false }
 
 	repo := github.Repo{
 		Name:          "repo1",
@@ -252,7 +252,7 @@ func TestProcessRepoFull(t *testing.T) {
 		t.Errorf("Expected CLONE, got %v", msg)
 	}
 
-	gitClone = func(ctx context.Context, url, targetDir string, opts git.CloneOptions) error {
+	gitClone = func(_ context.Context, _, _ string, _ git.CloneOptions) error {
 		return fmt.Errorf("err")
 	}
 	_ = os.RemoveAll(targetDir)
@@ -267,13 +267,13 @@ func TestProcessRepoFull(t *testing.T) {
 		t.Errorf("Expected SYNC, got %v", msg)
 	}
 
-	gitPull = func(ctx context.Context, targetDir string, opts git.PullOptions) error { return fmt.Errorf("err") }
+	gitPull = func(_ context.Context, _ string, _ git.PullOptions) error { return fmt.Errorf("err") }
 	msg = processRepo(context.Background(), "owner", "https", true, false, git.CloneOptions{}, SyncOptions{}, job)
 	if msg.Action != "ERROR" {
 		t.Errorf("Expected ERROR, got %v", msg)
 	}
 
-	gitCurrentBranch = func(_ context.Context, targetDir string) (string, error) { return "feat", nil }
+	gitCurrentBranch = func(_ context.Context, _ string) (string, error) { return "feat", nil }
 	msg = processRepo(context.Background(), "owner", "https", true, false, git.CloneOptions{}, SyncOptions{}, job)
 	if msg.Action != "SKIP" {
 		t.Errorf("Expected SKIP, got %v", msg)
@@ -312,7 +312,7 @@ func TestProcessRepoCanceled(t *testing.T) {
 	}
 }
 
-func TestDetectOrphansError(t *testing.T) {
+func TestDetectOrphansError(_ *testing.T) {
 	emitOrphans("owner", findOrphansOn("owner", "/invalid_dir_that_does_not_exist", []github.Repo{}, "", ""))
 
 	baseDir, _ := os.MkdirTemp("", "engine_test")
@@ -322,31 +322,31 @@ func TestDetectOrphansError(t *testing.T) {
 
 	oldGitRemoteOrigin := gitRemoteOrigin
 	defer func() { gitRemoteOrigin = oldGitRemoteOrigin }()
-	gitRemoteOrigin = func(targetDir string) (string, error) {
+	gitRemoteOrigin = func(_ string) (string, error) {
 		return "", fmt.Errorf("err")
 	}
 
 	emitOrphans("owner", findOrphansOn("owner", baseDir, []github.Repo{}, "", ""))
 
-	gitRemoteOrigin = func(targetDir string) (string, error) {
+	gitRemoteOrigin = func(_ string) (string, error) {
 		return "https://github.com/someone_else/repo.git", nil
 	}
 	emitOrphans("owner", findOrphansOn("owner", baseDir, []github.Repo{}, "", ""))
 
-	gitRemoteOrigin = func(targetDir string) (string, error) {
+	gitRemoteOrigin = func(_ string) (string, error) {
 		return "git@github.com:owner/repo.git", nil
 	}
 	emitOrphans("owner", findOrphansOn("owner", baseDir, []github.Repo{}, "", ""))
 
 	// The local directory name ("repo1") is unknown, but the remote URL resolves
 	// to a known repository, so it must NOT be flagged as an orphan.
-	gitRemoteOrigin = func(targetDir string) (string, error) {
+	gitRemoteOrigin = func(_ string) (string, error) {
 		return "https://github.com/owner/actualname.git", nil
 	}
 	emitOrphans("owner", findOrphansOn("owner", baseDir, []github.Repo{{Name: "actualname"}}, "", ""))
 }
 
-func TestCleanupEmptyFoldersError(t *testing.T) {
+func TestCleanupEmptyFoldersError(_ *testing.T) {
 	cleanupEmptyFolders("/invalid_dir_that_does_not_exist", []github.Repo{{Language: "Go"}})
 }
 
@@ -634,7 +634,7 @@ func TestEngineRunValidation(t *testing.T) {
 
 	oldIsTerminal := isTerminal
 	defer func() { isTerminal = oldIsTerminal }()
-	isTerminal = func(fd uintptr) bool { return false }
+	isTerminal = func(_ uintptr) bool { return false }
 
 	// Empty owner.
 	opts := defaultRunOptions("dir")
@@ -668,13 +668,13 @@ func TestEngineRunValidation(t *testing.T) {
 func TestEngineRunNilContextAndDefaultOutput(t *testing.T) {
 	oldFetchRepos := fetchRepos
 	defer func() { fetchRepos = oldFetchRepos }()
-	fetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions, _, _ string) ([]github.Repo, error) {
+	fetchRepos = func(_ context.Context, _ string, _ github.FetchOptions, _, _ string) ([]github.Repo, error) {
 		return []github.Repo{}, nil
 	}
 
 	oldIsTerminal := isTerminal
 	defer func() { isTerminal = oldIsTerminal }()
-	isTerminal = func(fd uintptr) bool { return false }
+	isTerminal = func(_ uintptr) bool { return false }
 
 	baseDir, err := os.MkdirTemp("", "engine_test")
 	if err != nil {
@@ -704,19 +704,19 @@ func TestEngineRunJSON(t *testing.T) {
 		gitCurrentBranch = oldGitCurrentBranch
 	}()
 
-	fetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions, _, _ string) ([]github.Repo, error) {
+	fetchRepos = func(_ context.Context, _ string, _ github.FetchOptions, _, _ string) ([]github.Repo, error) {
 		return []github.Repo{
 			{Name: "repo_clone", Language: "Go", Visibility: "Public", DefaultBranch: "main"},
 			{Name: "repo_sync", Language: "Go", Visibility: "Public", DefaultBranch: "main"},
 		}, nil
 	}
-	gitClone = func(ctx context.Context, url, targetDir string, opts git.CloneOptions) error { return nil }
-	gitPull = func(ctx context.Context, targetDir string, opts git.PullOptions) error { return nil }
-	gitCurrentBranch = func(_ context.Context, targetDir string) (string, error) { return "main", nil }
+	gitClone = func(_ context.Context, _, _ string, _ git.CloneOptions) error { return nil }
+	gitPull = func(_ context.Context, _ string, _ git.PullOptions) error { return nil }
+	gitCurrentBranch = func(_ context.Context, _ string) (string, error) { return "main", nil }
 
 	oldIsTerminal := isTerminal
 	defer func() { isTerminal = oldIsTerminal }()
-	isTerminal = func(fd uintptr) bool { return false }
+	isTerminal = func(_ uintptr) bool { return false }
 
 	baseDir, err := os.MkdirTemp("", "engine_test")
 	if err != nil {
@@ -743,16 +743,16 @@ func TestEngineRunNDJSON(t *testing.T) {
 		gitClone = oldGitClone
 	}()
 
-	fetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions, _, _ string) ([]github.Repo, error) {
+	fetchRepos = func(_ context.Context, _ string, _ github.FetchOptions, _, _ string) ([]github.Repo, error) {
 		return []github.Repo{
 			{Name: "repo_a", Language: "Go", Visibility: "Public", DefaultBranch: "main"},
 		}, nil
 	}
-	gitClone = func(ctx context.Context, url, targetDir string, opts git.CloneOptions) error { return nil }
+	gitClone = func(_ context.Context, _, _ string, _ git.CloneOptions) error { return nil }
 
 	oldIsTerminal := isTerminal
 	defer func() { isTerminal = oldIsTerminal }()
-	isTerminal = func(fd uintptr) bool { return false }
+	isTerminal = func(_ uintptr) bool { return false }
 
 	baseDir, err := os.MkdirTemp("", "engine_test")
 	if err != nil {
@@ -774,16 +774,16 @@ func TestEngineRunLimitWarning(t *testing.T) {
 		gitClone = oldGitClone
 	}()
 
-	fetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions, _, _ string) ([]github.Repo, error) {
+	fetchRepos = func(_ context.Context, _ string, _ github.FetchOptions, _, _ string) ([]github.Repo, error) {
 		return []github.Repo{
 			{Name: "repo_a", Language: "Go", Visibility: "Public", DefaultBranch: "main"},
 		}, nil
 	}
-	gitClone = func(ctx context.Context, url, targetDir string, opts git.CloneOptions) error { return nil }
+	gitClone = func(_ context.Context, _, _ string, _ git.CloneOptions) error { return nil }
 
 	oldIsTerminal := isTerminal
 	defer func() { isTerminal = oldIsTerminal }()
-	isTerminal = func(fd uintptr) bool { return false }
+	isTerminal = func(_ uintptr) bool { return false }
 
 	baseDir, err := os.MkdirTemp("", "engine_test")
 	if err != nil {
@@ -822,14 +822,14 @@ func TestEngineRunCanceled(t *testing.T) {
 			DefaultBranch: "main",
 		})
 	}
-	fetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions, _, _ string) ([]github.Repo, error) {
+	fetchRepos = func(_ context.Context, _ string, _ github.FetchOptions, _, _ string) ([]github.Repo, error) {
 		return repos, nil
 	}
-	gitClone = func(ctx context.Context, url, targetDir string, opts git.CloneOptions) error { return nil }
+	gitClone = func(_ context.Context, _, _ string, _ git.CloneOptions) error { return nil }
 
 	oldIsTerminal := isTerminal
 	defer func() { isTerminal = oldIsTerminal }()
-	isTerminal = func(fd uintptr) bool { return false }
+	isTerminal = func(_ uintptr) bool { return false }
 
 	baseDir, err := os.MkdirTemp("", "engine_test")
 	if err != nil {
@@ -870,13 +870,13 @@ func TestEngineRunCanceledJSON(t *testing.T) {
 		isTerminal = oldIsTerminal
 	}()
 
-	fetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions, _, _ string) ([]github.Repo, error) {
+	fetchRepos = func(_ context.Context, _ string, _ github.FetchOptions, _, _ string) ([]github.Repo, error) {
 		return []github.Repo{
 			{Name: "r1", Language: "Go", Visibility: "Public", DefaultBranch: "main"},
 		}, nil
 	}
-	gitClone = func(ctx context.Context, url, targetDir string, opts git.CloneOptions) error { return nil }
-	isTerminal = func(fd uintptr) bool { return false }
+	gitClone = func(_ context.Context, _, _ string, _ git.CloneOptions) error { return nil }
+	isTerminal = func(_ uintptr) bool { return false }
 
 	var lastExit int
 	osExit = func(code int) { lastExit = code }
@@ -924,14 +924,14 @@ func TestEngineRunCanceledNDJSON(t *testing.T) {
 		isTerminal = oldIsTerminal
 	}()
 
-	fetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions, _, _ string) ([]github.Repo, error) {
+	fetchRepos = func(_ context.Context, _ string, _ github.FetchOptions, _, _ string) ([]github.Repo, error) {
 		return []github.Repo{
 			{Name: "r1", Language: "Go", Visibility: "Public", DefaultBranch: "main"},
 		}, nil
 	}
-	gitClone = func(ctx context.Context, url, targetDir string, opts git.CloneOptions) error { return nil }
-	isTerminal = func(fd uintptr) bool { return false }
-	osExit = func(code int) {}
+	gitClone = func(_ context.Context, _, _ string, _ git.CloneOptions) error { return nil }
+	isTerminal = func(_ uintptr) bool { return false }
+	osExit = func(_ int) {}
 
 	baseDir := t.TempDir()
 
@@ -974,15 +974,15 @@ func TestEngineRunCanceledTextSilentOnTTY(t *testing.T) {
 		runProgram = oldRunProgram
 	}()
 
-	fetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions, _, _ string) ([]github.Repo, error) {
+	fetchRepos = func(_ context.Context, _ string, _ github.FetchOptions, _, _ string) ([]github.Repo, error) {
 		return []github.Repo{
 			{Name: "r1", Language: "Go", Visibility: "Public", DefaultBranch: "main"},
 		}, nil
 	}
-	gitClone = func(ctx context.Context, url, targetDir string, opts git.CloneOptions) error { return nil }
-	isTerminal = func(fd uintptr) bool { return true }
-	runProgram = func(p *tea.Program) (tea.Model, error) { return nil, nil }
-	osExit = func(code int) {}
+	gitClone = func(_ context.Context, _, _ string, _ git.CloneOptions) error { return nil }
+	isTerminal = func(_ uintptr) bool { return true }
+	runProgram = func(_ *tea.Program) (tea.Model, error) { return nil, nil }
+	osExit = func(_ int) {}
 
 	baseDir := t.TempDir()
 
@@ -1019,14 +1019,14 @@ func TestEngineRunCanceledTextNoisyOnNonTTY(t *testing.T) {
 		isTerminal = oldIsTerminal
 	}()
 
-	fetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions, _, _ string) ([]github.Repo, error) {
+	fetchRepos = func(_ context.Context, _ string, _ github.FetchOptions, _, _ string) ([]github.Repo, error) {
 		return []github.Repo{
 			{Name: "r1", Language: "Go", Visibility: "Public", DefaultBranch: "main"},
 		}, nil
 	}
-	gitClone = func(ctx context.Context, url, targetDir string, opts git.CloneOptions) error { return nil }
-	isTerminal = func(fd uintptr) bool { return false }
-	osExit = func(code int) {}
+	gitClone = func(_ context.Context, _, _ string, _ git.CloneOptions) error { return nil }
+	isTerminal = func(_ uintptr) bool { return false }
+	osExit = func(_ int) {}
 
 	baseDir := t.TempDir()
 
@@ -1081,14 +1081,14 @@ func TestEngineRunJSONEncodeError(t *testing.T) {
 		fetchRepos = oldFetchRepos
 		gitClone = oldGitClone
 	}()
-	fetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions, _, _ string) ([]github.Repo, error) {
+	fetchRepos = func(_ context.Context, _ string, _ github.FetchOptions, _, _ string) ([]github.Repo, error) {
 		return []github.Repo{{Name: "repo_a", Language: "Go", Visibility: "Public", DefaultBranch: "main"}}, nil
 	}
-	gitClone = func(ctx context.Context, url, targetDir string, opts git.CloneOptions) error { return nil }
+	gitClone = func(_ context.Context, _, _ string, _ git.CloneOptions) error { return nil }
 
 	oldIsTerminal := isTerminal
 	defer func() { isTerminal = oldIsTerminal }()
-	isTerminal = func(fd uintptr) bool { return false }
+	isTerminal = func(_ uintptr) bool { return false }
 
 	var exitCode int
 	oldOsExit := osExit
@@ -1127,14 +1127,14 @@ func TestEngineRunNDJSONEncodeError(t *testing.T) {
 		fetchRepos = oldFetchRepos
 		gitClone = oldGitClone
 	}()
-	fetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions, _, _ string) ([]github.Repo, error) {
+	fetchRepos = func(_ context.Context, _ string, _ github.FetchOptions, _, _ string) ([]github.Repo, error) {
 		return []github.Repo{{Name: "repo_a", Language: "Go", Visibility: "Public", DefaultBranch: "main"}}, nil
 	}
-	gitClone = func(ctx context.Context, url, targetDir string, opts git.CloneOptions) error { return nil }
+	gitClone = func(_ context.Context, _, _ string, _ git.CloneOptions) error { return nil }
 
 	oldIsTerminal := isTerminal
 	defer func() { isTerminal = oldIsTerminal }()
-	isTerminal = func(fd uintptr) bool { return false }
+	isTerminal = func(_ uintptr) bool { return false }
 
 	baseDir, err := os.MkdirTemp("", "engine_test")
 	if err != nil {
@@ -1484,10 +1484,10 @@ func TestSearchLayoutIncludesRepositoryOwner(t *testing.T) {
 	repo := github.Repo{Name: "shared", Owner: "second", FullName: "second/shared", Visibility: "Public", Language: "Go"}
 	opts := defaultRunOptions(t.TempDir())
 	opts.Owner = "topic:shared"
-	if got := effectiveLayout(opts, repo); got != searchLayout {
+	if got := effectiveLayout(opts); got != searchLayout {
 		t.Fatalf("effective layout = %q, want %q", got, searchLayout)
 	}
-	rel, err := evaluateLayout(effectiveLayout(opts, repo), repo, opts.Owner)
+	rel, err := evaluateLayout(effectiveLayout(opts), repo, opts.Owner)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1509,12 +1509,12 @@ func withGitPullStub(t *testing.T) (called *int, restore func()) {
 	oldBranch := gitCurrentBranch
 	oldEmpty := gitIsEmpty
 	n := 0
-	gitPull = func(ctx context.Context, targetDir string, opts git.PullOptions) error {
+	gitPull = func(_ context.Context, _ string, _ git.PullOptions) error {
 		n++
 		return nil
 	}
-	gitCurrentBranch = func(_ context.Context, targetDir string) (string, error) { return "main", nil }
-	gitIsEmpty = func(_ context.Context, targetDir string) bool { return false }
+	gitCurrentBranch = func(_ context.Context, _ string) (string, error) { return "main", nil }
+	gitIsEmpty = func(_ context.Context, _ string) bool { return false }
 	return &n, func() {
 		gitPull = oldPull
 		gitCurrentBranch = oldBranch
@@ -1704,7 +1704,7 @@ func TestProcessRepoCloneStampsState(t *testing.T) {
 
 	oldClone := gitClone
 	defer func() { gitClone = oldClone }()
-	gitClone = func(ctx context.Context, url, targetDir string, opts git.CloneOptions) error {
+	gitClone = func(_ context.Context, _, targetDir string, _ git.CloneOptions) error {
 		// Mimic a real clone by creating the .git dir so a follow-up
 		// processRepo call wouldn't try to clone again.
 		return os.MkdirAll(filepath.Join(targetDir, ".git"), 0o750)

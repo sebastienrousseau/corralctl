@@ -160,8 +160,8 @@ func TestRepairWorktreesSkipsMissingWorktree(t *testing.T) {
 // compared in that form. macOS and Windows ignore case, so git may keep
 // the spelling a directory was created with (public for Public).
 func recordsPath(got, want string) bool {
-	if real, err := filepath.EvalSymlinks(want); err == nil {
-		want = real
+	if actual, err := filepath.EvalSymlinks(want); err == nil {
+		want = actual
 	}
 	got, want = filepath.ToSlash(got), filepath.ToSlash(want)
 	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
@@ -174,20 +174,20 @@ func recordsPath(got, want string) bool {
 // caller names through a symlink, the way /var and /private/var differ on
 // macOS, and rejects a path outside the root.
 func TestRelUnderMatchesResolvedRoot(t *testing.T) {
-	real, err := filepath.EvalSymlinks(t.TempDir()) // git records resolved paths
+	actual, err := filepath.EvalSymlinks(t.TempDir()) // git records resolved paths
 	if err != nil {
 		t.Fatal(err)
 	}
 	link := filepath.Join(t.TempDir(), "link")
-	if err := os.Symlink(real, link); err != nil {
+	if err := os.Symlink(actual, link); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	recorded := filepath.Join(real, "public", "site-v0.0.2")
+	recorded := filepath.Join(actual, "public", "site-v0.0.2")
 	rel, ok := relUnder(filepath.Join(link, "public"), recorded)
 	if !ok || rel != "site-v0.0.2" {
 		t.Fatalf("relUnder through a symlinked root = %q, %v; want site-v0.0.2, true", rel, ok)
 	}
-	if _, ok := relUnder(filepath.Join(link, "public"), filepath.Join(real, "private", "x")); ok {
+	if _, ok := relUnder(filepath.Join(link, "public"), filepath.Join(actual, "private", "x")); ok {
 		t.Error("a path outside the root was matched")
 	}
 	missing := filepath.Join(t.TempDir(), "gone", "deeper", "root")

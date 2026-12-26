@@ -129,7 +129,7 @@ func TestAdoptRunEDiscoveryFlows(t *testing.T) {
 	}()
 
 	// Abs failure
-	adoptFilepathAbs = func(path string) (string, error) {
+	adoptFilepathAbs = func(_ string) (string, error) {
 		return "", errors.New("abs failure")
 	}
 	if err := adoptCmd.RunE(adoptCmd, []string{"/tmp/test"}); err == nil {
@@ -138,7 +138,7 @@ func TestAdoptRunEDiscoveryFlows(t *testing.T) {
 	adoptFilepathAbs = origAbs
 
 	// Discovery failure
-	adoptDiscoverRun = func(ctx context.Context, opts discover.Options) ([]discover.Candidate, error) {
+	adoptDiscoverRun = func(_ context.Context, _ discover.Options) ([]discover.Candidate, error) {
 		return nil, errors.New("disk fault")
 	}
 	adoptProtocol = "https"
@@ -149,7 +149,7 @@ func TestAdoptRunEDiscoveryFlows(t *testing.T) {
 	}
 
 	// Zero candidates
-	adoptDiscoverRun = func(ctx context.Context, opts discover.Options) ([]discover.Candidate, error) {
+	adoptDiscoverRun = func(_ context.Context, _ discover.Options) ([]discover.Candidate, error) {
 		return nil, nil
 	}
 	if err := adoptCmd.RunE(adoptCmd, nil); err != nil {
@@ -171,13 +171,13 @@ func TestAdoptRunEForgeValidation(t *testing.T) {
 	}()
 
 	candidates := []discover.Candidate{{Name: "repo1", Path: "/tmp/repo1"}}
-	adoptDiscoverRun = func(ctx context.Context, opts discover.Options) ([]discover.Candidate, error) {
+	adoptDiscoverRun = func(_ context.Context, _ discover.Options) ([]discover.Candidate, error) {
 		return candidates, nil
 	}
 
 	// Forge resolve error
 	adoptForge = "invalidforge"
-	adoptResolveForge = func(name, baseURL string) (forge.Forge, error) {
+	adoptResolveForge = func(_, _ string) (forge.Forge, error) {
 		return nil, errors.New("unknown forge")
 	}
 	if err := adoptCmd.RunE(adoptCmd, nil); err == nil {
@@ -185,10 +185,10 @@ func TestAdoptRunEForgeValidation(t *testing.T) {
 	}
 
 	// Forge not a target
-	adoptResolveForge = func(name, baseURL string) (forge.Forge, error) {
+	adoptResolveForge = func(_, _ string) (forge.Forge, error) {
 		return &dummyForge{}, nil
 	}
-	adoptAsTarget = func(f forge.Forge) (forge.Target, bool) {
+	adoptAsTarget = func(_ forge.Forge) (forge.Target, bool) {
 		return nil, false
 	}
 	if err := adoptCmd.RunE(adoptCmd, nil); err == nil {
@@ -196,10 +196,10 @@ func TestAdoptRunEForgeValidation(t *testing.T) {
 	}
 
 	// Missing token when not dry run
-	adoptAsTarget = func(f forge.Forge) (forge.Target, bool) {
+	adoptAsTarget = func(_ forge.Forge) (forge.Target, bool) {
 		return &dummyTargetForge{}, true
 	}
-	adoptForgeToken = func(ctx context.Context, name string, mode github.AuthMode, _ string) string {
+	adoptForgeToken = func(_ context.Context, _ string, _ github.AuthMode, _ string) string {
 		return ""
 	}
 	dryRun = false
@@ -227,21 +227,21 @@ func TestAdoptRunEExecutionAndOutputs(t *testing.T) {
 		{Name: "repo1", Path: "/tmp/repo1"},
 		{Name: "repo2", Path: "/tmp/repo2"},
 	}
-	adoptDiscoverRun = func(ctx context.Context, opts discover.Options) ([]discover.Candidate, error) {
+	adoptDiscoverRun = func(_ context.Context, _ discover.Options) ([]discover.Candidate, error) {
 		return candidates, nil
 	}
 	adoptForge = "github"
-	adoptResolveForge = func(name, baseURL string) (forge.Forge, error) {
+	adoptResolveForge = func(_, _ string) (forge.Forge, error) {
 		return &dummyTargetForge{}, nil
 	}
-	adoptAsTarget = func(f forge.Forge) (forge.Target, bool) {
+	adoptAsTarget = func(_ forge.Forge) (forge.Target, bool) {
 		return &dummyTargetForge{}, true
 	}
-	adoptForgeToken = func(ctx context.Context, name string, mode github.AuthMode, _ string) string {
+	adoptForgeToken = func(_ context.Context, _ string, _ github.AuthMode, _ string) string {
 		return "dummytoken"
 	}
 
-	adoptExecute = func(ctx context.Context, opts adopt.Options) (adopt.Result, error) {
+	adoptExecute = func(_ context.Context, opts adopt.Options) (adopt.Result, error) {
 		if opts.RepoName == "repo1" {
 			return adopt.Result{
 				RepoName:  "repo1",
@@ -288,7 +288,7 @@ func TestAdoptRunEInteractiveWizard(t *testing.T) {
 	}()
 
 	candidates := []discover.Candidate{{Name: "repo1", Path: "/tmp/repo1"}}
-	adoptDiscoverRun = func(ctx context.Context, opts discover.Options) ([]discover.Candidate, error) {
+	adoptDiscoverRun = func(_ context.Context, _ discover.Options) ([]discover.Candidate, error) {
 		return candidates, nil
 	}
 	adoptInteractive = true
@@ -296,7 +296,7 @@ func TestAdoptRunEInteractiveWizard(t *testing.T) {
 	adoptForge = ""
 
 	// Wizard error
-	adoptWizardRun = func(ctx context.Context, c []discover.Candidate) ([]discover.Candidate, bool, error) {
+	adoptWizardRun = func(_ context.Context, _ []discover.Candidate) ([]discover.Candidate, bool, error) {
 		return nil, false, errors.New("wizard error")
 	}
 	if err := adoptCmd.RunE(adoptCmd, nil); err == nil {
@@ -304,7 +304,7 @@ func TestAdoptRunEInteractiveWizard(t *testing.T) {
 	}
 
 	// Wizard canceled
-	adoptWizardRun = func(ctx context.Context, c []discover.Candidate) ([]discover.Candidate, bool, error) {
+	adoptWizardRun = func(_ context.Context, _ []discover.Candidate) ([]discover.Candidate, bool, error) {
 		return nil, false, nil
 	}
 	if err := adoptCmd.RunE(adoptCmd, nil); err != nil {
@@ -312,7 +312,7 @@ func TestAdoptRunEInteractiveWizard(t *testing.T) {
 	}
 
 	// Wizard empty selection
-	adoptWizardRun = func(ctx context.Context, c []discover.Candidate) ([]discover.Candidate, bool, error) {
+	adoptWizardRun = func(_ context.Context, _ []discover.Candidate) ([]discover.Candidate, bool, error) {
 		return []discover.Candidate{}, true, nil
 	}
 	if err := adoptCmd.RunE(adoptCmd, nil); err != nil {
@@ -320,10 +320,10 @@ func TestAdoptRunEInteractiveWizard(t *testing.T) {
 	}
 
 	// Wizard success
-	adoptWizardRun = func(ctx context.Context, c []discover.Candidate) ([]discover.Candidate, bool, error) {
+	adoptWizardRun = func(_ context.Context, c []discover.Candidate) ([]discover.Candidate, bool, error) {
 		return c, true, nil
 	}
-	adoptExecute = func(ctx context.Context, opts adopt.Options) (adopt.Result, error) {
+	adoptExecute = func(_ context.Context, opts adopt.Options) (adopt.Result, error) {
 		return adopt.Result{Action: "ADOPTED", RepoName: opts.RepoName}, nil
 	}
 	adoptOutput = "text"
@@ -346,7 +346,7 @@ func TestAdoptFinderTagsAndTagOnly(t *testing.T) {
 		{Name: "foreign", Path: "/tmp/foreign", HasRemote: true, RemoteURL: "https://github.com/other/foreign.git"},
 		{Name: "mine", Path: "/tmp/mine", HasRemote: true, RemoteURL: "https://github.com/myuser/mine.git"},
 	}
-	adoptDiscoverRun = func(ctx context.Context, opts discover.Options) ([]discover.Candidate, error) {
+	adoptDiscoverRun = func(_ context.Context, _ discover.Options) ([]discover.Candidate, error) {
 		return candidates, nil
 	}
 
@@ -387,12 +387,12 @@ func TestAdoptCollectionAndRelocate(t *testing.T) {
 	candidates := []discover.Candidate{
 		{Name: "my-service", Path: "/tmp/legacy/my-service", DetectedLang: "Go"},
 	}
-	adoptDiscoverRun = func(ctx context.Context, opts discover.Options) ([]discover.Candidate, error) {
+	adoptDiscoverRun = func(_ context.Context, _ discover.Options) ([]discover.Candidate, error) {
 		return candidates, nil
 	}
 
 	var capturedOpts adopt.Options
-	adoptExecute = func(ctx context.Context, opts adopt.Options) (adopt.Result, error) {
+	adoptExecute = func(_ context.Context, opts adopt.Options) (adopt.Result, error) {
 		capturedOpts = opts
 		return adopt.Result{Action: "ADOPTED", RepoName: opts.RepoName, FinalPath: opts.NewTargetDir}, nil
 	}
@@ -432,7 +432,7 @@ func TestAdoptCollectionAndRelocate(t *testing.T) {
 
 	// 4. Test max-depth option passed to discover
 	var capturedDiscoverOpts discover.Options
-	adoptDiscoverRun = func(ctx context.Context, opts discover.Options) ([]discover.Candidate, error) {
+	adoptDiscoverRun = func(_ context.Context, opts discover.Options) ([]discover.Candidate, error) {
 		capturedDiscoverOpts = opts
 		return candidates, nil
 	}

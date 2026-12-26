@@ -44,17 +44,17 @@ func onlyTo(t *testing.T, allowed string) *[]string {
 	t.Helper()
 	var strays []string
 	var mu sync.Mutex
-	real := http.DefaultTransport
+	actual := http.DefaultTransport
 	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
 		if r.URL.Host == allowed {
-			return real.RoundTrip(r)
+			return actual.RoundTrip(r)
 		}
 		mu.Lock()
 		strays = append(strays, r.URL.Host)
 		mu.Unlock()
 		return nil, errors.New("blocked: " + r.URL.Host)
 	})
-	t.Cleanup(func() { http.DefaultTransport = real })
+	t.Cleanup(func() { http.DefaultTransport = actual })
 	return &strays
 }
 

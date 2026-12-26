@@ -7,6 +7,7 @@ package git
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -102,7 +103,7 @@ func stashPresent(ctx context.Context, targetDir string) (bool, string) {
 	if err == nil {
 		return true, "stash entries are present"
 	}
-	if exitErr, ok := err.(*exec.ExitError); !ok || exitErr.ExitCode() != 1 {
+	if exitErr, ok := errors.AsType[*exec.ExitError](err); !ok || exitErr.ExitCode() != 1 {
 		return true, "unable to verify stash state: " + err.Error()
 	}
 	return false, ""
@@ -215,7 +216,7 @@ func gitOutput(ctx context.Context, targetDir string, args ...string) (string, e
 func refMap(ctx context.Context, targetDir string, args ...string) (map[string]string, error) {
 	out, err := runGitOutput(ctx, targetDir, args...)
 	if err != nil {
-		if exitErr, ok := err.(*exec.ExitError); ok && exitErr.ExitCode() == 1 && len(out) == 0 {
+		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok && exitErr.ExitCode() == 1 && len(out) == 0 {
 			return map[string]string{}, nil
 		}
 		return nil, err

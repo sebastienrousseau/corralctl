@@ -29,7 +29,7 @@ var cloneCmd = &cobra.Command{
 are missing into the organised layout under base_dir, and pulls the ones
 that are already there. The bare form, "corralctl <owner>", does the same.`,
 	Args: validateCloneArgs,
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(cmd *cobra.Command, _ []string) error {
 		return validateCommonFlags(cmd)
 	},
 	Run: runClone,

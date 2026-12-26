@@ -27,7 +27,7 @@ var (
 	searchJSON          bool
 
 	searchScan   = corralmcp.Scan
-	searchRepoOp = search.SearchRepo
+	searchRepoOp = search.InRepo
 )
 
 // SearchHitDetail represents a single line match in a repository file.
@@ -54,7 +54,7 @@ var searchCmd = &cobra.Command{
 	Short: "Search file contents across repositories in the workspace",
 	Long:  "Search file contents across repositories in the Corral workspace, matching against source and documentation files.",
 	Args:  cobra.RangeArgs(1, 2),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if searchOutput != "" && searchOutput != "text" && searchOutput != "json" {
 			return errors.New("--output must be text or json")
 		}

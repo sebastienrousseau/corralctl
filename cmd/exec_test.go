@@ -694,7 +694,8 @@ func TestExecVisibilityReachesEveryCollection(t *testing.T) {
 		t.Fatal(err)
 	}
 	execConcurrency, execLanguages, execExcludeLangs = 1, "", ""
-	for value, want := range map[string]string{"Forks": "c", " work ": "d", "public": "a", "PRIVATE": "b"} {
+	for _, tc := range [][2]string{{"Forks", "c"}, {" work ", "d"}, {"public", "a"}, {"PRIVATE", "b"}} {
+		value, want := tc[0], tc[1]
 		execVisibility = value
 		if err := execCmd.PreRunE(execCmd, nil); err != nil {
 			t.Fatalf("--visibility %q refused: %v", value, err)

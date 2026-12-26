@@ -142,7 +142,7 @@ func TestCtagsExtractor(t *testing.T) {
 	}
 
 	// 1. Success execution with output
-	execCtags = func(ctx context.Context, cmd, path string, src []byte) ([]byte, error) {
+	execCtags = func(_ context.Context, cmd, _ string, _ []byte) ([]byte, error) {
 		if cmd != "ctags" {
 			t.Errorf("cmd = %q, want ctags", cmd)
 		}
@@ -159,7 +159,7 @@ func TestCtagsExtractor(t *testing.T) {
 	}
 
 	// 2. Command execution failure degrades gracefully
-	execCtags = func(ctx context.Context, cmd, path string, src []byte) ([]byte, error) {
+	execCtags = func(_ context.Context, _, _ string, _ []byte) ([]byte, error) {
 		return nil, errors.New("ctags not installed")
 	}
 	syms, err = ext.Extract("lib/helper.rb", []byte("def helper; end"))

@@ -38,23 +38,24 @@ func (m GraphBrowserModel) Init() tea.Cmd {
 
 // Update handles interactive keyboard input for navigating the dependency graph.
 func (m GraphBrowserModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case tea.KeyMsg:
-		switch msg.String() {
-		case "ctrl+c", "q", "esc":
-			m.quitting = true
-			return m, tea.Quit
-		case "up", "k":
-			if m.cursor > 0 {
-				m.cursor--
-			}
-		case "down", "j":
-			if m.graph != nil && m.cursor < len(m.graph.Nodes)-1 {
-				m.cursor++
-			}
-		case "w":
-			m.showWorktrees = !m.showWorktrees
+	key, ok := msg.(tea.KeyMsg)
+	if !ok {
+		return m, nil
+	}
+	switch key.String() {
+	case "ctrl+c", "q", "esc":
+		m.quitting = true
+		return m, tea.Quit
+	case "up", "k":
+		if m.cursor > 0 {
+			m.cursor--
 		}
+	case "down", "j":
+		if m.graph != nil && m.cursor < len(m.graph.Nodes)-1 {
+			m.cursor++
+		}
+	case "w":
+		m.showWorktrees = !m.showWorktrees
 	}
 	return m, nil
 }

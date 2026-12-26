@@ -60,7 +60,7 @@ func (w *walker) visit(path string, d fs.DirEntry, err error) error {
 		if filepath.Clean(path) == filepath.Clean(w.base) {
 			return err
 		}
-		return nil //nolint:nilerr // deliberate: skip this entry, keep walking
+		return nil // deliberate: skip this entry, keep walking
 	}
 	if !d.IsDir() {
 		return nil

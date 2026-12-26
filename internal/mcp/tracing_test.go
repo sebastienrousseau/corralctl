@@ -180,7 +180,7 @@ func TestTraceContextStorageAndRetrieval(t *testing.T) {
 		t.Error("expected false for context without trace")
 	}
 	var nilCtx context.Context
-	if _, ok := TraceFromContext(nilCtx); ok { //nolint:staticcheck // SA1012: defensive check for nil context
+	if _, ok := TraceFromContext(nilCtx); ok {
 		t.Error("expected false for nil context")
 	}
 
@@ -310,7 +310,7 @@ func TestEventTracer(t *testing.T) {
 	// 4. Mkdir error handling
 	origMkdir := mkdirAllTraceDir
 	defer func() { mkdirAllTraceDir = origMkdir }()
-	mkdirAllTraceDir = func(path string, perm os.FileMode) error {
+	mkdirAllTraceDir = func(_ string, _ os.FileMode) error {
 		return errors.New("mkdir error")
 	}
 	if err := tracer.Record(ctx, ev); err == nil {
@@ -321,7 +321,7 @@ func TestEventTracer(t *testing.T) {
 	// 5. Open error handling
 	origOpen := openTraceFile
 	defer func() { openTraceFile = origOpen }()
-	openTraceFile = func(name string, flag int, perm os.FileMode) (auditFile, error) {
+	openTraceFile = func(_ string, _ int, _ os.FileMode) (auditFile, error) {
 		return nil, errors.New("open error")
 	}
 	if err := tracer.Record(ctx, ev); err == nil {

@@ -16,15 +16,15 @@ import (
 	"github.com/sebastienrousseau/corralctl/internal/github"
 )
 
-// makeRealClone creates a git repository at base/Public/go/<name> with one
+// makeRealClone creates a git repository at base/Public/go/alpha with one
 // commit on main, origin at originURL (none when it is empty), and
 // origin/HEAD naming main, as a clone would have it. branch, when set, is checked out afterwards.
-func makeRealClone(t *testing.T, base, name, originURL, branch string) string {
+func makeRealClone(t *testing.T, base, originURL, branch string) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")
 	}
-	dir := filepath.Join(base, "Public", "go", name)
+	dir := filepath.Join(base, "Public", "go", "alpha")
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,6 @@ func makeRealClone(t *testing.T, base, name, originURL, branch string) string {
 	if branch != "" {
 		run("switch", "--quiet", "-c", branch)
 	}
-	return dir
 }
 
 // TestSyncRepoRefusesAFeatureBranch is the regression test for S-12:
@@ -60,7 +59,7 @@ func makeRealClone(t *testing.T, base, name, originURL, branch string) string {
 // CLI never pulls a clone that is off its default branch.
 func TestSyncRepoRefusesAFeatureBranch(t *testing.T) {
 	base := t.TempDir()
-	makeRealClone(t, base, "alpha", "https://github.com/o/alpha.git", "feature")
+	makeRealClone(t, base, "https://github.com/o/alpha.git", "feature")
 	pulled := 0
 	stubSeam(t, &gitPull, func(context.Context, string, git.PullOptions) error { pulled++; return nil })
 	stubSeam(t, &markSynced, func(string) error { return nil })
@@ -93,7 +92,7 @@ func safeSyncGuards(t *testing.T) {
 // per-repository lock deletion takes, so the two cannot interleave.
 func TestSyncRepoPullsTheDefaultBranchUnderTheLock(t *testing.T) {
 	base := t.TempDir()
-	makeRealClone(t, base, "alpha", "https://github.com/o/alpha.git", "")
+	makeRealClone(t, base, "https://github.com/o/alpha.git", "")
 	stubSeam(t, &markSynced, func(string) error { return nil })
 	h, _ := mutationHarness(t, base, false)
 	pulled, locked := 0, false
@@ -144,7 +143,7 @@ func TestSyncRepoGuardsRefuse(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			base := t.TempDir()
-			makeRealClone(t, base, "alpha", c.origin, "")
+			makeRealClone(t, base, c.origin, "")
 			stubSeam(t, &gitPull, func(context.Context, string, git.PullOptions) error {
 				t.Error("a refused clone was pulled")
 				return nil
@@ -165,7 +164,7 @@ func TestSyncRepoGuardsRefuse(t *testing.T) {
 // record cannot be written is still a refusal, and says both.
 func TestSyncRepoRefusalWithALostAuditStillRefuses(t *testing.T) {
 	base := t.TempDir()
-	makeRealClone(t, base, "alpha", "https://github.com/o/alpha.git", "feature")
+	makeRealClone(t, base, "https://github.com/o/alpha.git", "feature")
 	stubSeam(t, &gitPull, func(context.Context, string, git.PullOptions) error {
 		t.Error("a refused clone was pulled")
 		return nil

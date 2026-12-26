@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
+// Package graph builds the dependency graph between the repositories of a
+// workspace from their package manifests.
 package graph
 
 import (
@@ -266,7 +268,7 @@ func remainingCycle(nodes []Node, inDegree map[string]int) [][]string {
 			remaining[n.Name] = true
 		}
 	}
-	var cycleNodes []string
+	cycleNodes := make([]string, 0, len(remaining))
 	for name := range remaining {
 		cycleNodes = append(cycleNodes, name)
 	}
@@ -304,7 +306,7 @@ func fileExists(path string) bool {
 // scanLines feeds every whitespace-trimmed line of the file at path to visit.
 // A file that cannot be opened yields no lines.
 func scanLines(path string, visit func(line string)) {
-	file, err := os.Open(filepath.Clean(path)) //nolint:gosec // G304: manifest path is within repository
+	file, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return
 	}
@@ -362,7 +364,7 @@ func parseGoMod(path string) (string, []string) {
 
 // parsePackageJSON parses a Node package.json manifest.
 func parsePackageJSON(path string) (string, []string) {
-	data, err := os.ReadFile(filepath.Clean(path)) //nolint:gosec // G304: manifest path is within repository
+	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return "", nil
 	}

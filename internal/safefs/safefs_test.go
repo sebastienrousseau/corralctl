@@ -45,10 +45,10 @@ func TestOpenRegularReadsARegularFile(t *testing.T) {
 // The root itself may be reached through a link; only what is below it is
 // checked.
 func TestOpenRegularAllowsALinkedRoot(t *testing.T) {
-	real := t.TempDir()
-	writeFile(t, filepath.Join(real, "a.md"), "hello")
+	actual := t.TempDir()
+	writeFile(t, filepath.Join(actual, "a.md"), "hello")
 	linked := filepath.Join(t.TempDir(), "root")
-	symlink(t, real, linked)
+	symlink(t, actual, linked)
 	f, _, err := OpenRegular(linked, "a.md")
 	if err != nil {
 		t.Fatal(err)

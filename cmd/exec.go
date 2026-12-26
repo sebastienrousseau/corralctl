@@ -58,7 +58,7 @@ path under the base directory), exit_code (-1 when killed or not
 started), duration_ms, stdout, stderr (each capped at 1 MiB), timed_out,
 and error when the command failed. Diagnostics go to stderr.`,
 	Args: cobra.MinimumNArgs(1),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if execConcurrency < 1 {
 			return fmt.Errorf("--concurrency must be >= 1")
 		}
@@ -220,8 +220,10 @@ func findLocalRepos(baseDir string) ([]localRepoInfo, error) {
 // top-level collection of the layout, lower-cased as findLocalRepos
 // records them.
 func execVisibilities() []string {
-	values := []string{"all"}
-	for _, collection := range engine.Collections() {
+	collections := engine.Collections()
+	values := make([]string, 0, 1+len(collections))
+	values = append(values, "all")
+	for _, collection := range collections {
 		values = append(values, strings.ToLower(collection))
 	}
 	return values

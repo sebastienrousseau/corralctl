@@ -229,7 +229,7 @@ func compressEntry(e cacheEntry) ([]byte, error) {
 // Indirected because a test cannot make a real disk fail on demand, and a
 // cache that swallows a write failure silently is exactly what needs
 // asserting.
-var writeCacheEntry = func(dir, final string, b []byte) error {
+var writeCacheEntry = func(_, final string, b []byte) error {
 	// Unique by process and, within a process, by counter — so two
 	// goroutines caching the same repository cannot truncate each other's
 	// temporary file and publish half of it.

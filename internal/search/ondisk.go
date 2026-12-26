@@ -190,7 +190,7 @@ func putHeader(buf []byte, ix *Index, fp DiskFingerprint, pathLen int) {
 	// many files. Without this, changing the setting leaves every existing
 	// index in place and silently ignored — which is exactly what happened,
 	// and cost a profiling run that measured the old shape.
-	le.PutUint32(buf[60:], uint32(commonTrigramFraction*10000)) //nolint:gosec // a fraction in (0,1]
+	le.PutUint32(buf[60:], uint32(commonTrigramFraction*10000)) // a fraction in (0,1]
 }
 
 // indexFlags is the header's flags word for ix.

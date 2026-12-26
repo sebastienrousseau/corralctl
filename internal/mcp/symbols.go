@@ -98,7 +98,7 @@ func (s *Server) handleFindSymbol(ctx context.Context, _ *mcp.CallToolRequest, i
 
 	idx, err := s.scan()
 	if err != nil {
-		return nil, FindSymbolOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, FindSymbolOutput{}, fmt.Errorf("scan workspace: %w", err)
 	}
 	targets, err := symbolTargets(idx, in.Repo)
 	if err != nil {
@@ -335,7 +335,7 @@ func (s *Server) handleRepoOverview(ctx context.Context, _ *mcp.CallToolRequest,
 	s.noteSymbolQuery()
 	idx, err := s.scan()
 	if err != nil {
-		return nil, RepoOverviewOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, RepoOverviewOutput{}, fmt.Errorf("scan workspace: %w", err)
 	}
 	match, err := idx.Find(in.Query)
 	if err != nil {
@@ -343,7 +343,7 @@ func (s *Server) handleRepoOverview(ctx context.Context, _ *mcp.CallToolRequest,
 	}
 	res, err := s.symbolsFor(ctx, match)
 	if err != nil {
-		return nil, RepoOverviewOutput{}, fmt.Errorf("index %s: %v", match.Redacted().RelPath, err)
+		return nil, RepoOverviewOutput{}, fmt.Errorf("index %s: %w", match.Redacted().RelPath, err)
 	}
 
 	byKind, exportedTypes, exportedFuncs := tallySymbols(res.Symbols)

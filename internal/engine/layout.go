@@ -25,7 +25,7 @@ func usesClassicLayout(opts RunOptions) bool {
 	return (opts.Layout == "" && !isSearchOwner(opts.Owner)) || opts.Layout == defaultLayout
 }
 
-func effectiveLayout(opts RunOptions, repo github.Repo) string {
+func effectiveLayout(opts RunOptions) string {
 	if opts.Layout != "" {
 		return opts.Layout
 	}

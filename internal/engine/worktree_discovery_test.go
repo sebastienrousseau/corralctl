@@ -185,8 +185,8 @@ func TestRelinkTreeReportsRepairFailures(t *testing.T) {
 // compared in that form. macOS and Windows ignore case, so git may keep
 // the spelling a directory was created with (public for Public).
 func recordsPath(got, want string) bool {
-	if real, err := filepath.EvalSymlinks(want); err == nil {
-		want = real
+	if actual, err := filepath.EvalSymlinks(want); err == nil {
+		want = actual
 	}
 	got, want = filepath.ToSlash(got), filepath.ToSlash(want)
 	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {

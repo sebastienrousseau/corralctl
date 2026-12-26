@@ -56,8 +56,8 @@ func TestInspectRepoStatusDirtyAndStash(t *testing.T) {
 	}
 
 	// Stash it
-	run(t, "git", "-C", workDir, "add", "dirty.txt")
-	run(t, "git", "-C", workDir, "stash")
+	run(t, "-C", workDir, "add", "dirty.txt")
+	run(t, "-C", workDir, "stash")
 
 	st, err = InspectRepoStatus(ctx, workDir)
 	if err != nil {
@@ -79,8 +79,8 @@ func TestInspectRepoStatusUnpushedAndWorktree(t *testing.T) {
 	if err := os.WriteFile(f, []byte("commit"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", workDir, "add", "commit.txt")
-	run(t, "git", "-C", workDir, "commit", "-m", "unpushed")
+	run(t, "-C", workDir, "add", "commit.txt")
+	run(t, "-C", workDir, "commit", "-m", "unpushed")
 
 	st, err := InspectRepoStatus(ctx, workDir)
 	if err != nil {
@@ -118,15 +118,15 @@ func TestInspectRepoStatusFallbackAndDormant(t *testing.T) {
 	}
 	defer cleanup(t, dir)
 
-	run(t, "git", "-C", dir, "init")
-	run(t, "git", "-C", dir, "config", "user.name", "Test")
-	run(t, "git", "-C", dir, "config", "user.email", "test@test.com")
+	run(t, "-C", dir, "init")
+	run(t, "-C", dir, "config", "user.name", "Test")
+	run(t, "-C", dir, "config", "user.email", "test@test.com")
 
 	f := filepath.Join(dir, "init.txt")
 	if err := os.WriteFile(f, []byte("init"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", dir, "add", "init.txt")
+	run(t, "-C", dir, "add", "init.txt")
 
 	cmd := exec.Command("git", "-C", dir, "commit", "-m", "init", "--date", "2020-01-01T00:00:00Z") // #nosec G204 -- test repository directory
 	cmd.Env = append(os.Environ(),
@@ -160,28 +160,28 @@ func TestInspectRepoStatusDivergedAndConflict(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer cleanup(t, workDir2)
-	run(t, "git", "clone", bareDir, workDir2)
-	run(t, "git", "-C", workDir2, "config", "user.name", "Test2")
-	run(t, "git", "-C", workDir2, "config", "user.email", "test2@test.com")
+	run(t, "clone", bareDir, workDir2)
+	run(t, "-C", workDir2, "config", "user.name", "Test2")
+	run(t, "-C", workDir2, "config", "user.email", "test2@test.com")
 
 	f2 := filepath.Join(workDir2, "remote_commit.txt")
 	if err := os.WriteFile(f2, []byte("remote"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", workDir2, "add", "remote_commit.txt")
-	run(t, "git", "-C", workDir2, "commit", "-m", "remote commit")
-	run(t, "git", "-C", workDir2, "push", "origin", "main")
+	run(t, "-C", workDir2, "add", "remote_commit.txt")
+	run(t, "-C", workDir2, "commit", "-m", "remote commit")
+	run(t, "-C", workDir2, "push", "origin", "main")
 
 	// Local commit on workDir1 without pulling
 	f1 := filepath.Join(workDir, "local_commit.txt")
 	if err := os.WriteFile(f1, []byte("local"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", workDir, "add", "local_commit.txt")
-	run(t, "git", "-C", workDir, "commit", "-m", "local commit")
+	run(t, "-C", workDir, "add", "local_commit.txt")
+	run(t, "-C", workDir, "commit", "-m", "local commit")
 
 	// Fetch origin in workDir1 so tracking branch moves, making it diverged
-	run(t, "git", "-C", workDir, "fetch", "origin")
+	run(t, "-C", workDir, "fetch", "origin")
 
 	st, err := InspectRepoStatus(ctx, workDir)
 	if err != nil {
@@ -192,20 +192,20 @@ func TestInspectRepoStatusDivergedAndConflict(t *testing.T) {
 	}
 
 	// Trigger conflict on a feature branch
-	run(t, "git", "-C", workDir, "checkout", "-b", "feature")
+	run(t, "-C", workDir, "checkout", "-b", "feature")
 	fConflict := filepath.Join(workDir, "conflict_file.txt")
 	if err := os.WriteFile(fConflict, []byte("feature branch content"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", workDir, "add", "conflict_file.txt")
-	run(t, "git", "-C", workDir, "commit", "-m", "feature change")
+	run(t, "-C", workDir, "add", "conflict_file.txt")
+	run(t, "-C", workDir, "commit", "-m", "feature change")
 
-	run(t, "git", "-C", workDir, "checkout", "main")
+	run(t, "-C", workDir, "checkout", "main")
 	if err := os.WriteFile(fConflict, []byte("main branch content"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", workDir, "add", "conflict_file.txt")
-	run(t, "git", "-C", workDir, "commit", "-m", "main change")
+	run(t, "-C", workDir, "add", "conflict_file.txt")
+	run(t, "-C", workDir, "commit", "-m", "main change")
 
 	cmdMerge := exec.Command("git", "-C", workDir, "merge", "feature") // #nosec G204 -- test repository directory
 	cmdMerge.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null")

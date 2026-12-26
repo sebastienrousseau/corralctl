@@ -144,13 +144,13 @@ func (w *crawl) excluded(path string) bool {
 
 // collect inspects a repository and keeps it if the options allow.
 func (w *crawl) collect(path string) {
-	cand, candErr := inspectCandidate(w.ctx, path)
-	if candErr == nil && (!w.opts.UntrackedOnly || !cand.HasRemote) {
+	cand := inspectCandidate(w.ctx, path)
+	if !w.opts.UntrackedOnly || !cand.HasRemote {
 		w.candidates = append(w.candidates, cand)
 	}
 }
 
-func inspectCandidate(ctx context.Context, path string) (Candidate, error) {
+func inspectCandidate(ctx context.Context, path string) Candidate {
 	name := filepath.Base(path)
 	cand := Candidate{
 		Name:    name,
@@ -172,7 +172,7 @@ func inspectCandidate(ctx context.Context, path string) (Candidate, error) {
 	}
 
 	cand.DetectedLang = detectLanguage(path)
-	return cand, nil
+	return cand
 }
 
 func shouldPrune(name string) bool {

@@ -22,12 +22,12 @@ func cleanup(t *testing.T, dir string) {
 	}
 }
 
-func run(t *testing.T, name string, args ...string) {
+func run(t *testing.T, args ...string) {
 	t.Helper()
-	cmd := exec.Command(name, args...) // #nosec G204 -- test helper invokes caller-selected fixtures only
+	cmd := exec.Command("git", args...) // #nosec G204 -- test helper invokes caller-selected fixtures only
 	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null")
 	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("%s %v failed: %v (%s)", name, args, err, string(out))
+		t.Fatalf("git %v failed: %v (%s)", args, err, string(out))
 	}
 }
 
@@ -38,26 +38,26 @@ func setupTestRepo(t *testing.T) (bareDir string, workDir string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", bareDir, "init", "--bare")
+	run(t, "-C", bareDir, "init", "--bare")
 
 	workDir, err = os.MkdirTemp("", "git_test_upstream_work")
 	if err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", workDir, "init")
-	run(t, "git", "-C", workDir, "config", "user.name", "Test")
-	run(t, "git", "-C", workDir, "config", "user.email", "test@test.com")
+	run(t, "-C", workDir, "init")
+	run(t, "-C", workDir, "config", "user.name", "Test")
+	run(t, "-C", workDir, "config", "user.email", "test@test.com")
 
 	file := filepath.Join(workDir, "test.txt")
 	if err := os.WriteFile(file, []byte("test"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", workDir, "add", "test.txt")
-	run(t, "git", "-C", workDir, "commit", "-m", "init")
-	run(t, "git", "-C", workDir, "branch", "-M", "main")
-	run(t, "git", "-C", workDir, "remote", "add", "origin", bareDir)
-	run(t, "git", "-C", workDir, "push", "-u", "origin", "main")
-	run(t, "git", "-C", bareDir, "symbolic-ref", "HEAD", "refs/heads/main")
+	run(t, "-C", workDir, "add", "test.txt")
+	run(t, "-C", workDir, "commit", "-m", "init")
+	run(t, "-C", workDir, "branch", "-M", "main")
+	run(t, "-C", workDir, "remote", "add", "origin", bareDir)
+	run(t, "-C", workDir, "push", "-u", "origin", "main")
+	run(t, "-C", bareDir, "symbolic-ref", "HEAD", "refs/heads/main")
 
 	return bareDir, workDir
 }
@@ -90,15 +90,15 @@ func TestGitCommands(t *testing.T) {
 	if err != nil || remote != upstream {
 		t.Errorf("Expected remote %s, got %s (err: %v)", upstream, remote, err)
 	}
-	run(t, "git", "-C", targetDir, "config", "merge.verifySignatures", "false")
+	run(t, "-C", targetDir, "config", "merge.verifySignatures", "false")
 
 	file := filepath.Join(workDir, "test2.txt")
 	if err := os.WriteFile(file, []byte("test2"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", workDir, "add", "test2.txt")
-	run(t, "git", "-C", workDir, "commit", "-m", "add test2")
-	run(t, "git", "-C", workDir, "push", "origin", "main")
+	run(t, "-C", workDir, "add", "test2.txt")
+	run(t, "-C", workDir, "commit", "-m", "add test2")
+	run(t, "-C", workDir, "push", "origin", "main")
 
 	err = Pull(context.Background(), targetDir, PullOptions{RecurseSubmodules: true})
 	if err != nil {
@@ -183,17 +183,17 @@ func TestPullIgnoresSignatureVerification(t *testing.T) {
 
 	// Enable signature verification locally. The commits are unsigned, so a
 	// plain "git pull --rebase" would abort with a fatal error.
-	run(t, "git", "-C", targetDir, "config", "rebase.verifySignatures", "true")
-	run(t, "git", "-C", targetDir, "config", "merge.verifySignatures", "true")
+	run(t, "-C", targetDir, "config", "rebase.verifySignatures", "true")
+	run(t, "-C", targetDir, "config", "merge.verifySignatures", "true")
 
 	// Create a new unsigned upstream commit to pull.
 	file := filepath.Join(workDir, "more.txt")
 	if err := os.WriteFile(file, []byte("more"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", workDir, "add", "more.txt")
-	run(t, "git", "-C", workDir, "commit", "-m", "more")
-	run(t, "git", "-C", workDir, "push", "origin", "main")
+	run(t, "-C", workDir, "add", "more.txt")
+	run(t, "-C", workDir, "commit", "-m", "more")
+	run(t, "-C", workDir, "push", "origin", "main")
 
 	// Pull must succeed despite verifySignatures=true, because it overrides it.
 	if err := Pull(context.Background(), targetDir, PullOptions{}); err != nil {
@@ -307,7 +307,7 @@ func TestResolveGitBinaryMissing(t *testing.T) {
 		lookPath = old
 		gitBinary = oldBinary
 	}()
-	lookPath = func(name string) (string, error) {
+	lookPath = func(_ string) (string, error) {
 		return "", exec.ErrNotFound
 	}
 	err := ResolveGitBinary()
@@ -445,11 +445,11 @@ func TestPullArgsContainCommitSigningOverride(t *testing.T) {
 	// Force a signing configuration that would normally hang or fail: ssh
 	// signing with a nonexistent key. The -c overrides in Pull must disable
 	// this so rebase succeeds.
-	run(t, "git", "-C", targetDir, "config", "commit.gpgsign", "true")
-	run(t, "git", "-C", targetDir, "config", "gpg.format", "ssh")
-	run(t, "git", "-C", targetDir, "config", "user.signingkey", "/nonexistent/key")
-	run(t, "git", "-C", targetDir, "config", "user.name", "Test")
-	run(t, "git", "-C", targetDir, "config", "user.email", "test@test.com")
+	run(t, "-C", targetDir, "config", "commit.gpgsign", "true")
+	run(t, "-C", targetDir, "config", "gpg.format", "ssh")
+	run(t, "-C", targetDir, "config", "user.signingkey", "/nonexistent/key")
+	run(t, "-C", targetDir, "config", "user.name", "Test")
+	run(t, "-C", targetDir, "config", "user.email", "test@test.com")
 
 	// A local commit is now refused rather than replayed (see
 	// TestPullRefusesLocalCommitsAhead), so the signing path this exercises
@@ -463,9 +463,9 @@ func TestPullArgsContainCommitSigningOverride(t *testing.T) {
 	if err := os.WriteFile(upstreamFile, []byte("u"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", workDir, "add", "upstream.txt")
-	run(t, "git", "-C", workDir, "commit", "-m", "upstream")
-	run(t, "git", "-C", workDir, "push", "origin", "main")
+	run(t, "-C", workDir, "add", "upstream.txt")
+	run(t, "-C", workDir, "commit", "-m", "upstream")
+	run(t, "-C", workDir, "push", "origin", "main")
 
 	if err := Pull(context.Background(), targetDir, PullOptions{}); err != nil {
 		t.Fatalf("Pull must not fail on the user's signing configuration, got: %v", err)
@@ -518,9 +518,9 @@ func TestPullIgnoreSubmoduleFailures(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(workDir, "u.txt"), []byte("u"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", workDir, "add", "u.txt")
-	run(t, "git", "-C", workDir, "commit", "-m", "upstream")
-	run(t, "git", "-C", workDir, "push", "origin", "main")
+	run(t, "-C", workDir, "add", "u.txt")
+	run(t, "-C", workDir, "commit", "-m", "upstream")
+	run(t, "-C", workDir, "push", "origin", "main")
 
 	// With the flag off, the failure should propagate. We do NOT call Pull
 	// with RecurseSubmodules without the ignore flag here because the
@@ -616,7 +616,7 @@ func TestHasUnpublishedWorkVerificationFailures(t *testing.T) {
 		stub func(context.Context, string, ...string) (string, error)
 		want string
 	}{
-		{"branches", func(ctx context.Context, dir string, args ...string) (string, error) {
+		{"branches", func(_ context.Context, _ string, args ...string) (string, error) {
 			// The stash probe now runs before the commit count, so let it
 			// report "no stash" (exit 1) and fail on rev-list.
 			switch args[0] {
@@ -627,13 +627,13 @@ func TestHasUnpublishedWorkVerificationFailures(t *testing.T) {
 			}
 			return "", errors.New("branch check")
 		}, "unable to verify local branches"},
-		{"stash", func(ctx context.Context, dir string, args ...string) (string, error) {
+		{"stash", func(_ context.Context, _ string, args ...string) (string, error) {
 			if args[0] == "status" {
 				return "", nil
 			}
 			return "", errors.New("stash check")
 		}, "unable to verify stash"},
-		{"local tags", func(ctx context.Context, dir string, args ...string) (string, error) {
+		{"local tags", func(_ context.Context, _ string, args ...string) (string, error) {
 			switch args[0] {
 			case "status":
 				return "", nil
@@ -644,7 +644,7 @@ func TestHasUnpublishedWorkVerificationFailures(t *testing.T) {
 			}
 			return "", errors.New("tags check")
 		}, "unable to inspect local tags"},
-		{"remote tags", func(ctx context.Context, dir string, args ...string) (string, error) {
+		{"remote tags", func(_ context.Context, _ string, args ...string) (string, error) {
 			switch args[0] {
 			case "status":
 				return "", nil
@@ -739,7 +739,7 @@ func TestIsEmptyOnFreshRepo(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer cleanup(t, dir)
-	run(t, "git", "-C", dir, "init")
+	run(t, "-C", dir, "init")
 
 	if !IsEmpty(context.Background(), dir) {
 		t.Error("expected fresh git init to report empty")
@@ -755,14 +755,14 @@ func TestIsEmptyOnCommittedRepo(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer cleanup(t, dir)
-	run(t, "git", "-C", dir, "init")
-	run(t, "git", "-C", dir, "config", "user.name", "Test")
-	run(t, "git", "-C", dir, "config", "user.email", "test@test.com")
+	run(t, "-C", dir, "init")
+	run(t, "-C", dir, "config", "user.name", "Test")
+	run(t, "-C", dir, "config", "user.email", "test@test.com")
 	if err := os.WriteFile(filepath.Join(dir, "file.txt"), []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", dir, "add", "file.txt")
-	run(t, "git", "-C", dir, "commit", "-m", "init")
+	run(t, "-C", dir, "add", "file.txt")
+	run(t, "-C", dir, "commit", "-m", "init")
 
 	if IsEmpty(context.Background(), dir) {
 		t.Error("committed repo should not report empty")
@@ -790,7 +790,7 @@ func TestWorktreeRepositoryAndOriginDetection(t *testing.T) {
 	defer cleanup(t, upstream)
 	defer cleanup(t, workDir)
 	linked := filepath.Join(t.TempDir(), "linked")
-	run(t, "git", "-C", workDir, "worktree", "add", "-b", "linked", linked)
+	run(t, "-C", workDir, "worktree", "add", "-b", "linked", linked)
 	if !IsRepository(linked) {
 		t.Fatal("linked worktree should be recognized as a repository")
 	}
@@ -804,18 +804,18 @@ func TestWorktreeRepositoryAndOriginDetection(t *testing.T) {
 }
 
 func TestHasUnpublishedWork(t *testing.T) {
-	newClone := func(t *testing.T) (string, string, string) {
+	newClone := func(t *testing.T) (workDir, target string) {
 		t.Helper()
 		upstream, workDir := setupTestRepo(t)
 		t.Cleanup(func() { cleanup(t, upstream) })
 		t.Cleanup(func() { cleanup(t, workDir) })
-		target := filepath.Join(t.TempDir(), "clone")
+		target = filepath.Join(t.TempDir(), "clone")
 		if err := Clone(context.Background(), upstream, target, CloneOptions{}); err != nil {
 			t.Fatal(err)
 		}
-		run(t, "git", "-C", target, "config", "user.name", "Test")
-		run(t, "git", "-C", target, "config", "user.email", "test@test.com")
-		return upstream, workDir, target
+		run(t, "-C", target, "config", "user.name", "Test")
+		run(t, "-C", target, "config", "user.email", "test@test.com")
+		return workDir, target
 	}
 
 	// TestHasUnpublishedWork/detached_HEAD is the regression test for the
@@ -824,13 +824,13 @@ func TestHasUnpublishedWork(t *testing.T) {
 	// and from no branch, so the count came back 0, the guard said "safe", and
 	// the delete destroyed work that existed nowhere else.
 	t.Run("detached HEAD commit", func(t *testing.T) {
-		_, _, target := newClone(t)
-		run(t, "git", "-C", target, "switch", "--detach", "HEAD")
+		_, target := newClone(t)
+		run(t, "-C", target, "switch", "--detach", "HEAD")
 		if err := os.WriteFile(filepath.Join(target, "detached.txt"), []byte("x"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		run(t, "git", "-C", target, "add", "detached.txt")
-		run(t, "git", "-C", target, "commit", "-m", "detached work")
+		run(t, "-C", target, "add", "detached.txt")
+		run(t, "-C", target, "commit", "-m", "detached work")
 		unpublished, detail := HasUnpublishedWork(context.Background(), target)
 		if !unpublished {
 			t.Fatal("a commit reachable only from a detached HEAD must block deletion")
@@ -841,50 +841,50 @@ func TestHasUnpublishedWork(t *testing.T) {
 	})
 
 	t.Run("clean clone", func(t *testing.T) {
-		_, _, target := newClone(t)
+		_, target := newClone(t)
 		if unpublished, detail := HasUnpublishedWork(context.Background(), target); unpublished {
 			t.Fatalf("clean clone reported unpublished: %s", detail)
 		}
 	})
 
 	t.Run("commit on another branch", func(t *testing.T) {
-		_, _, target := newClone(t)
-		run(t, "git", "-C", target, "switch", "-c", "local-only")
+		_, target := newClone(t)
+		run(t, "-C", target, "switch", "-c", "local-only")
 		if err := os.WriteFile(filepath.Join(target, "local.txt"), []byte("x"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		run(t, "git", "-C", target, "add", "local.txt")
-		run(t, "git", "-C", target, "commit", "-m", "local")
-		run(t, "git", "-C", target, "switch", "main")
+		run(t, "-C", target, "add", "local.txt")
+		run(t, "-C", target, "commit", "-m", "local")
+		run(t, "-C", target, "switch", "main")
 		if unpublished, detail := HasUnpublishedWork(context.Background(), target); !unpublished || !strings.Contains(detail, "local refs or HEAD") {
 			t.Fatalf("expected unpublished branch commit, got %t %q", unpublished, detail)
 		}
 	})
 
 	t.Run("stash", func(t *testing.T) {
-		_, _, target := newClone(t)
+		_, target := newClone(t)
 		if err := os.WriteFile(filepath.Join(target, "test.txt"), []byte("changed"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		run(t, "git", "-C", target, "stash", "push", "-m", "local")
+		run(t, "-C", target, "stash", "push", "-m", "local")
 		if unpublished, detail := HasUnpublishedWork(context.Background(), target); !unpublished || !strings.Contains(detail, "stash") {
 			t.Fatalf("expected stash detection, got %t %q", unpublished, detail)
 		}
 	})
 
 	t.Run("local tag", func(t *testing.T) {
-		_, _, target := newClone(t)
-		run(t, "git", "-C", target, "tag", "local-only")
+		_, target := newClone(t)
+		run(t, "-C", target, "tag", "local-only")
 		if unpublished, detail := HasUnpublishedWork(context.Background(), target); !unpublished || !strings.Contains(detail, "tag local-only") {
 			t.Fatalf("expected local tag detection, got %t %q", unpublished, detail)
 		}
 	})
 
 	t.Run("published tag", func(t *testing.T) {
-		_, workDir, target := newClone(t)
-		run(t, "git", "-C", workDir, "tag", "published")
-		run(t, "git", "-C", workDir, "push", "origin", "refs/tags/published")
-		run(t, "git", "-C", target, "fetch", "--tags")
+		workDir, target := newClone(t)
+		run(t, "-C", workDir, "tag", "published")
+		run(t, "-C", workDir, "push", "origin", "refs/tags/published")
+		run(t, "-C", target, "fetch", "--tags")
 		if unpublished, detail := HasUnpublishedWork(context.Background(), target); unpublished {
 			t.Fatalf("published tag reported unpublished: %s", detail)
 		}
@@ -903,8 +903,8 @@ func TestHasIgnoredContent(t *testing.T) {
 	if err := Clone(context.Background(), upstream, target, CloneOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", target, "config", "user.name", "Test")
-	run(t, "git", "-C", target, "config", "user.email", "test@test.com")
+	run(t, "-C", target, "config", "user.name", "Test")
+	run(t, "-C", target, "config", "user.email", "test@test.com")
 
 	// A clean clone has nothing ignored.
 	if ignored, detail := HasIgnoredContent(context.Background(), target); ignored {
@@ -915,8 +915,8 @@ func TestHasIgnoredContent(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(target, ".gitignore"), []byte(".env\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", target, "add", ".gitignore")
-	run(t, "git", "-C", target, "commit", "-m", "ignore env")
+	run(t, "-C", target, "add", ".gitignore")
+	run(t, "-C", target, "commit", "-m", "ignore env")
 	if err := os.WriteFile(filepath.Join(target, ".env"), []byte("SECRET=1"), 0o600); err != nil {
 		t.Fatal(err)
 	}

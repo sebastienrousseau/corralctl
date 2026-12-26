@@ -68,7 +68,7 @@ func TestDoctorScanError(t *testing.T) {
 	oldScan := doctorScan
 	defer func() { doctorScan = oldScan }()
 
-	doctorScan = func(root string) (*corralmcp.Index, error) {
+	doctorScan = func(_ string) (*corralmcp.Index, error) {
 		return nil, errors.New("simulated scan error")
 	}
 
@@ -104,7 +104,7 @@ func TestDoctorCollectAndPrintReport(t *testing.T) {
 	repo2Path := filepath.Join(dir, "Private", "Python", "beta")
 	repo3Path := filepath.Join(dir, "Forks", "gamma")
 
-	doctorScan = func(root string) (*corralmcp.Index, error) {
+	doctorScan = func(_ string) (*corralmcp.Index, error) {
 		return &corralmcp.Index{
 			Repos: []corralmcp.RepoEntry{
 				{
@@ -132,21 +132,21 @@ func TestDoctorCollectAndPrintReport(t *testing.T) {
 		}, nil
 	}
 
-	doctorHasLocalChanges = func(ctx context.Context, targetDir string) (bool, string) {
+	doctorHasLocalChanges = func(_ context.Context, targetDir string) (bool, string) {
 		if strings.Contains(targetDir, "alpha") {
 			return true, "working tree has local changes"
 		}
 		return false, ""
 	}
 
-	doctorHasUnpublishedWork = func(ctx context.Context, targetDir string) (bool, string) {
+	doctorHasUnpublishedWork = func(_ context.Context, targetDir string) (bool, string) {
 		if strings.Contains(targetDir, "beta") {
 			return true, "1 commits reachable only from local refs"
 		}
 		return false, ""
 	}
 
-	doctorListWorktrees = func(ctx context.Context, targetDir string) ([]gitutil.WorktreeInfo, error) {
+	doctorListWorktrees = func(_ context.Context, targetDir string) ([]gitutil.WorktreeInfo, error) {
 		if strings.Contains(targetDir, "alpha") {
 			return []gitutil.WorktreeInfo{
 				{Path: targetDir, Commit: "main"},
@@ -157,7 +157,7 @@ func TestDoctorCollectAndPrintReport(t *testing.T) {
 		return nil, errors.New("no worktrees")
 	}
 
-	doctorDirSize = func(dir string) int64 {
+	doctorDirSize = func(_ string) int64 {
 		return 500 * 1024 * 1024 // 500 MB
 	}
 
@@ -247,7 +247,7 @@ func TestDoctorHealthyWorkspace(t *testing.T) {
 	}()
 
 	dir := t.TempDir()
-	doctorScan = func(root string) (*corralmcp.Index, error) {
+	doctorScan = func(_ string) (*corralmcp.Index, error) {
 		return &corralmcp.Index{
 			Repos: []corralmcp.RepoEntry{
 				{
@@ -261,18 +261,18 @@ func TestDoctorHealthyWorkspace(t *testing.T) {
 		}, nil
 	}
 
-	doctorHasLocalChanges = func(ctx context.Context, targetDir string) (bool, string) {
+	doctorHasLocalChanges = func(_ context.Context, _ string) (bool, string) {
 		return false, ""
 	}
-	doctorHasUnpublishedWork = func(ctx context.Context, targetDir string) (bool, string) {
+	doctorHasUnpublishedWork = func(_ context.Context, _ string) (bool, string) {
 		return false, ""
 	}
-	doctorListWorktrees = func(ctx context.Context, targetDir string) ([]gitutil.WorktreeInfo, error) {
+	doctorListWorktrees = func(_ context.Context, _ string) ([]gitutil.WorktreeInfo, error) {
 		return nil, nil
 	}
-	doctorDirSize = func(dir string) int64 { return 1024 }
+	doctorDirSize = func(_ string) int64 { return 1024 }
 	doctorUserCacheDir = func() (string, error) { return "", errors.New("no cache dir") }
-	doctorStat = func(name string) (fs.FileInfo, error) { return nil, os.ErrNotExist }
+	doctorStat = func(_ string) (fs.FileInfo, error) { return nil, os.ErrNotExist }
 
 	doctorOutput = "text"
 	rescueStdout := os.Stdout
@@ -360,7 +360,7 @@ func TestDoctorWorktreePruningAndStale(t *testing.T) {
 	}()
 
 	dir := t.TempDir()
-	doctorScan = func(root string) (*corralmcp.Index, error) {
+	doctorScan = func(_ string) (*corralmcp.Index, error) {
 		return &corralmcp.Index{
 			Repos: []corralmcp.RepoEntry{
 				{Name: "alpha", Path: filepath.Join(dir, "alpha")},
@@ -368,7 +368,7 @@ func TestDoctorWorktreePruningAndStale(t *testing.T) {
 		}, nil
 	}
 
-	doctorListWorktrees = func(ctx context.Context, targetDir string) ([]gitutil.WorktreeInfo, error) {
+	doctorListWorktrees = func(_ context.Context, _ string) ([]gitutil.WorktreeInfo, error) {
 		return []gitutil.WorktreeInfo{
 			{Path: filepath.Join(dir, "alpha"), Bare: false},       // main repo
 			{Path: filepath.Join(dir, "missing-wt"), Branch: ""},   // missing path, empty branch
@@ -385,11 +385,11 @@ func TestDoctorWorktreePruningAndStale(t *testing.T) {
 
 	prunedRepos := 0
 	removedWorktrees := 0
-	doctorPruneOp = func(ctx context.Context, dir string) error {
+	doctorPruneOp = func(_ context.Context, _ string) error {
 		prunedRepos++
 		return nil
 	}
-	doctorRemoveWorktreeOp = func(ctx context.Context, dir, path string, force bool) error {
+	doctorRemoveWorktreeOp = func(_ context.Context, _, _ string, _ bool) error {
 		removedWorktrees++
 		return nil
 	}
@@ -461,7 +461,7 @@ func TestDoctorCustomRulesAndViolations(t *testing.T) {
 	}()
 
 	dir := t.TempDir()
-	doctorScan = func(root string) (*corralmcp.Index, error) {
+	doctorScan = func(_ string) (*corralmcp.Index, error) {
 		return &corralmcp.Index{
 			Repos: []corralmcp.RepoEntry{
 				{Name: "alpha", Path: filepath.Join(dir, "alpha"), RemoteURL: ""},
@@ -471,7 +471,7 @@ func TestDoctorCustomRulesAndViolations(t *testing.T) {
 
 	// 1. Config read error (non-not-exist error)
 	doctorConfigFile = "/custom/config.json"
-	doctorReadFile = func(name string) ([]byte, error) {
+	doctorReadFile = func(_ string) ([]byte, error) {
 		return nil, errors.New("disk failure")
 	}
 	if err := doctorCmd.RunE(doctorCmd, []string{dir}); err == nil {
@@ -479,7 +479,7 @@ func TestDoctorCustomRulesAndViolations(t *testing.T) {
 	}
 
 	// 2. Config json parse error
-	doctorReadFile = func(name string) ([]byte, error) {
+	doctorReadFile = func(_ string) ([]byte, error) {
 		return []byte("invalid json {{{"), nil
 	}
 	if err := doctorCmd.RunE(doctorCmd, []string{dir}); err == nil {
@@ -498,7 +498,7 @@ func TestDoctorCustomRulesAndViolations(t *testing.T) {
 			"warn_on_missing_origin": true
 		}
 	}`
-	doctorReadFile = func(name string) ([]byte, error) {
+	doctorReadFile = func(_ string) ([]byte, error) {
 		return []byte(rulesJSON), nil
 	}
 
@@ -514,7 +514,7 @@ func TestDoctorCustomRulesAndViolations(t *testing.T) {
 		doctorDirSize = oldDirSize
 	}()
 
-	doctorScan = func(root string) (*corralmcp.Index, error) {
+	doctorScan = func(_ string) (*corralmcp.Index, error) {
 		return &corralmcp.Index{
 			Repos: []corralmcp.RepoEntry{
 				{Name: "alpha", Path: filepath.Join(dir, "alpha"), RemoteURL: ""},
@@ -523,24 +523,24 @@ func TestDoctorCustomRulesAndViolations(t *testing.T) {
 		}, nil
 	}
 
-	doctorHasLocalChanges = func(ctx context.Context, targetDir string) (bool, string) {
+	doctorHasLocalChanges = func(_ context.Context, targetDir string) (bool, string) {
 		if strings.Contains(targetDir, "alpha") {
 			return true, "uncommitted changes"
 		}
 		return false, ""
 	}
-	doctorHasUnpublishedWork = func(ctx context.Context, targetDir string) (bool, string) {
+	doctorHasUnpublishedWork = func(_ context.Context, targetDir string) (bool, string) {
 		if strings.Contains(targetDir, "beta") {
 			return true, "ahead of origin"
 		}
 		return false, ""
 	}
-	doctorListWorktrees = func(ctx context.Context, targetDir string) ([]gitutil.WorktreeInfo, error) {
+	doctorListWorktrees = func(_ context.Context, _ string) ([]gitutil.WorktreeInfo, error) {
 		return []gitutil.WorktreeInfo{
 			{Path: filepath.Join(dir, "alpha-wt"), Branch: "wt"},
 		}, nil
 	}
-	doctorDirSize = func(dir string) int64 { return 2048 }
+	doctorDirSize = func(_ string) int64 { return 2048 }
 
 	doctorOutput = "text"
 	rescueStdout := os.Stdout
@@ -576,7 +576,7 @@ func TestDoctorCustomRulesAndViolations(t *testing.T) {
 	doctorUserConfigDir = func() (string, error) {
 		return "", errors.New("no config dir")
 	}
-	doctorReadFile = func(name string) ([]byte, error) {
+	doctorReadFile = func(_ string) ([]byte, error) {
 		return nil, os.ErrNotExist
 	}
 	rules, err := loadDoctorRules(dir, "")
@@ -585,13 +585,13 @@ func TestDoctorCustomRulesAndViolations(t *testing.T) {
 	}
 
 	// 5. Config loaded with satisfied rules (no violations)
-	doctorReadFile = func(name string) ([]byte, error) {
+	doctorReadFile = func(_ string) ([]byte, error) {
 		return []byte(`{"doctor": {"disk_budget_bytes": 100000000}}`), nil
 	}
-	doctorHasLocalChanges = func(ctx context.Context, targetDir string) (bool, string) { return false, "" }
-	doctorHasUnpublishedWork = func(ctx context.Context, targetDir string) (bool, string) { return false, "" }
-	doctorListWorktrees = func(ctx context.Context, targetDir string) ([]gitutil.WorktreeInfo, error) { return nil, nil }
-	doctorScan = func(root string) (*corralmcp.Index, error) {
+	doctorHasLocalChanges = func(_ context.Context, _ string) (bool, string) { return false, "" }
+	doctorHasUnpublishedWork = func(_ context.Context, _ string) (bool, string) { return false, "" }
+	doctorListWorktrees = func(_ context.Context, _ string) ([]gitutil.WorktreeInfo, error) { return nil, nil }
+	doctorScan = func(_ string) (*corralmcp.Index, error) {
 		return &corralmcp.Index{
 			Repos: []corralmcp.RepoEntry{
 				{Name: "alpha", Path: filepath.Join(dir, "alpha"), RemoteURL: "https://github.com/org/alpha"},

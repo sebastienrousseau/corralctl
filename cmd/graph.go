@@ -50,13 +50,13 @@ var graphCmd = &cobra.Command{
 	Short: "Analyze inter-repository package dependencies across the workspace",
 	Long:  "Analyze inter-repository package dependencies across Go modules, Rust crates, Node packages, and Python projects in the workspace corral.",
 	Args:  cobra.MaximumNArgs(1),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if graphOutput != "" && graphOutput != "text" && graphOutput != "json" && graphOutput != "mermaid" && graphOutput != "dot" {
 			return errors.New("--output must be text, json, mermaid, or dot")
 		}
 		return nil
 	},
-	RunE: func(cmd *cobra.Command, args []string) error {
+	RunE: func(_ *cobra.Command, args []string) error {
 		root := resolvedBaseDir(args)
 		idx, err := graphScan(root)
 		if err != nil {

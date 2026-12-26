@@ -506,7 +506,7 @@ func TestGraphCommandInteractive(t *testing.T) {
 	}
 
 	// Browser failure
-	graphRunBrowser = func(g *graph.Graph) error {
+	graphRunBrowser = func(_ *graph.Graph) error {
 		return errors.New("simulated tui failure")
 	}
 	err := graphCmd.RunE(graphCmd, []string{root})

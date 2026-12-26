@@ -124,7 +124,7 @@ func TestRunMirrorsEveryRepositoryIntoEveryDestination(t *testing.T) {
 	withSeams(t)
 	var pushed []string
 	var mu sync.Mutex
-	pushMirror = func(_ context.Context, path, remote, url string, cred *git.PushCredential) error {
+	pushMirror = func(_ context.Context, _, remote, url string, cred *git.PushCredential) error {
 		mu.Lock()
 		defer mu.Unlock()
 		pushed = append(pushed, remote+" "+url+" "+cred.Username+":"+cred.Secret)

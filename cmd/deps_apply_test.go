@@ -50,7 +50,7 @@ func stubApply(t *testing.T, w *applyWorld) {
 	})
 	depsCITimeout = 2 * ciPoll
 	depsFetchRepos = func(_ context.Context, owner string, _ github.FetchOptions) ([]github.Repo, error) {
-		var out []github.Repo
+		out := make([]github.Repo, 0, len(w.repos))
 		for _, r := range w.repos {
 			out = append(out, github.Repo{Owner: owner, Name: r})
 		}
@@ -62,15 +62,15 @@ func stubApply(t *testing.T, w *applyWorld) {
 	depsReadState = func(_ context.Context, _ *gh.Client, owner, name string) (github.ReleaseState, error) {
 		return w.states[owner+"/"+name], w.fail["state "+owner+"/"+name]
 	}
-	depsBranchExists = func(_ context.Context, _ *gh.Client, owner, name, branch string) (bool, error) {
+	depsBranchExists = func(_ context.Context, _ *gh.Client, owner, name, _ string) (bool, error) {
 		return w.exists[owner+"/"+name], w.fail["exists "+owner+"/"+name]
 	}
-	depsReleasePRs = func(_ context.Context, _ *gh.Client, owner, name, branch, base string) (github.ReleasePRs, error) {
+	depsReleasePRs = func(_ context.Context, _ *gh.Client, owner, name, _, _ string) (github.ReleasePRs, error) {
 		r := w.extra[owner+"/"+name]
 		r.Open = w.release[owner+"/"+name]
 		return r, w.fail["openpr "+owner+"/"+name]
 	}
-	depsPRCI = func(_ context.Context, _ *gh.Client, owner, name string, n int) (string, error) {
+	depsPRCI = func(_ context.Context, _ *gh.Client, owner, name string, _ int) (string, error) {
 		repo := owner + "/" + name
 		if err := w.fail["ci "+repo]; err != nil {
 			return "", err
@@ -83,7 +83,7 @@ func stubApply(t *testing.T, w *applyWorld) {
 		return seq[0], nil
 	}
 	depsSleep = func(time.Duration) { w.sleeps++ }
-	depsLabeled = func(_ context.Context, _ *gh.Client, owner, label string) ([]github.LabeledPullRequest, error) {
+	depsLabeled = func(_ context.Context, _ *gh.Client, _, label string) ([]github.LabeledPullRequest, error) {
 		if label != "corral-deps" {
 			t.Errorf("searched label %q", label)
 		}
@@ -111,7 +111,7 @@ func stubApply(t *testing.T, w *applyWorld) {
 	depsMerge = func(_ context.Context, _ *gh.Client, owner, name, base, head, msg string) (string, error) {
 		return "m", w.write(fmt.Sprintf("merge %s/%s %s<-%s %q", owner, name, base, head, msg), "merge "+owner+"/"+name)
 	}
-	depsCreatePR = func(_ context.Context, _ *gh.Client, owner, name, head, base, title, body string) (int, error) {
+	depsCreatePR = func(_ context.Context, _ *gh.Client, owner, name, head, base, title, _ string) (int, error) {
 		n := 202
 		if w.fail["nopr "+owner+"/"+name] != nil {
 			n = 0

@@ -280,7 +280,7 @@ func TestEmitJSONFiltering(t *testing.T) {
 }
 
 func TestTraceContext(t *testing.T) {
-	var nilCtx context.Context //nolint:staticcheck // SA1012: defensive test for nil context
+	var nilCtx context.Context
 
 	// 1. FromContext on nil and empty context
 	if _, ok := FromContext(nilCtx); ok {

@@ -63,14 +63,14 @@ func TestDoctorRefreshTagsFlag(t *testing.T) {
 		doctorRefreshTags = oldRefreshFlag
 	}()
 
-	doctorScan = func(root string) (*corralmcp.Index, error) {
+	doctorScan = func(_ string) (*corralmcp.Index, error) {
 		return &corralmcp.Index{
 			Repos: []corralmcp.RepoEntry{
 				{Name: "alpha", Path: "/tmp/alpha"},
 			},
 		}, nil
 	}
-	doctorRefreshFinderTags = func(path string) error {
+	doctorRefreshFinderTags = func(_ string) error {
 		return nil
 	}
 

@@ -102,7 +102,7 @@ CODEBERG_TOKEN for the Gitea family (each also accepts a CORRAL_-prefixed
 name). Over HTTPS the same token authenticates the push; --protocol ssh
 uses your keys instead.`,
 	Args: cobra.MaximumNArgs(1),
-	PreRunE: func(cmd *cobra.Command, _ []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		syncProtocol = strings.ToLower(strings.TrimSpace(syncProtocol))
 		syncOutput = strings.ToLower(strings.TrimSpace(syncOutput))
 		if len(syncTo) == 0 {

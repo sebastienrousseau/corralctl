@@ -46,12 +46,12 @@ func TestAuditLogFinalRenameFailureIsReported(t *testing.T) {
 	// Fail only the rename that retires the active log, letting the
 	// generation shuffle above it succeed. Without this distinction the
 	// earlier rename fails first and this branch is never reached.
-	real := renameAuditFile
+	actual := renameAuditFile
 	renameAuditFile = func(from, to string) error {
 		if from == path {
 			return errors.New("rename exploded")
 		}
-		return real(from, to)
+		return actual(from, to)
 	}
 
 	err := auditor.Write(AuditRecord{Tool: "corral_sync_repo", Result: "ok"})
@@ -81,14 +81,14 @@ func TestSafeMutationPathReportsRelativisationFailure(t *testing.T) {
 	// SafePath relativises first and must keep working; only the second
 	// call — SafeMutationPath's own root check — fails. Counting the calls
 	// isolates that branch instead of failing the sandbox check itself.
-	real := relSafePath
+	actual := relSafePath
 	calls := 0
 	stubSeam(t, &relSafePath, func(base, target string) (string, error) {
 		calls++
 		if calls > 1 {
 			return "", errors.New("relativisation exploded")
 		}
-		return real(base, target)
+		return actual(base, target)
 	})
 
 	idx := &Index{Root: base}
@@ -237,13 +237,13 @@ func TestDeleteRepoReportsRemovalAndAuditFailureTogether(t *testing.T) {
 	// Let the intent record land, then break auditing so the completion
 	// record fails alongside the removal.
 	calls := 0
-	real := openAuditFile
+	actual := openAuditFile
 	stubSeam(t, &openAuditFile, func(name string, flag int, perm os.FileMode) (auditFile, error) {
 		calls++
 		if calls > 1 {
 			return nil, errors.New("audit device unavailable")
 		}
-		return real(name, flag, perm)
+		return actual(name, flag, perm)
 	})
 
 	out, isErr := h.callTool("corral_delete_repo", map[string]any{"query": "alpha"})
@@ -261,13 +261,13 @@ func TestCloneRepoReportsCompletionAuditFailure(t *testing.T) {
 	h, _ := mutationHarness(t, base, false)
 
 	calls := 0
-	real := openAuditFile
+	actual := openAuditFile
 	stubSeam(t, &openAuditFile, func(name string, flag int, perm os.FileMode) (auditFile, error) {
 		calls++
 		if calls > 1 {
 			return nil, errors.New("audit device unavailable")
 		}
-		return real(name, flag, perm)
+		return actual(name, flag, perm)
 	})
 
 	out, isErr := h.callTool("corral_clone_repo", map[string]any{
@@ -344,9 +344,9 @@ func TestRepoTreeResourceSkipsUnreadableEntriesAndRoot(t *testing.T) {
 	// A walk that reports an error for one entry must not abort the whole
 	// listing: an unreadable directory is a gap in the tree, not a failure
 	// of the resource.
-	real := walkResource
+	actual := walkResource
 	stubSeam(t, &walkResource, func(root string, fn fs.WalkDirFunc) error {
-		return real(root, func(path string, d fs.DirEntry, err error) error {
+		return actual(root, func(path string, d fs.DirEntry, err error) error {
 			if d != nil && d.Name() == "README.md" {
 				return fn(path, d, errors.New("unreadable"))
 			}
@@ -519,13 +519,13 @@ func TestSyncRepoReportsStateFailureWhenCompletionAuditAlsoFails(t *testing.T) {
 	// the completion record fails. Failing both would stop at the intent
 	// check and never reach the branch under test.
 	calls := 0
-	real := openAuditFile
+	actual := openAuditFile
 	stubSeam(t, &openAuditFile, func(name string, flag int, perm os.FileMode) (auditFile, error) {
 		calls++
 		if calls > 1 {
 			return nil, errors.New("audit device unavailable")
 		}
-		return real(name, flag, perm)
+		return actual(name, flag, perm)
 	})
 
 	out, isErr := h.callTool("corral_sync_repo", map[string]any{"query": "alpha"})

@@ -14,7 +14,8 @@ import (
 	"github.com/sebastienrousseau/corralctl/internal/github"
 )
 
-type selectorModel struct {
+// SelectorModel is the Bubble Tea model for the repository selector.
+type SelectorModel struct {
 	// version is rendered in the footer: the caller's, or the build's.
 	version       string
 	repos         []github.Repo
@@ -58,7 +59,7 @@ func repoDisplayName(repo github.Repo) string {
 }
 
 // NewSelectorModel creates and initializes a new Bubble Tea model for the repository selector.
-func NewSelectorModel(fetchFn FetchFunc) *selectorModel {
+func NewSelectorModel(fetchFn FetchFunc) *SelectorModel {
 	sel := make(map[string]bool)
 
 	columns := []table.Column{
@@ -90,7 +91,7 @@ func NewSelectorModel(fetchFn FetchFunc) *selectorModel {
 	sp.Spinner = spinner.Dot
 	sp.Style = lipgloss.NewStyle().Foreground(lipgloss.Color("#F56B5E"))
 
-	m := &selectorModel{
+	m := &SelectorModel{
 		version:  Version,
 		fetchFn:  fetchFn,
 		loading:  true,
@@ -106,7 +107,8 @@ type fetchedReposMsg struct {
 	err   error
 }
 
-func (m *selectorModel) Init() tea.Cmd {
+// Init starts the spinner and the first fetch.
+func (m *SelectorModel) Init() tea.Cmd {
 	return tea.Batch(
 		m.spinner.Tick,
 		func() tea.Msg {
@@ -116,7 +118,7 @@ func (m *selectorModel) Init() tea.Cmd {
 	)
 }
 
-func (m *selectorModel) applyFilter() {
+func (m *SelectorModel) applyFilter() {
 	if strings.HasPrefix(m.filter, "/") {
 		return
 	}
@@ -133,8 +135,8 @@ func (m *selectorModel) applyFilter() {
 	m.updateTableRows()
 }
 
-func (m *selectorModel) updateTableRows() {
-	var rows []table.Row
+func (m *SelectorModel) updateTableRows() {
+	rows := make([]table.Row, 0, len(m.filteredRepos))
 	for range m.filteredRepos {
 		rows = append(rows, table.Row{"", "", "", ""})
 	}
@@ -143,7 +145,7 @@ func (m *selectorModel) updateTableRows() {
 
 // Update handles one Bubble Tea message. Anything the selector does not
 // consume is forwarded to the embedded table, which owns cursor movement.
-func (m *selectorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (m *SelectorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
 	case spinner.TickMsg:
@@ -166,7 +168,7 @@ func (m *selectorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // handleFetched installs the repository listing the fetch goroutine
 // returned, selecting every repository by default.
-func (m *selectorModel) handleFetched(msg fetchedReposMsg) (tea.Model, tea.Cmd) {
+func (m *SelectorModel) handleFetched(msg fetchedReposMsg) (tea.Model, tea.Cmd) {
 	m.loading = false
 	if msg.err != nil {
 		m.loadingErr = msg.err
@@ -184,7 +186,7 @@ func (m *selectorModel) handleFetched(msg fetchedReposMsg) (tea.Model, tea.Cmd) 
 // handleKey dispatches one keypress. The third return value reports whether
 // the selector consumed the key; when it is false the caller forwards the
 // message to the table instead.
-func (m *selectorModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd, bool) {
+func (m *SelectorModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd, bool) {
 	switch msg.String() {
 	case "ctrl+c":
 		m.quitting = true
@@ -211,7 +213,7 @@ func (m *selectorModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd, bool) {
 }
 
 // handleEsc closes the help panel if it is open, and otherwise quits.
-func (m *selectorModel) handleEsc() (tea.Model, tea.Cmd, bool) {
+func (m *SelectorModel) handleEsc() (tea.Model, tea.Cmd, bool) {
 	if m.showHelp {
 		m.showHelp = false
 		return m, nil, true
@@ -221,7 +223,7 @@ func (m *selectorModel) handleEsc() (tea.Model, tea.Cmd, bool) {
 }
 
 // handleHelpKey toggles the help panel once the listing has loaded.
-func (m *selectorModel) handleHelpKey() (tea.Model, tea.Cmd, bool) {
+func (m *SelectorModel) handleHelpKey() (tea.Model, tea.Cmd, bool) {
 	handled := !m.loading
 	if handled {
 		m.showHelp = !m.showHelp
@@ -231,7 +233,7 @@ func (m *selectorModel) handleHelpKey() (tea.Model, tea.Cmd, bool) {
 
 // handleComplete completes a partial slash command, if there is one to
 // complete.
-func (m *selectorModel) handleComplete() (tea.Model, tea.Cmd, bool) {
+func (m *SelectorModel) handleComplete() (tea.Model, tea.Cmd, bool) {
 	completed, ok := completeSlashCommand(m.filter)
 	if ok {
 		m.filter = completed
@@ -240,7 +242,7 @@ func (m *selectorModel) handleComplete() (tea.Model, tea.Cmd, bool) {
 }
 
 // handleBackspace removes the last filter character and re-filters.
-func (m *selectorModel) handleBackspace() (tea.Model, tea.Cmd, bool) {
+func (m *SelectorModel) handleBackspace() (tea.Model, tea.Cmd, bool) {
 	if !m.loading && len(m.filter) > 0 {
 		m.filter = m.filter[:len(m.filter)-1]
 		m.applyFilter()
@@ -251,7 +253,7 @@ func (m *selectorModel) handleBackspace() (tea.Model, tea.Cmd, bool) {
 // handleTyped appends a printable ASCII character to the filter. Keys that
 // are not one are left for the table, except while loading, when every key
 // is swallowed.
-func (m *selectorModel) handleTyped(msg tea.KeyMsg) (tea.Model, tea.Cmd, bool) {
+func (m *SelectorModel) handleTyped(msg tea.KeyMsg) (tea.Model, tea.Cmd, bool) {
 	if m.loading {
 		return m, nil, true
 	}
@@ -270,7 +272,7 @@ func isPrintableKey(msg tea.KeyMsg) bool {
 
 // handleEnter either runs the slash command being typed or confirms the
 // selection and exits the selector.
-func (m *selectorModel) handleEnter() (tea.Model, tea.Cmd, bool) {
+func (m *SelectorModel) handleEnter() (tea.Model, tea.Cmd, bool) {
 	if m.loading {
 		return m, nil, true
 	}
@@ -292,7 +294,7 @@ func (m *selectorModel) handleEnter() (tea.Model, tea.Cmd, bool) {
 
 // handleSpace toggles the repository under the cursor, unless a slash
 // command is being typed — where space is just a character.
-func (m *selectorModel) handleSpace() (tea.Model, tea.Cmd, bool) {
+func (m *SelectorModel) handleSpace() (tea.Model, tea.Cmd, bool) {
 	if m.loading {
 		return m, nil, true
 	}
@@ -313,7 +315,7 @@ func (m *selectorModel) handleSpace() (tea.Model, tea.Cmd, bool) {
 
 // setFilteredSelection selects or deselects every repository currently
 // passing the filter.
-func (m *selectorModel) setFilteredSelection(selected bool) (tea.Model, tea.Cmd, bool) {
+func (m *SelectorModel) setFilteredSelection(selected bool) (tea.Model, tea.Cmd, bool) {
 	if m.loading {
 		return m, nil, true
 	}
@@ -328,7 +330,7 @@ func (m *selectorModel) setFilteredSelection(selected bool) (tea.Model, tea.Cmd,
 // repositories. version is shown in the footer; empty means the build's
 // Version. It is passed per call rather than written to Version, so one
 // caller's version never leaks into another's selector.
-func RunSelector(ctx context.Context, owner, version string, fetchOpts github.FetchOptions, fetchFn FetchFunc) ([]github.Repo, bool, error) {
+func RunSelector(ctx context.Context, _, version string, _ github.FetchOptions, fetchFn FetchFunc) ([]github.Repo, bool, error) {
 	sel := NewSelectorModel(fetchFn)
 	if version != "" {
 		sel.version = version
@@ -337,7 +339,7 @@ func RunSelector(ctx context.Context, owner, version string, fetchOpts github.Fe
 	if err != nil {
 		return nil, false, err
 	}
-	selModel := m.(*selectorModel)
+	selModel := m.(*SelectorModel)
 	if selModel.loadingErr != nil {
 		return nil, false, selModel.loadingErr
 	}

@@ -294,7 +294,7 @@ func TestWarmSymbolsSkipsWhatIsAlreadyFresh(t *testing.T) {
 
 	// A second pass must find everything fresh and do nothing.
 	extracted := 0
-	stubSeam(t, &extractSymbols, func(ctx context.Context, root string, c symbols.Cache) (*symbols.Result, error) {
+	stubSeam(t, &extractSymbols, func(_ context.Context, _ string, _ symbols.Cache) (*symbols.Result, error) {
 		extracted++
 		return &symbols.Result{}, nil
 	})

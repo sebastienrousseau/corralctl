@@ -92,7 +92,7 @@ var worktreeListCmd = &cobra.Command{
 	Use:   "list [base_dir]",
 	Short: "List linked Git worktrees across workspace repositories",
 	Args:  cobra.MaximumNArgs(1),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if worktreeOutput != "" && worktreeOutput != "text" && worktreeOutput != "json" {
 			return errors.New("--output must be text or json")
 		}
@@ -194,7 +194,7 @@ var worktreeCreateCmd = &cobra.Command{
 	Use:   "create <repo> [branch] [base_dir]",
 	Short: "Create an isolated linked Git worktree for a repository",
 	Args:  cobra.RangeArgs(1, 3),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if worktreeOutput != "" && worktreeOutput != "text" && worktreeOutput != "json" {
 			return errors.New("--output must be text or json")
 		}
@@ -264,7 +264,7 @@ var worktreeRemoveCmd = &cobra.Command{
 	Use:   "remove <repo> <path>",
 	Short: "Remove a linked Git worktree",
 	Args:  cobra.ExactArgs(2),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if worktreeOutput != "" && worktreeOutput != "text" && worktreeOutput != "json" {
 			return errors.New("--output must be text or json")
 		}
@@ -325,7 +325,7 @@ var worktreePruneCmd = &cobra.Command{
 	Short: "Prune stale, orphaned, and temporary linked Git worktrees",
 	Long:  "Detect and clean up linked Git worktrees whose paths no longer exist on disk or reside in ephemeral scratchpad locations.",
 	Args:  cobra.MaximumNArgs(1),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if worktreeOutput != "" && worktreeOutput != "text" && worktreeOutput != "json" {
 			return errors.New("--output must be text or json")
 		}

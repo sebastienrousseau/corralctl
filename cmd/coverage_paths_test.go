@@ -96,7 +96,7 @@ func TestErrorCauseStopsAtNilUnwrap(t *testing.T) {
 	// rather than returning nil, which would make os.IsNotExist panic-free
 	// but always false.
 	sentinel := &nilUnwrapError{}
-	if got := errorCause(sentinel); got != error(sentinel) {
+	if got := errorCause(sentinel); !errors.Is(got, error(sentinel)) {
 		t.Fatalf("errorCause returned %v, want the error itself", got)
 	}
 }

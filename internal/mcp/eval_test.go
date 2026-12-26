@@ -447,8 +447,9 @@ func TestEvalReportIsWritable(t *testing.T) {
 		Answered bool   `json:"answered"`
 		Response string `json:"response"`
 	}
-	var rows []row
-	for _, sc := range evalScenarios() {
+	scenarios := evalScenarios()
+	rows := make([]row, 0, len(scenarios))
+	for _, sc := range scenarios {
 		out, isErr := h.callTool(sc.tool, sc.args)
 		answered := !isErr
 		lower := strings.ToLower(out)
