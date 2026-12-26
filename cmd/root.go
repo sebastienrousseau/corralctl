@@ -7,11 +7,13 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"charm.land/fang/v2"
 	"github.com/sebastienrousseau/corralctl/internal/diag"
 	"github.com/sebastienrousseau/corralctl/internal/engine"
 	"github.com/spf13/cobra"
@@ -118,18 +120,23 @@ func ExecuteContext(ctx context.Context) {
 		ctx = context.Background()
 	}
 	rootCmd.SetContext(ctx)
-	// Cobra prints the error and then the full usage block; this function then
-	// printed the error a second time, so every mistake produced a ~52-line
-	// wall with the message duplicated at both ends. Silence both and render
-	// once here, with the actionable line last — clig.dev puts the most
-	// important information at the end of the output.
-	rootCmd.SilenceErrors = true
-	rootCmd.SilenceUsage = true
-	if err := rootCmd.Execute(); err != nil {
-		fmt.Fprintf(os.Stderr, "corralctl: %v\n", err)
-		fmt.Fprintf(os.Stderr, "\nRun 'corralctl --help' for usage.\n")
+	// fang styles --help and silences cobra's own error and usage output,
+	// which printed a wall of usage around every mistake. Errors keep the
+	// plain form below: scripts and bug reports quote it. The man pages are
+	// generated at release time, so fang's man command would be a second set.
+	err := fang.Execute(ctx, rootCmd,
+		fang.WithVersion(Version),
+		fang.WithoutManpage(),
+		fang.WithErrorHandler(printError))
+	if err != nil {
 		osExit(1)
 	}
+}
+
+// printError writes a command's error once, with the actionable line last:
+// clig.dev puts the most important information at the end of the output.
+func printError(w io.Writer, _ fang.Styles, err error) {
+	_, _ = fmt.Fprintf(w, "corralctl: %v\n\nRun 'corralctl --help' for usage.\n", err)
 }
 
 // userHomeDir resolves the current user's home directory. It is indirected

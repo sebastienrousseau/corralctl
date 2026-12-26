@@ -1,0 +1,41 @@
+
+  Move the clones in a workspace to another layout.
+
+  The default layout is Collection/Language/Name. It has no place for the
+  hosting service, so owner/tool on GitHub and on GitLab would be the same
+  directory, and clone refuses to mix two forges in it. The by-forge layout
+  adds the host and the full path, nested groups included:
+
+    Public/Go/github.com/acme/tool
+    Public/Go/gitlab.com/acme/platform/tool
+
+  migrate works from the clones on disk and contacts no forge. It checks every
+  move before making the first: if two clones would share a directory, or a
+  target exists, nothing moves. A clone outside the layout, or without a
+  readable origin, stays where it is. Linked worktrees are kept working.
+
+  Afterwards pass the same --layout to clone and plan, or set "layout" in the
+  configuration, or the next run moves the clones back.
+
+  USAGE
+
+    corralctl migrate [base_dir] [--flags]
+
+  EXAMPLES
+
+    corralctl migrate --dry-run
+    corralctl migrate --yes
+    corralctl migrate ~/Code --layout '{{.Host}}/{{.Path}}' --dry-run
+
+  FLAGS
+
+    --base-dir    Root directory for cloned repos (~/Code)
+    --config      Profile configuration file
+    -n --dry-run  Preview actions without making changes
+    -h --help     Help for migrate
+    --layout      Layout to move to: by-forge, or a template using Collection, Bucket, Host, Namespace, Path or Name (by-forge)
+    --log-format  Diagnostic format on stderr: text or json (text)
+    --log-level   Diagnostic verbosity on stderr: error, warn, info or debug (info)
+    --output      Output format: text or json (text)
+    -y --yes      Move the clones
+
