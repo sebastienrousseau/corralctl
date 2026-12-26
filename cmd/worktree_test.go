@@ -20,6 +20,7 @@ import (
 func resetWorktreeFlags() {
 	worktreeRepoFilter = ""
 	worktreePathFlag = ""
+	worktreeIsolation = "worktree"
 	worktreeForce = false
 	worktreeOutput = "text"
 	worktreeJSON = false

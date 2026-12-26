@@ -55,13 +55,15 @@ type cloneInput struct {
 type createWorktreeInput struct {
 	Repo   string `json:"repo" jsonschema:"Repository name or relative path in workspace (required)."`
 	Branch string `json:"branch" jsonschema:"New branch name for the isolated agent worktree (required)."`
+	// Isolation selects how far the checkout is kept from the clone.
+	Isolation string `json:"isolation,omitempty" jsonschema:"worktree (default, fastest) shares the clone's branches, hooks, config and stash; shared is a clone with its own, for work that must not touch the developer's."`
 }
 
 // releaseWorktreeInput is the argument set for corral_release_worktree.
 type releaseWorktreeInput struct {
 	Repo   string `json:"repo" jsonschema:"Repository name or relative path in workspace (required)."`
-	Branch string `json:"branch,omitempty" jsonschema:"Branch name of the worktree to remove."`
-	Path   string `json:"path,omitempty" jsonschema:"Worktree path to remove if branch is not specified."`
+	Branch string `json:"branch,omitempty" jsonschema:"Branch name the worktree or shared clone was created with."`
+	Path   string `json:"path,omitempty" jsonschema:"Path of the worktree or shared clone to remove if branch is not specified."`
 	Force  bool   `json:"force,omitempty" jsonschema:"Force remove the worktree even if uncommitted changes exist."`
 }
 

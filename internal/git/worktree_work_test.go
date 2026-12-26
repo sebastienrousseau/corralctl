@@ -14,18 +14,23 @@ import (
 )
 
 // mustGit runs git in dir as a fixed identity that never signs.
-func mustGit(t *testing.T, dir string, args ...string) {
+func mustGit(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	cmd := exec.Command("git", append([]string{"-C", dir, "-c", "commit.gpgsign=false",
 		"-c", "user.name=t", "-c", "user.email=t@example.com"}, args...)...) // #nosec G204 -- fixed test arguments
-	if out, err := cmd.CombinedOutput(); err != nil {
+	out, err := cmd.CombinedOutput()
+	if err != nil {
 		t.Fatalf("git %v: %v\n%s", args, err, out)
 	}
+	return strings.TrimSpace(string(out))
 }
 
-// publishedClone is a clone whose one commit is on its remote.
+// publishedClone is a clone whose one commit is on its remote. The user's
+// own git configuration is out of reach for the rest of the test.
 func publishedClone(t *testing.T) string {
 	t.Helper()
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	dir := t.TempDir()
 	origin, clone := filepath.Join(dir, "origin.git"), filepath.Join(dir, "clone")
 	mustGit(t, dir, "init", "-q", "--bare", "-b", "main", origin)

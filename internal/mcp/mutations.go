@@ -47,6 +47,8 @@ var (
 	gitRemoveWorktree  = git.RemoveWorktree
 	gitPruneWorktrees  = git.PruneWorktrees
 	gitListWorktrees   = git.ListWorktrees
+	gitCreateShared    = git.CreateSharedClone
+	gitRemoveShared    = git.RemoveSharedClone
 	hasLocalChanges    = git.HasLocalChanges
 	hasUnpushedCommits = git.HasUnpublishedWork
 	gitIsRepository    = git.IsRepository
@@ -140,7 +142,7 @@ func (s *Server) registerWorktreeTools() {
 			IdempotentHint:  false,
 			OpenWorldHint:   &f,
 		},
-		Description: "Create an isolated Git worktree for an agent under .git/corral-worktrees/<branch> linked to a repository clone. Requires --enable-mutations. Protects the developer's working directory by keeping agent branching and edits isolated. Refuses when the target worktree already exists or would escape the repository.",
+		Description: "Create an isolated Git worktree for an agent under .git/corral-worktrees/<branch> linked to a repository clone, or with isolation=shared a clone under .git/corral-clones that borrows its objects and has its own hooks, config, branches and stash. Requires --enable-mutations. Protects the developer's working directory by keeping agent branching and edits isolated. Refuses when the target worktree already exists or would escape the repository.",
 	}, s.handleCreateWorktree)
 
 	addTool(s, &mcp.Tool{
@@ -152,7 +154,7 @@ func (s *Server) registerWorktreeTools() {
 			IdempotentHint:  false,
 			OpenWorldHint:   &f,
 		},
-		Description: "Remove a linked agent worktree created under .git/corral-worktrees. Requires --enable-mutations. Refuses when uncommitted or untracked changes exist in the worktree unless force=true is passed. Prunes stale worktree administrative metadata.",
+		Description: "Remove a linked agent worktree created under .git/corral-worktrees. Requires --enable-mutations. Also removes a shared clone under .git/corral-clones. Refuses when uncommitted or untracked changes exist, or a shared clone has unpublished commits, unless force=true is passed. Prunes stale worktree administrative metadata.",
 	}, s.handleReleaseWorktree)
 
 	addTool(s, &mcp.Tool{

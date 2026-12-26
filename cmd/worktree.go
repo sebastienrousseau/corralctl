@@ -21,6 +21,7 @@ import (
 var (
 	worktreeRepoFilter    string
 	worktreePathFlag      string
+	worktreeIsolation     string
 	worktreeForce         bool
 	worktreeOutput        string
 	worktreeJSON          bool
@@ -44,6 +45,8 @@ type WorktreeEntry struct {
 	Branch string `json:"branch,omitempty"`
 	Commit string `json:"commit,omitempty"`
 	Bare   bool   `json:"bare,omitempty"`
+	// Isolation is "shared" for a shared clone and absent for a worktree.
+	Isolation string `json:"isolation,omitempty"`
 }
 
 // WorktreeCreateResult describes the result of creating a worktree.
@@ -52,6 +55,8 @@ type WorktreeCreateResult struct {
 	Branch string `json:"branch,omitempty"`
 	Path   string `json:"path"`
 	Result string `json:"result"`
+	// Isolation is "worktree" or "shared".
+	Isolation string `json:"isolation"`
 }
 
 // WorktreeRemoveResult describes the result of removing a worktree.
@@ -169,6 +174,7 @@ func collectWorktreeEntries(ctx context.Context, targets []corralmcp.RepoEntry) 
 				Bare:   wt.Bare,
 			})
 		}
+		allEntries = append(allEntries, sharedCloneEntries(ctx, repo)...)
 	}
 	return allEntries
 }
@@ -192,8 +198,17 @@ func printWorktreeEntry(entry WorktreeEntry) {
 
 var worktreeCreateCmd = &cobra.Command{
 	Use:   "create <repo> [branch] [base_dir]",
-	Short: "Create an isolated linked Git worktree for a repository",
-	Args:  cobra.RangeArgs(1, 3),
+	Short: "Create an isolated checkout of a repository",
+	Long: `Create a separate checkout of a repository, for an agent or a second task.
+
+--isolation worktree, the default, is a linked Git worktree. It is the
+fastest, and shares the repository's branches, hooks, configuration and stash.
+
+--isolation shared is a clone that borrows the repository's objects. Hooks,
+configuration, branches and stashes made in it stay in it, and it pushes to
+the repository's own origin. It lives in .git/corral-clones, and the
+repository cannot be pruned or deleted while it exists.`,
+	Args: cobra.RangeArgs(1, 3),
 	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if worktreeOutput != "" && worktreeOutput != "text" && worktreeOutput != "json" {
 			return errors.New("--output must be text or json")
@@ -225,6 +240,14 @@ func runWorktreeCreate(ctx context.Context, root, repoName, branch string) error
 		return fmt.Errorf("repository %q: %w", repoName, err)
 	}
 
+	isolation, err := git.ParseIsolation(worktreeIsolation)
+	if err != nil {
+		return err
+	}
+	if isolation == git.IsolationShared {
+		return createSharedClone(ctx, repo, branch)
+	}
+
 	targetPath := worktreePathFlag
 	if targetPath == "" {
 		branchSuffix := branch
@@ -243,26 +266,30 @@ func runWorktreeCreate(ctx context.Context, root, repoName, branch string) error
 		return fmt.Errorf("create worktree failed: %w", err)
 	}
 
-	res := WorktreeCreateResult{
-		Repo:   repo.Name,
-		Branch: branch,
-		Path:   targetPath,
-		Result: "created",
-	}
+	return reportWorktreeCreated(WorktreeCreateResult{
+		Repo: repo.Name, Branch: branch, Path: targetPath,
+		Result: "created", Isolation: string(isolation),
+	})
+}
 
+// reportWorktreeCreated prints a creation in the selected output format.
+func reportWorktreeCreated(res WorktreeCreateResult) error {
 	if worktreeJSON || worktreeOutput == "json" {
 		return writeJSON(os.Stdout, res)
 	}
-
-	fmt.Printf("Created worktree for %s:\n", repo.Name)
-	fmt.Printf("  Branch: %s\n", branch)
-	fmt.Printf("  Path:   %s\n", targetPath)
+	what := "worktree"
+	if res.Isolation == string(git.IsolationShared) {
+		what = "shared clone"
+	}
+	fmt.Printf("Created %s for %s:\n", what, res.Repo)
+	fmt.Printf("  Branch: %s\n", res.Branch)
+	fmt.Printf("  Path:   %s\n", res.Path)
 	return nil
 }
 
 var worktreeRemoveCmd = &cobra.Command{
 	Use:   "remove <repo> <path>",
-	Short: "Remove a linked Git worktree",
+	Short: "Remove a linked Git worktree or a shared clone",
 	Args:  cobra.ExactArgs(2),
 	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if worktreeOutput != "" && worktreeOutput != "text" && worktreeOutput != "json" {
@@ -288,10 +315,16 @@ func runWorktreeRemove(ctx context.Context, root, repoName, wtPath string) error
 		return fmt.Errorf("repository %q: %w", repoName, err)
 	}
 
-	if err := worktreeRemoveOp(ctx, repo.Path, wtPath, worktreeForce); err != nil {
-		return fmt.Errorf("remove worktree failed: %w", err)
+	if git.IsSharedClone(repo.Path, wtPath) {
+		if err := sharedCloneRemoveOp(ctx, repo.Path, wtPath, worktreeForce); err != nil {
+			return err
+		}
+	} else {
+		if err := worktreeRemoveOp(ctx, repo.Path, wtPath, worktreeForce); err != nil {
+			return fmt.Errorf("remove worktree failed: %w", err)
+		}
+		_ = worktreePruneOp(ctx, repo.Path)
 	}
-	_ = worktreePruneOp(ctx, repo.Path)
 
 	res := WorktreeRemoveResult{
 		Repo:   repo.Name,
@@ -514,6 +547,8 @@ func init() {
 	worktreeListCmd.Flags().StringVar(&worktreeOutput, "output", "text", "Output format (text, json)")
 	worktreeListCmd.Flags().BoolVar(&worktreeJSON, "json", false, "Output as JSON (shorthand for --output json)")
 
+	worktreeCreateCmd.Flags().StringVar(&worktreeIsolation, "isolation", string(git.IsolationWorktree),
+		"How the checkout is kept apart: worktree, or shared (own hooks, config, branches and stash)")
 	worktreeCreateCmd.Flags().StringVar(&worktreePathFlag, "path", "", "Custom target path for worktree")
 	worktreeCreateCmd.Flags().StringVar(&worktreeOutput, "output", "text", "Output format (text, json)")
 	worktreeCreateCmd.Flags().BoolVar(&worktreeJSON, "json", false, "Output as JSON (shorthand for --output json)")
