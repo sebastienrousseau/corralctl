@@ -345,7 +345,13 @@ func (s *orphanScan) check(repoDir string) {
 	if !forge.MatchesOwner(identity, s.prefixes) {
 		return
 	}
-	if !s.identities[identity] && !s.repoMap[filepath.Base(repoDir)] && !s.repoMap[repoNameFromURL(url)] {
+	if s.identities[identity] {
+		return
+	}
+	// host/group/subgroup/name: groups repeat names, so a listed repository
+	// of this name says nothing about this one.
+	nested := strings.Count(identity, "/") > 2
+	if nested || !s.repoMap[filepath.Base(repoDir)] && !s.repoMap[repoNameFromURL(url)] {
 		s.orphans = append(s.orphans, repoDir)
 	}
 }

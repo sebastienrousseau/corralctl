@@ -282,6 +282,9 @@ func RunE(ctx context.Context, opts RunOptions) error {
 	if err != nil {
 		return fmt.Errorf("invalid layout template: %w", err)
 	}
+	if err := refuseSecondForge(opts, repos); err != nil {
+		return err
+	}
 	if err := prepareWorkspace(opts, repos); err != nil {
 		return err
 	}

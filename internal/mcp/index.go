@@ -36,6 +36,26 @@ import (
 // plus a generous one-level slack for custom Layouts.
 const maxIndexDepth = 4
 
+// maxForgeDepth is the bound beneath a host directory of the by-forge
+// layout, where a repository in nested groups sits deeper: collection,
+// language, host, up to six groups, repository.
+const maxForgeDepth = 10
+
+// depthLimit is how far below the root the scan goes on the way to rel. The
+// deeper bound applies only where the by-forge layout put a host, so a root
+// pointed at a home directory still costs what it did.
+func depthLimit(rel string) int {
+	parts := strings.SplitN(filepath.ToSlash(rel), "/", 4)
+	if len(parts) < 3 || !strings.Contains(strings.TrimPrefix(parts[2], "."), ".") {
+		return maxIndexDepth
+	}
+	switch strings.ToLower(parts[0]) {
+	case "public", "private", "work", "forks":
+		return maxForgeDepth
+	}
+	return maxIndexDepth
+}
+
 // maxIndexRepos bounds memory and response size for accidentally broad roots.
 var maxIndexRepos = 10_000
 
@@ -111,7 +131,7 @@ func (w *scanWalk) visit(path string, d fs.DirEntry, walkErr error) error {
 	if err != nil {
 		return fs.SkipDir
 	}
-	if scanDepth(rel) > maxIndexDepth {
+	if scanDepth(rel) > depthLimit(rel) {
 		return fs.SkipDir
 	}
 	if path == w.root || !git.IsRepository(path) {

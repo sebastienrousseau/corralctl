@@ -31,15 +31,24 @@ func IsRepository(targetDir string) bool {
 // CanonicalRemote normalizes common HTTPS, SSH, and scp-like Git remote URLs
 // into a host/path identity suitable for equality checks.
 func CanonicalRemote(raw string) string {
-	raw = strings.TrimSpace(strings.TrimSuffix(raw, "/"))
-	if raw == "" {
-		return ""
+	if host, path, ok := SplitRemote(raw); ok {
+		return strings.ToLower(host + "/" + path)
 	}
+	raw = strings.TrimSpace(strings.TrimSuffix(raw, "/"))
+	return strings.ToLower(strings.TrimSuffix(raw, ".git"))
+}
+
+// SplitRemote reads the host and the repository path from a Git remote URL
+// in any of the forms CanonicalRemote accepts, and reports false for one
+// that has no host. The host is in lower case; the path keeps the case the
+// URL has. Compare repositories with CanonicalRemote, not with this.
+func SplitRemote(raw string) (host, path string, ok bool) {
+	raw = strings.TrimSpace(strings.TrimSuffix(raw, "/"))
 	if parsed, err := url.Parse(raw); err == nil && parsed.Scheme != "" {
 		host := strings.ToLower(parsed.Hostname())
 		path := strings.Trim(strings.TrimSuffix(parsed.Path, ".git"), "/")
 		if host != "" && path != "" {
-			return strings.ToLower(host + "/" + path)
+			return host, path, true
 		}
 	}
 	// scp-style SSH: git@github.com:owner/repo.git
@@ -50,10 +59,10 @@ func CanonicalRemote(raw string) string {
 		}
 		path := strings.Trim(strings.TrimSuffix(raw[colon+1:], ".git"), "/")
 		if hostPart != "" && path != "" {
-			return strings.ToLower(hostPart + "/" + path)
+			return strings.ToLower(hostPart), path, true
 		}
 	}
-	return strings.ToLower(strings.TrimSuffix(raw, ".git"))
+	return "", "", false
 }
 
 // HasUnpublishedWork reports whether deleting targetDir could discard Git

@@ -161,12 +161,16 @@ func parseLayoutTemplate(layout string) (*template.Template, error) {
 	if len(layout) > maxLayoutTemplateBytes {
 		return nil, fmt.Errorf("layout template exceeds %d bytes", maxLayoutTemplateBytes)
 	}
+	if layout == ByForgeLayout {
+		layout = byForgeTemplate
+	}
 	return template.New("layout").Parse(layout)
 }
 
 func executeLayout(tmpl *template.Template, repo github.Repo, owner string) (string, error) {
 	var buf bytes.Buffer
 	data := struct {
+		layoutRemote
 		Visibility    string
 		Language      string
 		Collection    string
@@ -177,6 +181,7 @@ func executeLayout(tmpl *template.Template, repo github.Repo, owner string) (str
 		ID            int64
 		DefaultBranch string
 	}{
+		layoutRemote:  layoutRemote{url: repo.CloneURL},
 		Visibility:    strings.ToLower(repo.Visibility),
 		Language:      normalizeLanguage(repo.Language),
 		Collection:    repositoryCollection(repo),
@@ -190,8 +195,14 @@ func executeLayout(tmpl *template.Template, repo github.Repo, owner string) (str
 	if err := tmpl.Execute(&buf, data); err != nil {
 		return "", err
 	}
-	cleanPath := filepath.Clean(buf.String())
-	if strings.HasPrefix(cleanPath, "..") || cleanPath == "." || filepath.IsAbs(cleanPath) || strings.HasPrefix(buf.String(), "/") || strings.HasPrefix(buf.String(), "\\") {
+	return cleanLayoutPath(buf.String())
+}
+
+// cleanLayoutPath normalises a rendered layout to a slash-separated path
+// and refuses one that is not strictly below the base directory.
+func cleanLayoutPath(rendered string) (string, error) {
+	cleanPath := filepath.Clean(rendered)
+	if strings.HasPrefix(cleanPath, "..") || cleanPath == "." || filepath.IsAbs(cleanPath) || strings.HasPrefix(rendered, "/") || strings.HasPrefix(rendered, "\\") {
 		return "", fmt.Errorf("layout escapes base directory: %s", cleanPath)
 	}
 	return filepath.ToSlash(cleanPath), nil

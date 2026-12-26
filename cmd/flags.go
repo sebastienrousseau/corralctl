@@ -113,7 +113,7 @@ func newCloneFlags() *pflag.FlagSet {
 	fs.BoolVar(&forceSync, "force-sync", false, "always run git pull, ignoring the cached pushed_at state")
 	fs.BoolVar(&ignoreSubmoduleErrs, "ignore-submodule-failures", false,
 		"with --recurse-submodules, swallow submodule update failures so the parent repo still syncs")
-	fs.StringVar(&layout, "layout", "", "templated path structure for repositories (e.g. {{.Visibility}}/{{.Language}}/{{.Name}})")
+	fs.StringVar(&layout, "layout", "", "path structure for repositories: by-forge, or a template (e.g. {{.Visibility}}/{{.Language}}/{{.Name}})")
 	fs.BoolVar(&finderTags, "finder-tags", runtime.GOOS == "darwin", "apply managed macOS Finder Tags to repository folders")
 	return fs
 }
