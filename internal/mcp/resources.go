@@ -111,7 +111,7 @@ func (s *Server) handleWorkspaceIndexResource(_ context.Context, req *mcp.ReadRe
 	return &mcp.ReadResourceResult{Contents: []*mcp.ResourceContents{{URI: req.Params.URI, MIMEType: mimeJSON, Text: string(b)}}}, nil
 }
 
-// repoStateResource exposes the on-disk .corral-state.json sidecar for
+// repoStateResource exposes the on-disk corral-state.json sidecar for
 // a single clone via a URI template. Returns 404-equivalent (error)
 // when the repo or sidecar isn't found, so clients can distinguish
 // "no such repo" from "no sync yet" by the error text.
@@ -122,7 +122,7 @@ func (s *Server) handleRepoStateResource(_ context.Context, req *mcp.ReadResourc
 	}
 	state, ok := readState(repo.Path)
 	if !ok {
-		return nil, fmt.Errorf("no .corral-state.json sidecar found in %s", repo.RelPath)
+		return nil, fmt.Errorf("no .git/corral-state.json sidecar found in %s", repo.RelPath)
 	}
 	b, err := marshalResource(state, "", "  ")
 	if err != nil {

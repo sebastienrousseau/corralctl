@@ -51,7 +51,7 @@ func legacyStatePath(repoDir string) string {
 	return filepath.Join(repoDir, LegacyStateFileName)
 }
 
-// cloneState is the JSON shape of <repo>/.corral-state.json. New fields must
+// cloneState is the JSON shape of <repo>/.git/corral-state.json. New fields must
 // be added with omitempty so older sidecars continue to round-trip.
 type cloneState struct {
 	// LastSyncedPushedAt is the upstream PushedAt value at the time of the

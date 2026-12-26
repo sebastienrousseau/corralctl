@@ -31,7 +31,7 @@ type RepoEntry struct {
 	// RemoteURL is the URL of the `origin` remote parsed from
 	// .git/config; empty when unreadable.
 	RemoteURL string `json:"remote_url,omitempty"`
-	// State is the parsed contents of .corral-state.json when present.
+	// State is the parsed contents of .git/corral-state.json when present.
 	// nil when the sidecar is absent or unreadable.
 	State *StateRecord `json:"state,omitempty"`
 

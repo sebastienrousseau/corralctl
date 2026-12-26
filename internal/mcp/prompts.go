@@ -66,7 +66,7 @@ func (s *Server) handleExplainWorkspace(_ context.Context, _ *mcp.GetPromptReque
 }
 
 // identifyStaleReposPrompt returns identify_stale_repos. Directs the
-// agent to scan .corral-state.json state via the workspace_index tool
+// agent to scan corral-state.json state via the workspace_index tool
 // and flag clones whose upstream has moved but whose local state has
 // not. Intended as the "which of my forks/mirrors need attention"
 // question every developer periodically wants answered.

@@ -34,7 +34,7 @@ type Repo struct {
 	// Archived reports whether the repository is archived.
 	Archived bool
 	// PushedAt is the timestamp of the last push to any branch. The engine
-	// compares this against the cached value in <repo>/.corral-state.json to
+	// compares this against the cached value in <repo>/.git/corral-state.json to
 	// skip a `git pull` when nothing has changed upstream.
 	PushedAt time.Time
 	// Stars reports the stargazers count for the repository.

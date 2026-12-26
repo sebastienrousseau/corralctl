@@ -43,7 +43,7 @@ var createSyncTemp = func(dir, pattern string) (syncTempFile, error) {
 	return os.CreateTemp(dir, pattern)
 }
 
-// readState parses the .corral-state.json sidecar. A missing file is
+// readState parses the .git/corral-state.json sidecar. A missing file is
 // not an error — it is the expected state for any clone made before
 // the smart-sync feature shipped or for clones managed outside corral.
 // A file that is present but malformed IS an error, and gets logged to
