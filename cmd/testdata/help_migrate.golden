@@ -14,7 +14,8 @@
   migrate works from the clones on disk and contacts no forge. It checks every
   move before making the first: if two clones would share a directory, or a
   target exists, nothing moves. A clone outside the layout, or without a
-  readable origin, stays where it is. Linked worktrees are kept working.
+  readable origin, stays where it is. A linked worktree filed among the clones
+  moves with its clone, and one elsewhere is kept working.
 
   clone and plan recognise a workspace arranged by owner. For any other layout
   pass the same --layout to them, or set "layout" in the configuration, or the

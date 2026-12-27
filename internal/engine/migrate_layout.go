@@ -20,9 +20,10 @@ import (
 	"github.com/sebastienrousseau/corralctl/internal/workspace"
 )
 
-// LayoutMove is one clone in a layout migration.
+// LayoutMove is one clone, or one linked worktree filed among the clones,
+// in a layout migration.
 type LayoutMove struct {
-	// From is the clone's path today.
+	// From is its path today.
 	From string `json:"from"`
 	// To is where the layout puts it, or empty when it stays.
 	To string `json:"to,omitempty"`
@@ -31,6 +32,9 @@ type LayoutMove struct {
 	Action string `json:"action"`
 	// Message says why a clone was kept or could not be moved.
 	Message string `json:"message,omitempty"`
+	// WorktreeOf is the clone a linked worktree belongs to, and is empty
+	// for a clone.
+	WorktreeOf string `json:"worktree_of,omitempty"`
 }
 
 // migrationData is what a layout can use when it is applied to clones on
@@ -94,7 +98,7 @@ func (d migrationData) FullName() (string, error) { return d.Path() }
 // MigrateLayout moves the clones under baseDir to where layout puts them.
 // It works from the clones alone and contacts no forge: the collection and
 // language are the directories a clone is in, and everything else is its
-// remote URL.
+// remote URL. A linked worktree filed among the clones moves with its clone.
 //
 // Every move is checked before the first is made. When two clones would
 // share a directory, or a target is taken, nothing moves and the error
@@ -121,7 +125,7 @@ func MigrateLayout(ctx context.Context, baseDir, layout string, dryRun bool) ([]
 // or with dryRun marks it as one that would be made. A move that fails does
 // not stop the others.
 func applyLayoutMoves(ctx context.Context, baseDir string, moves []LayoutMove, dryRun bool) error {
-	failed := 0
+	failed := map[string]bool{}
 	for i := range moves {
 		m := &moves[i]
 		switch {
@@ -135,26 +139,36 @@ func applyLayoutMoves(ctx context.Context, baseDir string, moves []LayoutMove, d
 				}
 			}
 			return fmt.Errorf("stopped; run the same command again to finish: %w", ctx.Err())
+		case failed[m.WorktreeOf]:
+			m.Action, m.Message = "KEEP", "not moved: its clone could not be moved"
 		default:
-			if err := moveClone(baseDir, m.From, m.To); err != nil {
+			if err := makeLayoutMove(baseDir, *m); err != nil {
 				m.Action, m.Message = "ERROR", err.Error()
-				failed++
+				failed[m.From] = true
 			}
 		}
 	}
-	if failed > 0 {
-		return fmt.Errorf("%d of the clones could not be moved; the others were", failed)
+	if len(failed) > 0 {
+		return fmt.Errorf("%d of the clones could not be moved; the others were", len(failed))
 	}
 	return nil
 }
 
-// clonesToMigrate lists every clone under baseDir, in path order.
-func clonesToMigrate(baseDir string) ([]string, error) {
-	var clones []string
+// makeLayoutMove makes one planned move and repairs the links it broke.
+func makeLayoutMove(baseDir string, m LayoutMove) error {
+	if m.WorktreeOf != "" {
+		return moveCheckout(baseDir, m.From, m.To, relinkWorktree)
+	}
+	return moveCheckout(baseDir, m.From, m.To, relinkWorktrees)
+}
+
+// clonesToMigrate lists every clone under baseDir, and every linked
+// worktree that is not inside one, each in path order.
+func clonesToMigrate(baseDir string) (clones, worktrees []string, err error) {
 	// The separator makes the walk enter a workspace that is itself a
 	// symbolic link.
 	root := filepath.Clean(baseDir) + string(filepath.Separator)
-	err := walkDir(root, func(path string, d fs.DirEntry, err error) error {
+	err = walkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || !d.IsDir() || path == root {
 			return nil //nolint:nilerr // an unreadable entry holds no clone that could be moved
 		}
@@ -163,7 +177,9 @@ func clonesToMigrate(baseDir string) ([]string, error) {
 			return filepath.SkipDir
 		}
 		if git.IsRepository(path) {
-			if !git.IsLinkedWorktree(path) {
+			if git.IsLinkedWorktree(path) {
+				worktrees = append(worktrees, path)
+			} else {
 				clones = append(clones, path)
 			}
 			return filepath.SkipDir
@@ -173,12 +189,13 @@ func clonesToMigrate(baseDir string) ([]string, error) {
 		}
 		return nil
 	})
-	return clones, err
+	return clones, worktrees, err
 }
 
-// planLayoutMoves works out where every clone belongs, in path order.
+// planLayoutMoves works out where every clone belongs, in path order, and
+// then every linked worktree, so that a clone moves before its worktrees.
 func planLayoutMoves(baseDir string, tmpl *template.Template) ([]LayoutMove, error) {
-	clones, err := clonesToMigrate(baseDir)
+	clones, worktrees, err := clonesToMigrate(baseDir)
 	if err != nil {
 		return nil, fmt.Errorf("reading the workspace: %w", err)
 	}
@@ -190,7 +207,7 @@ func planLayoutMoves(baseDir string, tmpl *template.Template) ([]LayoutMove, err
 		}
 		moves = append(moves, move)
 	}
-	return moves, nil
+	return append(moves, planWorktreeMoves(baseDir, moves, worktrees)...), nil
 }
 
 // planLayoutMove works out where one clone belongs. Its error is about the
@@ -235,7 +252,7 @@ func planLayoutMove(baseDir, clone string, tmpl *template.Template) (LayoutMove,
 	}
 	to := filepath.Join(baseDir, filepath.FromSlash(target))
 	if to == filepath.Clean(clone) {
-		return keep("already in place")
+		return keep(alreadyInPlace)
 	}
 	return LayoutMove{From: clone, To: to, Action: "MOVE"}, nil
 }
@@ -341,16 +358,16 @@ func targetTaken(baseDir string, m LayoutMove) string {
 	return ""
 }
 
-// moveClone renames one clone, points its linked worktrees at the new
-// place, and removes the directories the move left empty.
-func moveClone(baseDir, from, to string) error {
+// moveCheckout renames one clone or linked worktree, has relink repair the
+// links the move broke, and removes the directories it left empty.
+func moveCheckout(baseDir, from, to string, relink func(from, to string)) error {
 	if err := mkdirAll(filepath.Dir(to), 0o750); err != nil {
 		return err
 	}
 	if err := renamePath(from, to); err != nil {
 		return err
 	}
-	relinkWorktrees(from, to)
+	relink(from, to)
 	// os.Remove deletes only an empty directory, so the first one still in
 	// use ends this.
 	dir := filepath.Dir(from)

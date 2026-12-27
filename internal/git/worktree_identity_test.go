@@ -195,3 +195,32 @@ func TestRelUnderMatchesResolvedRoot(t *testing.T) {
 		t.Errorf("resolvedPath with a missing parent = %q, want it unchanged", got)
 	}
 }
+
+// TestMainCheckout covers both forms git accepts for the shared directory:
+// relative to the worktree's own gitdir, and absolute.
+func TestMainCheckout(t *testing.T) {
+	root := t.TempDir()
+	repo, wt := filepath.Join(root, "repo"), filepath.Join(root, "wt")
+	admin := filepath.Join(repo, ".git", "worktrees", "wt")
+	for _, dir := range []string{admin, wt} {
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write := func(path, text string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(wt, ".git"), "gitdir: "+admin+"\n")
+	for _, common := range []string{"../..", filepath.Join(repo, ".git")} {
+		write(filepath.Join(admin, "commondir"), common+"\n")
+		if got := MainCheckout(wt); got != repo {
+			t.Errorf("commondir %q: MainCheckout = %q, want %q", common, got, repo)
+		}
+	}
+	if got := MainCheckout(repo); got != "" {
+		t.Errorf("MainCheckout of a main checkout = %q, want none", got)
+	}
+}

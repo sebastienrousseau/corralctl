@@ -203,8 +203,9 @@ corralctl clone my-group --forge gitlab --layout by-forge
 `migrate` contacts no forge. It checks every move before the first: if two
 clones would share a directory, or a target exists, nothing moves. A clone
 outside the layout, without a readable origin, or whose origin names an ssh
-alias, stays where it is, and linked worktrees keep working. Set `"layout": "by-forge"` under `"defaults"` in the
-configuration, or pass `--layout` every time: a run with the default layout
+alias, stays where it is. A linked worktree filed among the clones moves
+with its clone, and one elsewhere keeps working. Set `"layout": "by-forge"`
+under `"defaults"` in the configuration, or pass `--layout` every time: a run with the default layout
 moves the clones back.
 
 ## Forges

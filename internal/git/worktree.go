@@ -119,22 +119,46 @@ func parseWorktreeListPorcelain(out string) []WorktreeInfo {
 // parent's .git/modules) has no commondir, so it still counts as a
 // repository.
 func IsLinkedWorktree(dir string) bool {
+	return linkedCommonDir(dir) != ""
+}
+
+// MainCheckout is the main checkout of the repository the linked worktree at
+// dir belongs to, or "" when dir is not a linked worktree. It is only
+// meaningful for a repository that is not bare.
+func MainCheckout(dir string) string {
+	common := linkedCommonDir(dir)
+	if common == "" {
+		return ""
+	}
+	return filepath.Dir(common)
+}
+
+// linkedCommonDir is the .git directory the linked worktree at dir shares
+// with its main checkout, or "" when dir is not a linked worktree.
+func linkedCommonDir(dir string) string {
 	data, err := os.ReadFile(filepath.Join(dir, ".git")) // #nosec G304 -- dir is a discovered workspace path
 	if err != nil {
-		return false
+		return ""
 	}
 	gitdir, ok := strings.CutPrefix(strings.TrimSpace(string(data)), "gitdir:")
 	if !ok {
-		return false
+		return ""
 	}
 	gitdir = strings.TrimSpace(gitdir)
 	if !filepath.IsAbs(gitdir) {
 		gitdir = filepath.Join(dir, gitdir)
 	}
-	// The path comes from the repository's own .git file and is only
-	// stat'ed, never opened or written.
-	_, err = os.Stat(filepath.Join(gitdir, "commondir")) // #nosec G703 -- read-only stat of the gitdir the worktree names
-	return err == nil
+	// Only a linked worktree's gitdir has this file; it names the .git
+	// directory of the main checkout, usually as "../..".
+	data, err = os.ReadFile(filepath.Join(gitdir, "commondir")) // #nosec G304 G703 -- read-only, in the gitdir the worktree names
+	if err != nil {
+		return ""
+	}
+	common := strings.TrimSpace(string(data))
+	if !filepath.IsAbs(common) {
+		common = filepath.Join(gitdir, common)
+	}
+	return common
 }
 
 // RepairWorktrees re-links the linked worktrees of the repository at dir

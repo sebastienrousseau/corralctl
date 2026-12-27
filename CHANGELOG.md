@@ -14,8 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   workspace, previews the owner's first sync, and prints how to connect an
   agent to it. Without `--yes` it creates and clones nothing.
 - `corralctl migrate` moves the clones in a workspace to another layout. It
-  contacts no forge, checks every move before the first, needs `--yes`, and
-  keeps linked worktrees working.
+  contacts no forge, checks every move before the first, and needs `--yes`.
+  Linked worktrees filed among the clones move with their clone, and those
+  elsewhere keep working.
 - `--layout by-owner` gives each user or organisation a directory with the
   default layout inside, such as `acme/Public/Go/tool`. `corralctl migrate
   --layout by-owner` moves existing clones there. Runs without `--layout`
