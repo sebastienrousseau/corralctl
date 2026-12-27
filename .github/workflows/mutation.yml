@@ -25,15 +25,15 @@ jobs:
       matrix:
         # threshold is the efficacy, in percent, below which the job fails.
         # Raise it when the score rises. On 2026-12-27 two runs of the
-        # refusals gave 96.4 to 98.8 per package, and internal/mcp gave 85.0;
-        # each threshold leaves room for one or two mutants, no more.
+        # refusals gave 96.4 to 98.8 per package, and internal/mcp gave 88.0;
+        # each threshold leaves room for a few mutants, no more.
         include:
           - name: Refusals
             run: make mutation-refusals
             threshold: 95
           - name: internal/mcp
             run: make mutation PKG=./internal/mcp
-            threshold: 84
+            threshold: 87
           - name: internal/mirror
             run: make mutation PKG=./internal/mirror
             threshold: 95
