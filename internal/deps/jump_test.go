@@ -24,6 +24,10 @@ func TestClassifyNamesHowFarAVersionMoves(t *testing.T) {
 		{"0.17.3", "0.17.6", JumpPatch},
 		{"2.0.0-beta.1", "2.0.0", JumpUnknown},
 		{"3d3c42e5aac5ba805825da76410c181273ba90b1", "4d101475d8b20a2381f78447822ac1eab6504dd8", JumpDigest},
+		// All-digit text reads as a version: a date moving by a year is a
+		// major move, not a commit.
+		{"20240101", "20250101", JumpMajor},
+		{"3d3c42e", "1234567", JumpDigest},
 	}
 	for _, c := range cases {
 		if got := Classify(c.from, c.to); got != c.want {

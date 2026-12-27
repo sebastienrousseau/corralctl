@@ -37,6 +37,8 @@ func TestDecideTiersEachKindOfUpdate(t *testing.T) {
 		{"major", green("bump pypdf from 6.21.4 to 7.1.1", npmBranch), TierQuarantine, "major"},
 		{"pre-1.0 minor", green("bump g from 0.6.15 to 0.12.1", npmBranch), TierQuarantine, "pre-1.0"},
 		{"other group", green("bump the python-dependencies group with 17 updates", npmBranch), TierRemediate, "not limited"},
+		{"group with majors", green("bump the minor-and-major group with 2 updates", npmBranch), TierRemediate, "not limited"},
+		{"date version", green("bump tz from 20240101 to 20250101", npmBranch), TierQuarantine, "major"},
 		{"failing", PR{Title: "bump a from 1.2.3 to 1.2.4", CI: CIFailure, Mergeable: "clean"}, TierRemediate, "checks fail"},
 		{"pending", PR{Title: "bump a from 1.2.3 to 1.2.4", CI: CIPending, Mergeable: "clean"}, TierRemediate, "checks are pending"},
 		{"no checks", PR{Title: "bump a from 1.2.3 to 1.2.4", CI: CINone, Mergeable: "clean"}, TierRemediate, "checks are none"},

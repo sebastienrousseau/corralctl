@@ -147,7 +147,7 @@ func (d Decision) lowRisk() bool {
 		return true
 	}
 	name := strings.ToLower(d.Bump.Group)
-	return strings.Contains(name, "minor") || strings.Contains(name, "patch")
+	return !strings.Contains(name, "major") && (strings.Contains(name, "minor") || strings.Contains(name, "patch"))
 }
 
 // overridden tiers an update that a known-bad-version override names.
