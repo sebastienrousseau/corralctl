@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -120,8 +121,8 @@ func TestLinkedCheckoutsWithDamagedRecords(t *testing.T) {
 	if err := os.Remove(admins); err != nil {
 		t.Fatal(err)
 	}
-	if os.Getuid() == 0 {
-		t.Skip("root reads anything")
+	if os.Getuid() == 0 || runtime.GOOS == "windows" {
+		t.Skip("root reads anything, and Windows has no such mode bits")
 	}
 	agentWorktree(t, clone, "agent")
 	writeFile(t, filepath.Join(clone, ".git", agentWorktreeDir, "a-file"), "")

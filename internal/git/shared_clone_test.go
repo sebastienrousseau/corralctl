@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -399,7 +400,7 @@ func TestSharedCloneFailures(t *testing.T) {
 	}
 	runGitOutput = oldGit
 
-	if os.Getuid() != 0 {
+	if os.Getuid() != 0 && runtime.GOOS != "windows" { // which has no such mode bits
 		closed := publishedClone(t)
 		if err := os.Mkdir(SharedCloneDir(closed), 0o500); err != nil {
 			t.Fatal(err)

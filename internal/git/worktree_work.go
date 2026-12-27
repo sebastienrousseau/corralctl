@@ -33,6 +33,16 @@ func (c linkedCheckout) status(ctx context.Context, args ...string) (string, err
 	}, args...)...)
 }
 
+// readDirIfAny lists dir, and nothing when there is no such directory.
+// Whether there is one is asked first: Windows gives "not found" for a file
+// that stands where the directory belongs, which must not pass for empty.
+func readDirIfAny(dir string) ([]fs.DirEntry, error) {
+	if _, err := os.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	return os.ReadDir(dir)
+}
+
 // linkedCheckouts finds the linked worktrees of the clone at targetDir. One
 // that lived inside the clone is looked for inside it, wherever git recorded
 // it, so a clone that was moved, or renamed aside to be deleted, still
@@ -44,8 +54,8 @@ func linkedCheckouts(targetDir string) ([]linkedCheckout, error) {
 		return nil, nil
 	}
 	admins := filepath.Join(targetDir, ".git", "worktrees")
-	entries, err := os.ReadDir(admins)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	entries, err := readDirIfAny(admins)
+	if err != nil {
 		return nil, err
 	}
 	var found []linkedCheckout
