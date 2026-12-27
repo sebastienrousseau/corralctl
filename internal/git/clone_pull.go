@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
+	"time"
 
 	"github.com/sebastienrousseau/corralctl/internal/diag"
 )
@@ -67,6 +69,27 @@ func nonInteractiveEnv() []string {
 // it starts from childEnv so an inherited GIT_DIR cannot redirect the command.
 func withGitEnv(cmd *exec.Cmd, credential CredentialFunc) {
 	cmd.Env = withConfig(childEnv(), authEnv(credential)...)
+	stopGently(cmd)
+}
+
+// gitStopDelay bounds how long a cancelled git may take to clean up, and
+// its helpers to let go of the output, before both are cut off.
+const gitStopDelay = 5 * time.Second
+
+// stopGently makes cancelling cmd ask git to stop instead of killing it. A
+// killed git leaves a half-made clone behind, which the next attempt
+// refuses to overwrite; a git that is asked removes it. Either way its
+// transport helper can live on with the output open, so without the delay
+// the caller would wait for a transfer nobody wants.
+func stopGently(cmd *exec.Cmd) {
+	cmd.Cancel = func() error {
+		if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
+			// Windows has no such signal, and a finished process takes none.
+			return cmd.Process.Kill()
+		}
+		return nil
+	}
+	cmd.WaitDelay = gitStopDelay
 }
 
 // CloneOptions configures optional clone-time performance and layout flags.
