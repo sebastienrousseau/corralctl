@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `make mutation` and `make mutation-refusals` hold each process to 3 GiB of
+  memory. A mutant whose loop never ended could take all of a machine's.
+
 ## [0.0.68] - 2026-12-27
 
 ### Added
@@ -111,7 +116,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   git's rules, and a test compares the two on generated configs. A plain
   `git clone` never copies that file, so an attacker needed another way to
   write it, such as an archive or a shared directory. Versions 0.0.61 to
-  0.0.67 are affected.
+  0.0.67 are affected, and earlier ones have no such check, so every version
+  before 0.0.68 should be upgraded. See
+  [GHSA-32mg-jg66-g5f7](https://github.com/sebastienrousseau/corralctl/security/advisories/GHSA-32mg-jg66-g5f7).
 - `corralctl mcp` over HTTP refused every foreign `Host` header except one with a
   port and no name, when `--allowed-origins` listed a bare host. That one is
   refused too.

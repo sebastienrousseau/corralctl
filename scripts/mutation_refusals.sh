@@ -35,7 +35,7 @@ run_one() { # pkg file...
     exclude+=(-E "${base//./\\.}\$")
   done
   echo "=== $pkg: $*"
-  go run "$GREMLINS" unleash --workers "$WORKERS" \
+  "${BASH_SOURCE[0]%/*}/mutation_limit.sh" go run "$GREMLINS" unleash --workers "$WORKERS" \
     --threshold-efficacy "$THRESHOLD" --test-selection "${exclude[@]}" "./$pkg"
 }
 
