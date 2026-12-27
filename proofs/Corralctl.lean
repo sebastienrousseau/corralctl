@@ -6,6 +6,7 @@
   README.md says what they cover and what they do not.
 -/
 import Corralctl.Config
+import Corralctl.Delete
 import Corralctl.Guards
 import Corralctl.Identity
 import Corralctl.Mirror

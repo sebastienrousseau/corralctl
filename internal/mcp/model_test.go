@@ -4,6 +4,9 @@
 package mcp
 
 import (
+	"context"
+	"errors"
+	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -94,4 +97,100 @@ func TestPruneReasonMatchesModel(t *testing.T) {
 			t.Errorf("%q: pruneReason = %t", r.Cols, got)
 		}
 	}
+}
+
+// deleteSteps makes the steps of a deletion go as a row of delete.tsv says.
+// The check that finds something varies with the row, so that each of the
+// three stands for "the checks" in turn.
+type deleteSteps struct {
+	row    leanvec.Row
+	index  int
+	checks int
+}
+
+func (d *deleteSteps) check(which int) func(context.Context, string) (bool, string) {
+	return func(context.Context, string) (bool, string) {
+		if which == 0 {
+			d.checks++
+		}
+		clean := d.row.Bool(0)
+		if d.checks > 1 {
+			clean = d.row.Bool(5)
+		}
+		return !clean && d.index%3 == which, "work"
+	}
+}
+
+// failWhen wraps a step so that it fails on the rows where column i is false.
+func failWhen[A, B any](d *deleteSteps, i int, step func(A, B) error) func(A, B) error {
+	return func(a A, b B) error {
+		if !d.row.Bool(i) {
+			return errors.New("step failed")
+		}
+		return step(a, b)
+	}
+}
+
+// proofs/Corralctl/Delete.lean: nothing is deleted unless every step agreed,
+// and a refusal leaves the clone where it was.
+func TestDeleteMatchesModel(t *testing.T) {
+	c := &stubConfirmer{}
+	h, repo := confirmHarness(t, true, c)
+	d := &deleteSteps{}
+	stubSeam(t, &hasDirtyWorkingTree, d.check(0))
+	stubSeam(t, &hasUnpushedCommits, d.check(1))
+	stubSeam(t, &hasIgnoredContent, d.check(2))
+	stubSeam(t, &removeStagedClone, failWhen(d, 6, removeStagedClone))
+	stubSeam(t, &unstageRemoval, failWhen(d, 7, unstageRemoval))
+	stage, openAudit := stageForRemoval, openAuditFile
+	stubSeam(t, &stageForRemoval, func(p *pinnedClone) (string, error) {
+		if !d.row.Bool(4) {
+			return "", errors.New("read-only file system")
+		}
+		return stage(p)
+	})
+	stubSeam(t, &openAuditFile, func(name string, flag int, perm os.FileMode) (auditFile, error) {
+		if !d.row.Bool(3) {
+			return nil, errors.New("disk full")
+		}
+		return openAudit(name, flag, perm)
+	})
+	answers := map[string]confirmDecision{
+		"approved": confirmApproved, "denied": confirmDenied, "asked": confirmAsk, "unavailable": confirmUnavailable,
+	}
+	for i, r := range leanvec.Rows(t, "delete", 9) {
+		*d = deleteSteps{row: r, index: i}
+		h.server.confirmDeletes, c.decision = r.Bool(1), answers[r.Cols[2]]
+		if err := os.MkdirAll(filepath.Join(repo, ".git"), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		h.server.invalidateScanCache()
+		_, out, err := h.server.handleDeleteRepo(context.Background(), nil, queryInput{Query: "doomed"})
+		if got := whereIsIt(t, repo); got != r.Cols[8] || (out.Result == "deleted") != (got == "deleted" && err == nil) {
+			t.Errorf("%q: the clone is %s, result %q, error %v", r.Cols, got, out.Result, err)
+		}
+	}
+}
+
+// whereIsIt reports what became of the clone, and clears away a copy left
+// under its temporary name.
+func whereIsIt(t *testing.T, repo string) string {
+	t.Helper()
+	staged, err := filepath.Glob(filepath.Join(filepath.Dir(repo), stagePrefix+"*"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range staged {
+		if err := os.RemoveAll(path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err = os.Stat(repo)
+	switch {
+	case err == nil:
+		return "in place"
+	case len(staged) > 0:
+		return "aside"
+	}
+	return "deleted"
 }

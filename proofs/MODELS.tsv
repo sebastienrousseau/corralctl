@@ -32,3 +32,4 @@ internal/sanitize/sanitize.go	Untrusted	Sanitize.drop	dropped	TestDroppedCharact
 internal/deps/tier.go	Decide	Updates.decide_	tiers	TestDecideMatchesModel
 internal/deps/fold.go	NextVersion	Updates.next	next	TestNextVersionMatchesModel
 internal/deps/settle.go	MergeReady	Updates.mergeReady	merge	TestMergeReadyMatchesModel
+internal/mcp/mutations_delete.go	handleDeleteRepo	Delete.run	delete	TestDeleteMatchesModel

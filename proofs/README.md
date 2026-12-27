@@ -2,7 +2,7 @@
 
 Lean 4 proofs about the decisions corralctl makes: what it refuses to delete,
 what it shows an agent, where a clone may go, what it publishes. There are
-80 theorems about models of 32 functions, with no dependency beyond Lean and no
+83 theorems about models of 33 functions, with no dependency beyond Lean and no
 statement assumed.
 
 ## What this does and does not show
@@ -29,6 +29,7 @@ many functions stand on each side.
 | Module | In short |
 |---|---|
 | `Config` | No comment, value, header or byte-order mark hides a program named in a clone's own config |
+| `Delete` | A clone is deleted only when both rounds of checks, the person asked and the audit log all agreed; a refusal leaves it in place |
 | `Guards` | A clone is deletable only when every check ran and found nothing; a pull needs a published branch; exit 0 means everything worked |
 | `Identity` | Two remotes with one identity are one repository; a `Host` header is accepted only when it names an allowed host |
 | `Mirror` | Public needs two witnesses; verified means identical refs; the breaker opens after five failures and not before |

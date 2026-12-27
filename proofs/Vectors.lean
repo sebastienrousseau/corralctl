@@ -235,3 +235,12 @@ def main : IO Unit := do
   write "hosts" <| ["", "example.com", "EXAMPLE.com", "evil.com", "example.com.evil.com"].flatMap fun n =>
     ["", ":8080", ":9090"].flatMap fun p => origins.map fun o =>
       [q n, q (n ++ p), o.1, toString (Identity.hostMatches n (n ++ p) o.1 o.2)]
+  let answers := [(Delete.Answer.approved, "approved"), (.denied, "denied"), (.asked, "asked"),
+    (.unavailable, "unavailable")]
+  write "delete" <| (tuples bools 7).flatMap fun b => answers.map fun a =>
+    let g := fun i => b.getD i false
+    let s : Delete.Steps :=
+      ⟨g 0, g 1, a.1, g 2, g 3, g 4, g 5, g 6⟩
+    [toString s.firstChecks, toString s.confirmNeeded, a.2, toString s.recorded, toString s.renamed,
+     toString s.secondChecks, toString s.removed, toString s.restorable,
+     match Delete.run s with | .deleted => "deleted" | .inPlace => "in place" | .aside => "aside"]
