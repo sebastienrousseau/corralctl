@@ -63,7 +63,7 @@ func says(out string, err error) func() (string, error) {
 // exitOne is the error of a git command that exits 1, its "no such thing".
 func exitOne(t *testing.T) error {
 	t.Helper()
-	err := exec.Command("git", "config", "--file", os.DevNull, "--get", "no.such").Run()
+	err := exec.Command("git", "config", "--file", os.DevNull, "--get", "no.such").Run() // #nosec G204 -- fixed test arguments
 	if exit, ok := errors.AsType[*exec.ExitError](err); !ok || exit.ExitCode() != 1 {
 		t.Fatalf("git config --get of a missing key: %v, want exit 1", err)
 	}

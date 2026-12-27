@@ -33,7 +33,12 @@ func TestMovedCloneStillAnswersForItsWorktrees(t *testing.T) {
 	ctx := context.Background()
 	clone := publishedClone(t)
 	agentWorktree(t, clone, "feat/agent")
-	outside := filepath.Join(t.TempDir(), "outside")
+	// git records the real path, and macOS puts temporary files behind a link.
+	elsewhere, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	outside := filepath.Join(elsewhere, "outside")
 	mustGit(t, clone, "worktree", "add", "-q", "--detach", outside)
 	moved := clone + ".moved"
 	mustRename(t, clone, moved)
