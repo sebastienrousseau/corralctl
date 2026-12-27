@@ -191,6 +191,26 @@ func TestRemoveSharedCloneOnlyRemovesOne(t *testing.T) {
 	}
 }
 
+// A workspace reached through a link holds the same shared clones, and one
+// clone's are not another's.
+func TestSharedCloneThroughALink(t *testing.T) {
+	clone := publishedClone(t)
+	shared, err := CreateSharedClone(context.Background(), clone, "agent")
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(clone, link); err != nil {
+		t.Skipf("no symbolic links here: %v", err)
+	}
+	if !IsSharedClone(link, shared) || !IsSharedClone(clone, SharedClonePath(link, "agent")) {
+		t.Error("not recognised through a link")
+	}
+	if IsSharedClone(publishedClone(t), shared) || IsSharedClone(clone, filepath.Join(shared, "no", "such")) {
+		t.Error("recognised where it is not")
+	}
+}
+
 // TestParentWithSharedCloneIsNotDeletable: the shared clone is inside its
 // parent and unreadable without it.
 func TestParentWithSharedCloneIsNotDeletable(t *testing.T) {

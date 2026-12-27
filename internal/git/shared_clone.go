@@ -198,10 +198,17 @@ func isMainClone(repoDir string) bool {
 }
 
 // IsSharedClone reports whether path names a shared clone of repoDir: an
-// entry directly inside its shared clone directory, and not a link.
+// entry directly inside its shared clone directory, and not a link. The
+// directories are compared, not their names: either path may lead through a
+// link above the clone, as every temporary directory on macOS does.
 func IsSharedClone(repoDir, path string) bool {
 	path = filepath.Clean(path)
-	if filepath.Dir(path) != SharedCloneDir(filepath.Clean(repoDir)) {
+	parent, err := os.Stat(filepath.Dir(path))
+	if err != nil {
+		return false
+	}
+	shared, err := os.Stat(SharedCloneDir(repoDir))
+	if err != nil || !os.SameFile(parent, shared) {
 		return false
 	}
 	info, err := os.Lstat(path)
