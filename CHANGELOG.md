@@ -63,6 +63,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `deps` called a date version, such as 20240101 to 20250101, a commit digest
+  and so low risk. It is a major move. A group whose name also says "major" is
+  no longer low risk because it says "minor".
 - In a layout that starts with the owner, the index, `exec`, `doctor` and the
   workspace manifest took the owner for the visibility and the visibility for
   the language, so `exec --visibility` and `--language` matched nothing.
@@ -85,6 +88,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Universal Ctags.
 - The tests pass on a machine whose global Git configuration signs commits or
   sets a hooks path.
+
+### Security
+
+- The check that stops a program named in a clone's own git config could be
+  got past. It read the file line by line, and git does not: a comment or a
+  value ending in a backslash, a byte-order mark, or a second section header
+  on one line hid the entry after it, so git would have run it. It now follows
+  git's rules, and a test compares the two on generated configs. A plain
+  `git clone` never copies that file, so an attacker needed another way to
+  write it, such as an archive or a shared directory. Versions 0.0.61 to
+  0.0.67 are affected.
+- `corralctl mcp` over HTTP refused every foreign `Host` header except one with a
+  port and no name, when `--allowed-origins` listed a bare host. That one is
+  refused too.
 
 ## [0.0.67] - 2026-12-20
 

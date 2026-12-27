@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 // A clone's own config can name programs that git runs on ordinary
@@ -207,39 +208,49 @@ func resolveFrom(base, path string) string {
 	return filepath.Join(base, path)
 }
 
-// riskyKeys parses git config text far enough to name its risky keys.
-// It errs towards reporting: a continuation line is skipped rather than
-// parsed, and a malformed header leaves the section empty, which matches
-// no rule (git refuses a malformed file before running anything).
+// riskyKeys parses git config text far enough to name its risky keys. It
+// reads what git's own parser reads: a value ends at a newline that no
+// backslash continues, a comment is never continued, several headers may
+// share a line, and a leading byte-order mark is skipped. Hiding a key from
+// this function would let a clone run a program, so where the two could
+// differ it errs towards reporting: a malformed header leaves the section
+// empty, which matches no rule (git refuses a malformed file before running
+// anything).
 func riskyKeys(text string) []string {
 	var keys []string
-	section, hasSub, continued := "", false, false
-	for _, raw := range strings.Split(text, "\n") {
-		line := strings.TrimSpace(raw)
-		skip := continued
-		continued = strings.HasSuffix(line, `\`)
-		if skip || line == "" || line[0] == '#' || line[0] == ';' {
-			continue
-		}
-		if line[0] == '[' {
-			section, hasSub, line = parseHeader(line)
-		}
-		if k := classifyEntry(section, hasSub, line); k != "" {
-			keys = append(keys, k)
+	section, hasSub := "", false
+	text = strings.TrimPrefix(strings.ReplaceAll(text, "\r\n", "\n"), "\ufeff")
+	for {
+		text = strings.TrimLeftFunc(text, unicode.IsSpace)
+		switch {
+		case text == "":
+			return keys
+		case text[0] == '#' || text[0] == ';':
+			_, text, _ = strings.Cut(text, "\n")
+		case text[0] == '[':
+			section, hasSub, text = parseHeader(text)
+		default:
+			var name, value string
+			name, value, text = parseEntry(text)
+			if k := classifyEntry(section, hasSub, name, value); k != "" {
+				keys = append(keys, k)
+			}
 		}
 	}
-	return keys
 }
 
-// parseHeader splits a section header line into its lower-cased section,
-// whether it names a subsection, and any entry following it on the same
-// line. A quoted subsection may contain "]".
-func parseHeader(line string) (section string, hasSub bool, rest string) {
+// parseHeader splits a section header off the start of text into its
+// lower-cased section, whether it names a subsection, and the text after
+// it, where git accepts an entry or another header on the same line. A
+// quoted subsection may contain "]". The rest of the line of a malformed
+// header is dropped.
+func parseHeader(text string) (section string, hasSub bool, rest string) {
+	line, after, _ := strings.Cut(text, "\n")
 	end := headerEnd(line)
 	if end < 0 {
-		return "", false, ""
+		return "", false, after
 	}
-	header, rest := line[1:end], strings.TrimSpace(line[end+1:])
+	header, rest := line[1:end], text[end+1:]
 	if i := strings.IndexByte(header, '"'); i >= 0 {
 		return strings.ToLower(strings.TrimSpace(header[:i])), true, rest
 	}
@@ -247,6 +258,64 @@ func parseHeader(line string) (section string, hasSub bool, rest string) {
 		return strings.ToLower(header[:i]), true, rest
 	}
 	return strings.ToLower(strings.TrimSpace(header)), false, rest
+}
+
+// parseEntry splits one entry off the start of text: its name in lower
+// case, its value, and the text from the next line on.
+func parseEntry(text string) (name, value, rest string) {
+	end := strings.IndexAny(text, "=\n")
+	if end < 0 {
+		end = len(text)
+	}
+	name, rest = strings.ToLower(strings.TrimSpace(text[:end])), text[end:]
+	if strings.HasPrefix(rest, "=") {
+		value, rest = parseValue(rest[1:])
+	}
+	return name, value, rest
+}
+
+// parseValue reads a value and returns it unquoted with the text after the
+// newline that ends it. A backslash takes the next character with it, so
+// one before a newline carries the value on to the next line. An unquoted
+// "#" or ";" starts a comment, in which a backslash means nothing. Escapes
+// such as \n are not decoded: no rule depends on one.
+func parseValue(text string) (value, rest string) {
+	var r valueReader
+	for i := range len(text) {
+		if r.step(text[i]) {
+			return r.value.String(), text[i+1:]
+		}
+	}
+	return r.value.String(), ""
+}
+
+// valueReader is the state of parseValue between two characters.
+type valueReader struct {
+	value                    strings.Builder
+	quoted, comment, escaped bool
+}
+
+// step reads one character and reports whether it ends the value.
+func (r *valueReader) step(c byte) bool {
+	switch {
+	case r.escaped:
+		r.escaped = false
+		if c != '\n' {
+			r.value.WriteByte(c)
+		}
+	case c == '\n':
+		return true
+	case r.comment:
+	case c == '\\':
+		r.escaped = true
+	case c == '"':
+		r.quoted = !r.quoted
+	case !r.quoted && (c == '#' || c == ';'):
+		r.comment = true
+	default:
+		r.value.WriteByte(c)
+	}
+	return false
 }
 
 // headerEnd returns the index of the "]" closing a header, ignoring one
@@ -269,12 +338,10 @@ func headerEnd(line string) int {
 }
 
 // classifyEntry returns the display name of a risky entry, or "".
-func classifyEntry(section string, hasSub bool, entry string) string {
-	if section == "" || entry == "" {
+func classifyEntry(section string, hasSub bool, name, value string) string {
+	if section == "" {
 		return ""
 	}
-	name, value, _ := strings.Cut(entry, "=")
-	name = strings.ToLower(strings.TrimSpace(name))
 	key := section + "." + name
 	if hasSub {
 		key = section + ".*." + name
@@ -283,7 +350,7 @@ func classifyEntry(section string, hasSub bool, entry string) string {
 	if !ok {
 		return ""
 	}
-	if rule.bang && !strings.HasPrefix(strings.Trim(strings.TrimSpace(value), `"`), "!") {
+	if rule.bang && !strings.HasPrefix(strings.TrimSpace(value), "!") {
 		return ""
 	}
 	return rule.display
