@@ -148,6 +148,11 @@ func TestLayoutRemoteFields(t *testing.T) {
 	if err != nil || got != "gitlab.com|Acme/Sub|Acme/Sub/.github" {
 		t.Errorf("got %q, %v", got, err)
 	}
+	// A space is no separator, so a repository may have one in its name.
+	repo.CloneURL = "git@gitlab.com:acme/my tool.git"
+	if got, err := evaluateLayout("{{.Path}}", repo, "acme"); err != nil || got != "acme/my tool" {
+		t.Errorf("got %q, %v", got, err)
+	}
 	for _, url := range []string{
 		"", "/srv/git/tool.git", "https://gitlab.com/tool",
 		"https://gitlab.com/acme/../../tool", "https://../acme/tool", "https://gitlab.com/acme//tool",
