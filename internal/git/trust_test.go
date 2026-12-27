@@ -124,6 +124,7 @@ func TestRiskyKeys(t *testing.T) {
 		{"includes", "[include]\n\tpath = x\n[includeIf \"gitdir:/a/\"]\n\tpath = y\n",
 			[]string{"include.path", "includeIf.<condition>.path"}},
 		{"key without value", "[core]\n\teditor\n", []string{"core.editor"}},
+		{"no newline at the end", "[core]\n\teditor", []string{"core.editor"}},
 		{"entry before any section", "sshCommand = x\n", nil},
 		{"empty header remainder", "[core]\n", nil},
 	}

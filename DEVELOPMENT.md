@@ -111,6 +111,8 @@ is the cross-platform matrix.
 | Docs Lint (markdown, spelling, links) | `make docs-lint` |
 | Lint | `make lint` |
 | Complexity ceilings (in Lint) | `make complexity-check` |
+| Proofs tied to the code | `make proof-check` |
+| Lean proofs | `make proofs` (needs elan) |
 | JSON v2 Experiment (not required) | `GOEXPERIMENT=jsonv2 go test ./...` |
 | Workflow Audit | `zizmor --offline .github/workflows` (zizmor 1.33.1) |
 | Binary size (in Release Snapshot) | `make size-check` |

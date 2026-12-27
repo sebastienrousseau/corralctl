@@ -351,6 +351,8 @@ at a different repository than the one named with `-C`.
 
 **Evidence.** `hardeningArgs` and `childEnv` in `internal/git/env.go`,
 `checkLocalConfig` in `internal/git/trust.go` with
+`TestRiskyKeysHidesNothingGitReads`, which compares it with real git,
+`proofs/Corralctl/Config.lean`,
 `TestLocalConfigProgramDoesNotRun` and `TestRunnersRefuseUntrustedConfig`
 in `internal/git/trust_test.go`,
 `TestGitHooksAreDisarmedDuringOperations` in `internal/git/hardening_test.go`,

@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-only
+
+# The Lean proofs in proofs/, and the vectors that tie them to the Go code.
+#
+# The replay itself runs with the Go tests in ci.yml. What only this job can
+# say is that Lean accepts the proofs and that the committed vectors are what
+# the proved models answer, rather than something edited by hand.
+name: Lean
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: lean-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proofs:
+    name: Proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the proofs
+        uses: leanprover/lean-action@f061402b660e0c34644504b324e830f2991d4865 # v1.6.1
+        with:
+          lake-package-directory: proofs
+
+      - name: The committed vectors are what the models answer
+        working-directory: proofs
+        run: |
+          set -euo pipefail
+          ./.lake/build/bin/vectors
+          git diff --exit-code -- vectors
+          test -z "$(git status --porcelain -- vectors)"

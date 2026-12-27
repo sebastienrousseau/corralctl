@@ -1,0 +1,6 @@
+		false
+	github.com/acme/tool	false
+	github.com/acme/other	false
+github.com/acme/tool		true
+github.com/acme/tool	github.com/acme/tool	false
+github.com/acme/tool	github.com/acme/other	true

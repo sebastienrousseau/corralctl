@@ -1,0 +1,2787 @@
+""	false
+"ext"	false
+"https"	false
+"SSH"	false
+"file"	false
+"::"	false
+"://"	false
+"@"	false
+":"	false
+"/"	false
+"-"	false
+"git"	false
+" "	false
+"extext"	false
+"httpsext"	false
+"SSHext"	false
+"fileext"	false
+"::ext"	false
+"://ext"	false
+"@ext"	false
+":ext"	false
+"/ext"	false
+"-ext"	false
+"gitext"	false
+" ext"	false
+"exthttps"	false
+"httpshttps"	false
+"SSHhttps"	false
+"filehttps"	false
+"::https"	false
+"://https"	false
+"@https"	false
+":https"	false
+"/https"	false
+"-https"	false
+"githttps"	false
+" https"	false
+"extSSH"	false
+"httpsSSH"	false
+"SSHSSH"	false
+"fileSSH"	false
+"::SSH"	false
+"://SSH"	false
+"@SSH"	false
+":SSH"	false
+"/SSH"	false
+"-SSH"	false
+"gitSSH"	false
+" SSH"	false
+"extfile"	false
+"httpsfile"	false
+"SSHfile"	false
+"filefile"	false
+"::file"	false
+"://file"	false
+"@file"	false
+":file"	false
+"/file"	false
+"-file"	false
+"gitfile"	false
+" file"	false
+"ext::"	false
+"https::"	false
+"SSH::"	false
+"file::"	false
+"::::"	false
+"://::"	false
+"@::"	false
+":::"	false
+"/::"	false
+"-::"	false
+"git::"	false
+" ::"	false
+"ext://"	false
+"https://"	true
+"SSH://"	true
+"file://"	false
+"::://"	false
+"://://"	false
+"@://"	false
+":://"	false
+"/://"	false
+"-://"	false
+"git://"	true
+" ://"	false
+"ext@"	false
+"https@"	false
+"SSH@"	false
+"file@"	false
+"::@"	false
+"://@"	false
+"@@"	false
+":@"	false
+"/@"	false
+"-@"	false
+"git@"	false
+" @"	false
+"ext:"	false
+"https:"	false
+"SSH:"	false
+"file:"	false
+":::"	false
+"://:"	false
+"@:"	false
+"::"	false
+"/:"	false
+"-:"	false
+"git:"	false
+" :"	false
+"ext/"	false
+"https/"	false
+"SSH/"	false
+"file/"	false
+"::/"	false
+":///"	false
+"@/"	false
+":/"	false
+"//"	false
+"-/"	false
+"git/"	false
+" /"	false
+"ext-"	false
+"https-"	false
+"SSH-"	false
+"file-"	false
+"::-"	false
+"://-"	false
+"@-"	false
+":-"	false
+"/-"	false
+"--"	false
+"git-"	false
+" -"	false
+"extgit"	false
+"httpsgit"	false
+"SSHgit"	false
+"filegit"	false
+"::git"	false
+"://git"	false
+"@git"	false
+":git"	false
+"/git"	false
+"-git"	false
+"gitgit"	false
+" git"	false
+"ext "	false
+"https "	false
+"SSH "	false
+"file "	false
+":: "	false
+":// "	false
+"@ "	false
+": "	false
+"/ "	false
+"- "	false
+"git "	false
+"  "	false
+"extextext"	false
+"httpsextext"	false
+"SSHextext"	false
+"fileextext"	false
+"::extext"	false
+"://extext"	false
+"@extext"	false
+":extext"	false
+"/extext"	false
+"-extext"	false
+"gitextext"	false
+" extext"	false
+"exthttpsext"	false
+"httpshttpsext"	false
+"SSHhttpsext"	false
+"filehttpsext"	false
+"::httpsext"	false
+"://httpsext"	false
+"@httpsext"	false
+":httpsext"	false
+"/httpsext"	false
+"-httpsext"	false
+"githttpsext"	false
+" httpsext"	false
+"extSSHext"	false
+"httpsSSHext"	false
+"SSHSSHext"	false
+"fileSSHext"	false
+"::SSHext"	false
+"://SSHext"	false
+"@SSHext"	false
+":SSHext"	false
+"/SSHext"	false
+"-SSHext"	false
+"gitSSHext"	false
+" SSHext"	false
+"extfileext"	false
+"httpsfileext"	false
+"SSHfileext"	false
+"filefileext"	false
+"::fileext"	false
+"://fileext"	false
+"@fileext"	false
+":fileext"	false
+"/fileext"	false
+"-fileext"	false
+"gitfileext"	false
+" fileext"	false
+"ext::ext"	false
+"https::ext"	false
+"SSH::ext"	false
+"file::ext"	false
+"::::ext"	false
+"://::ext"	false
+"@::ext"	false
+":::ext"	false
+"/::ext"	false
+"-::ext"	false
+"git::ext"	false
+" ::ext"	false
+"ext://ext"	false
+"https://ext"	true
+"SSH://ext"	true
+"file://ext"	false
+"::://ext"	false
+"://://ext"	false
+"@://ext"	false
+":://ext"	false
+"/://ext"	false
+"-://ext"	false
+"git://ext"	true
+" ://ext"	false
+"ext@ext"	false
+"https@ext"	false
+"SSH@ext"	false
+"file@ext"	false
+"::@ext"	false
+"://@ext"	false
+"@@ext"	false
+":@ext"	false
+"/@ext"	false
+"-@ext"	false
+"git@ext"	false
+" @ext"	false
+"ext:ext"	false
+"https:ext"	false
+"SSH:ext"	false
+"file:ext"	false
+":::ext"	false
+"://:ext"	false
+"@:ext"	false
+"::ext"	false
+"/:ext"	false
+"-:ext"	false
+"git:ext"	false
+" :ext"	false
+"ext/ext"	false
+"https/ext"	false
+"SSH/ext"	false
+"file/ext"	false
+"::/ext"	false
+":///ext"	false
+"@/ext"	false
+":/ext"	false
+"//ext"	false
+"-/ext"	false
+"git/ext"	false
+" /ext"	false
+"ext-ext"	false
+"https-ext"	false
+"SSH-ext"	false
+"file-ext"	false
+"::-ext"	false
+"://-ext"	false
+"@-ext"	false
+":-ext"	false
+"/-ext"	false
+"--ext"	false
+"git-ext"	false
+" -ext"	false
+"extgitext"	false
+"httpsgitext"	false
+"SSHgitext"	false
+"filegitext"	false
+"::gitext"	false
+"://gitext"	false
+"@gitext"	false
+":gitext"	false
+"/gitext"	false
+"-gitext"	false
+"gitgitext"	false
+" gitext"	false
+"ext ext"	false
+"https ext"	false
+"SSH ext"	false
+"file ext"	false
+":: ext"	false
+":// ext"	false
+"@ ext"	false
+": ext"	false
+"/ ext"	false
+"- ext"	false
+"git ext"	false
+"  ext"	false
+"extexthttps"	false
+"httpsexthttps"	false
+"SSHexthttps"	false
+"fileexthttps"	false
+"::exthttps"	false
+"://exthttps"	false
+"@exthttps"	false
+":exthttps"	false
+"/exthttps"	false
+"-exthttps"	false
+"gitexthttps"	false
+" exthttps"	false
+"exthttpshttps"	false
+"httpshttpshttps"	false
+"SSHhttpshttps"	false
+"filehttpshttps"	false
+"::httpshttps"	false
+"://httpshttps"	false
+"@httpshttps"	false
+":httpshttps"	false
+"/httpshttps"	false
+"-httpshttps"	false
+"githttpshttps"	false
+" httpshttps"	false
+"extSSHhttps"	false
+"httpsSSHhttps"	false
+"SSHSSHhttps"	false
+"fileSSHhttps"	false
+"::SSHhttps"	false
+"://SSHhttps"	false
+"@SSHhttps"	false
+":SSHhttps"	false
+"/SSHhttps"	false
+"-SSHhttps"	false
+"gitSSHhttps"	false
+" SSHhttps"	false
+"extfilehttps"	false
+"httpsfilehttps"	false
+"SSHfilehttps"	false
+"filefilehttps"	false
+"::filehttps"	false
+"://filehttps"	false
+"@filehttps"	false
+":filehttps"	false
+"/filehttps"	false
+"-filehttps"	false
+"gitfilehttps"	false
+" filehttps"	false
+"ext::https"	false
+"https::https"	false
+"SSH::https"	false
+"file::https"	false
+"::::https"	false
+"://::https"	false
+"@::https"	false
+":::https"	false
+"/::https"	false
+"-::https"	false
+"git::https"	false
+" ::https"	false
+"ext://https"	false
+"https://https"	true
+"SSH://https"	true
+"file://https"	false
+"::://https"	false
+"://://https"	false
+"@://https"	false
+":://https"	false
+"/://https"	false
+"-://https"	false
+"git://https"	true
+" ://https"	false
+"ext@https"	false
+"https@https"	false
+"SSH@https"	false
+"file@https"	false
+"::@https"	false
+"://@https"	false
+"@@https"	false
+":@https"	false
+"/@https"	false
+"-@https"	false
+"git@https"	false
+" @https"	false
+"ext:https"	false
+"https:https"	false
+"SSH:https"	false
+"file:https"	false
+":::https"	false
+"://:https"	false
+"@:https"	false
+"::https"	false
+"/:https"	false
+"-:https"	false
+"git:https"	false
+" :https"	false
+"ext/https"	false
+"https/https"	false
+"SSH/https"	false
+"file/https"	false
+"::/https"	false
+":///https"	false
+"@/https"	false
+":/https"	false
+"//https"	false
+"-/https"	false
+"git/https"	false
+" /https"	false
+"ext-https"	false
+"https-https"	false
+"SSH-https"	false
+"file-https"	false
+"::-https"	false
+"://-https"	false
+"@-https"	false
+":-https"	false
+"/-https"	false
+"--https"	false
+"git-https"	false
+" -https"	false
+"extgithttps"	false
+"httpsgithttps"	false
+"SSHgithttps"	false
+"filegithttps"	false
+"::githttps"	false
+"://githttps"	false
+"@githttps"	false
+":githttps"	false
+"/githttps"	false
+"-githttps"	false
+"gitgithttps"	false
+" githttps"	false
+"ext https"	false
+"https https"	false
+"SSH https"	false
+"file https"	false
+":: https"	false
+":// https"	false
+"@ https"	false
+": https"	false
+"/ https"	false
+"- https"	false
+"git https"	false
+"  https"	false
+"extextSSH"	false
+"httpsextSSH"	false
+"SSHextSSH"	false
+"fileextSSH"	false
+"::extSSH"	false
+"://extSSH"	false
+"@extSSH"	false
+":extSSH"	false
+"/extSSH"	false
+"-extSSH"	false
+"gitextSSH"	false
+" extSSH"	false
+"exthttpsSSH"	false
+"httpshttpsSSH"	false
+"SSHhttpsSSH"	false
+"filehttpsSSH"	false
+"::httpsSSH"	false
+"://httpsSSH"	false
+"@httpsSSH"	false
+":httpsSSH"	false
+"/httpsSSH"	false
+"-httpsSSH"	false
+"githttpsSSH"	false
+" httpsSSH"	false
+"extSSHSSH"	false
+"httpsSSHSSH"	false
+"SSHSSHSSH"	false
+"fileSSHSSH"	false
+"::SSHSSH"	false
+"://SSHSSH"	false
+"@SSHSSH"	false
+":SSHSSH"	false
+"/SSHSSH"	false
+"-SSHSSH"	false
+"gitSSHSSH"	false
+" SSHSSH"	false
+"extfileSSH"	false
+"httpsfileSSH"	false
+"SSHfileSSH"	false
+"filefileSSH"	false
+"::fileSSH"	false
+"://fileSSH"	false
+"@fileSSH"	false
+":fileSSH"	false
+"/fileSSH"	false
+"-fileSSH"	false
+"gitfileSSH"	false
+" fileSSH"	false
+"ext::SSH"	false
+"https::SSH"	false
+"SSH::SSH"	false
+"file::SSH"	false
+"::::SSH"	false
+"://::SSH"	false
+"@::SSH"	false
+":::SSH"	false
+"/::SSH"	false
+"-::SSH"	false
+"git::SSH"	false
+" ::SSH"	false
+"ext://SSH"	false
+"https://SSH"	true
+"SSH://SSH"	true
+"file://SSH"	false
+"::://SSH"	false
+"://://SSH"	false
+"@://SSH"	false
+":://SSH"	false
+"/://SSH"	false
+"-://SSH"	false
+"git://SSH"	true
+" ://SSH"	false
+"ext@SSH"	false
+"https@SSH"	false
+"SSH@SSH"	false
+"file@SSH"	false
+"::@SSH"	false
+"://@SSH"	false
+"@@SSH"	false
+":@SSH"	false
+"/@SSH"	false
+"-@SSH"	false
+"git@SSH"	false
+" @SSH"	false
+"ext:SSH"	false
+"https:SSH"	false
+"SSH:SSH"	false
+"file:SSH"	false
+":::SSH"	false
+"://:SSH"	false
+"@:SSH"	false
+"::SSH"	false
+"/:SSH"	false
+"-:SSH"	false
+"git:SSH"	false
+" :SSH"	false
+"ext/SSH"	false
+"https/SSH"	false
+"SSH/SSH"	false
+"file/SSH"	false
+"::/SSH"	false
+":///SSH"	false
+"@/SSH"	false
+":/SSH"	false
+"//SSH"	false
+"-/SSH"	false
+"git/SSH"	false
+" /SSH"	false
+"ext-SSH"	false
+"https-SSH"	false
+"SSH-SSH"	false
+"file-SSH"	false
+"::-SSH"	false
+"://-SSH"	false
+"@-SSH"	false
+":-SSH"	false
+"/-SSH"	false
+"--SSH"	false
+"git-SSH"	false
+" -SSH"	false
+"extgitSSH"	false
+"httpsgitSSH"	false
+"SSHgitSSH"	false
+"filegitSSH"	false
+"::gitSSH"	false
+"://gitSSH"	false
+"@gitSSH"	false
+":gitSSH"	false
+"/gitSSH"	false
+"-gitSSH"	false
+"gitgitSSH"	false
+" gitSSH"	false
+"ext SSH"	false
+"https SSH"	false
+"SSH SSH"	false
+"file SSH"	false
+":: SSH"	false
+":// SSH"	false
+"@ SSH"	false
+": SSH"	false
+"/ SSH"	false
+"- SSH"	false
+"git SSH"	false
+"  SSH"	false
+"extextfile"	false
+"httpsextfile"	false
+"SSHextfile"	false
+"fileextfile"	false
+"::extfile"	false
+"://extfile"	false
+"@extfile"	false
+":extfile"	false
+"/extfile"	false
+"-extfile"	false
+"gitextfile"	false
+" extfile"	false
+"exthttpsfile"	false
+"httpshttpsfile"	false
+"SSHhttpsfile"	false
+"filehttpsfile"	false
+"::httpsfile"	false
+"://httpsfile"	false
+"@httpsfile"	false
+":httpsfile"	false
+"/httpsfile"	false
+"-httpsfile"	false
+"githttpsfile"	false
+" httpsfile"	false
+"extSSHfile"	false
+"httpsSSHfile"	false
+"SSHSSHfile"	false
+"fileSSHfile"	false
+"::SSHfile"	false
+"://SSHfile"	false
+"@SSHfile"	false
+":SSHfile"	false
+"/SSHfile"	false
+"-SSHfile"	false
+"gitSSHfile"	false
+" SSHfile"	false
+"extfilefile"	false
+"httpsfilefile"	false
+"SSHfilefile"	false
+"filefilefile"	false
+"::filefile"	false
+"://filefile"	false
+"@filefile"	false
+":filefile"	false
+"/filefile"	false
+"-filefile"	false
+"gitfilefile"	false
+" filefile"	false
+"ext::file"	false
+"https::file"	false
+"SSH::file"	false
+"file::file"	false
+"::::file"	false
+"://::file"	false
+"@::file"	false
+":::file"	false
+"/::file"	false
+"-::file"	false
+"git::file"	false
+" ::file"	false
+"ext://file"	false
+"https://file"	true
+"SSH://file"	true
+"file://file"	false
+"::://file"	false
+"://://file"	false
+"@://file"	false
+":://file"	false
+"/://file"	false
+"-://file"	false
+"git://file"	true
+" ://file"	false
+"ext@file"	false
+"https@file"	false
+"SSH@file"	false
+"file@file"	false
+"::@file"	false
+"://@file"	false
+"@@file"	false
+":@file"	false
+"/@file"	false
+"-@file"	false
+"git@file"	false
+" @file"	false
+"ext:file"	false
+"https:file"	false
+"SSH:file"	false
+"file:file"	false
+":::file"	false
+"://:file"	false
+"@:file"	false
+"::file"	false
+"/:file"	false
+"-:file"	false
+"git:file"	false
+" :file"	false
+"ext/file"	false
+"https/file"	false
+"SSH/file"	false
+"file/file"	false
+"::/file"	false
+":///file"	false
+"@/file"	false
+":/file"	false
+"//file"	false
+"-/file"	false
+"git/file"	false
+" /file"	false
+"ext-file"	false
+"https-file"	false
+"SSH-file"	false
+"file-file"	false
+"::-file"	false
+"://-file"	false
+"@-file"	false
+":-file"	false
+"/-file"	false
+"--file"	false
+"git-file"	false
+" -file"	false
+"extgitfile"	false
+"httpsgitfile"	false
+"SSHgitfile"	false
+"filegitfile"	false
+"::gitfile"	false
+"://gitfile"	false
+"@gitfile"	false
+":gitfile"	false
+"/gitfile"	false
+"-gitfile"	false
+"gitgitfile"	false
+" gitfile"	false
+"ext file"	false
+"https file"	false
+"SSH file"	false
+"file file"	false
+":: file"	false
+":// file"	false
+"@ file"	false
+": file"	false
+"/ file"	false
+"- file"	false
+"git file"	false
+"  file"	false
+"extext::"	false
+"httpsext::"	false
+"SSHext::"	false
+"fileext::"	false
+"::ext::"	false
+"://ext::"	false
+"@ext::"	false
+":ext::"	false
+"/ext::"	false
+"-ext::"	false
+"gitext::"	false
+" ext::"	false
+"exthttps::"	false
+"httpshttps::"	false
+"SSHhttps::"	false
+"filehttps::"	false
+"::https::"	false
+"://https::"	false
+"@https::"	false
+":https::"	false
+"/https::"	false
+"-https::"	false
+"githttps::"	false
+" https::"	false
+"extSSH::"	false
+"httpsSSH::"	false
+"SSHSSH::"	false
+"fileSSH::"	false
+"::SSH::"	false
+"://SSH::"	false
+"@SSH::"	false
+":SSH::"	false
+"/SSH::"	false
+"-SSH::"	false
+"gitSSH::"	false
+" SSH::"	false
+"extfile::"	false
+"httpsfile::"	false
+"SSHfile::"	false
+"filefile::"	false
+"::file::"	false
+"://file::"	false
+"@file::"	false
+":file::"	false
+"/file::"	false
+"-file::"	false
+"gitfile::"	false
+" file::"	false
+"ext::::"	false
+"https::::"	false
+"SSH::::"	false
+"file::::"	false
+"::::::"	false
+"://::::"	false
+"@::::"	false
+":::::"	false
+"/::::"	false
+"-::::"	false
+"git::::"	false
+" ::::"	false
+"ext://::"	false
+"https://::"	true
+"SSH://::"	true
+"file://::"	false
+"::://::"	false
+"://://::"	false
+"@://::"	false
+":://::"	false
+"/://::"	false
+"-://::"	false
+"git://::"	true
+" ://::"	false
+"ext@::"	true
+"https@::"	true
+"SSH@::"	true
+"file@::"	true
+"::@::"	true
+"://@::"	false
+"@@::"	false
+":@::"	true
+"/@::"	true
+"-@::"	false
+"git@::"	true
+" @::"	false
+"ext:::"	false
+"https:::"	false
+"SSH:::"	false
+"file:::"	false
+":::::"	false
+"://:::"	false
+"@:::"	false
+"::::"	false
+"/:::"	false
+"-:::"	false
+"git:::"	false
+" :::"	false
+"ext/::"	false
+"https/::"	false
+"SSH/::"	false
+"file/::"	false
+"::/::"	false
+":///::"	false
+"@/::"	false
+":/::"	false
+"//::"	false
+"-/::"	false
+"git/::"	false
+" /::"	false
+"ext-::"	false
+"https-::"	false
+"SSH-::"	false
+"file-::"	false
+"::-::"	false
+"://-::"	false
+"@-::"	false
+":-::"	false
+"/-::"	false
+"--::"	false
+"git-::"	false
+" -::"	false
+"extgit::"	false
+"httpsgit::"	false
+"SSHgit::"	false
+"filegit::"	false
+"::git::"	false
+"://git::"	false
+"@git::"	false
+":git::"	false
+"/git::"	false
+"-git::"	false
+"gitgit::"	false
+" git::"	false
+"ext ::"	false
+"https ::"	false
+"SSH ::"	false
+"file ::"	false
+":: ::"	false
+":// ::"	false
+"@ ::"	false
+": ::"	false
+"/ ::"	false
+"- ::"	false
+"git ::"	false
+"  ::"	false
+"extext://"	false
+"httpsext://"	false
+"SSHext://"	false
+"fileext://"	false
+"::ext://"	false
+"://ext://"	false
+"@ext://"	false
+":ext://"	false
+"/ext://"	false
+"-ext://"	false
+"gitext://"	false
+" ext://"	false
+"exthttps://"	false
+"httpshttps://"	false
+"SSHhttps://"	false
+"filehttps://"	false
+"::https://"	false
+"://https://"	false
+"@https://"	false
+":https://"	false
+"/https://"	false
+"-https://"	false
+"githttps://"	false
+" https://"	true
+"extSSH://"	false
+"httpsSSH://"	false
+"SSHSSH://"	false
+"fileSSH://"	false
+"::SSH://"	false
+"://SSH://"	false
+"@SSH://"	false
+":SSH://"	false
+"/SSH://"	false
+"-SSH://"	false
+"gitSSH://"	false
+" SSH://"	true
+"extfile://"	false
+"httpsfile://"	false
+"SSHfile://"	false
+"filefile://"	false
+"::file://"	false
+"://file://"	false
+"@file://"	false
+":file://"	false
+"/file://"	false
+"-file://"	false
+"gitfile://"	false
+" file://"	false
+"ext::://"	false
+"https::://"	false
+"SSH::://"	false
+"file::://"	false
+"::::://"	false
+"://::://"	false
+"@::://"	false
+":::://"	false
+"/::://"	false
+"-::://"	false
+"git::://"	false
+" ::://"	false
+"ext://://"	false
+"https://://"	true
+"SSH://://"	true
+"file://://"	false
+"::://://"	false
+"://://://"	false
+"@://://"	false
+":://://"	false
+"/://://"	false
+"-://://"	false
+"git://://"	true
+" ://://"	false
+"ext@://"	false
+"https@://"	false
+"SSH@://"	false
+"file@://"	false
+"::@://"	false
+"://@://"	false
+"@@://"	false
+":@://"	false
+"/@://"	false
+"-@://"	false
+"git@://"	false
+" @://"	false
+"ext:://"	false
+"https:://"	false
+"SSH:://"	false
+"file:://"	false
+":::://"	false
+"://:://"	false
+"@:://"	false
+"::://"	false
+"/:://"	false
+"-:://"	false
+"git:://"	false
+" :://"	false
+"ext/://"	false
+"https/://"	false
+"SSH/://"	false
+"file/://"	false
+"::/://"	false
+":///://"	false
+"@/://"	false
+":/://"	false
+"//://"	false
+"-/://"	false
+"git/://"	false
+" /://"	false
+"ext-://"	false
+"https-://"	false
+"SSH-://"	false
+"file-://"	false
+"::-://"	false
+"://-://"	false
+"@-://"	false
+":-://"	false
+"/-://"	false
+"--://"	false
+"git-://"	false
+" -://"	false
+"extgit://"	false
+"httpsgit://"	false
+"SSHgit://"	false
+"filegit://"	false
+"::git://"	false
+"://git://"	false
+"@git://"	false
+":git://"	false
+"/git://"	false
+"-git://"	false
+"gitgit://"	false
+" git://"	true
+"ext ://"	false
+"https ://"	false
+"SSH ://"	false
+"file ://"	false
+":: ://"	false
+":// ://"	false
+"@ ://"	false
+": ://"	false
+"/ ://"	false
+"- ://"	false
+"git ://"	false
+"  ://"	false
+"extext@"	false
+"httpsext@"	false
+"SSHext@"	false
+"fileext@"	false
+"::ext@"	false
+"://ext@"	false
+"@ext@"	false
+":ext@"	false
+"/ext@"	false
+"-ext@"	false
+"gitext@"	false
+" ext@"	false
+"exthttps@"	false
+"httpshttps@"	false
+"SSHhttps@"	false
+"filehttps@"	false
+"::https@"	false
+"://https@"	false
+"@https@"	false
+":https@"	false
+"/https@"	false
+"-https@"	false
+"githttps@"	false
+" https@"	false
+"extSSH@"	false
+"httpsSSH@"	false
+"SSHSSH@"	false
+"fileSSH@"	false
+"::SSH@"	false
+"://SSH@"	false
+"@SSH@"	false
+":SSH@"	false
+"/SSH@"	false
+"-SSH@"	false
+"gitSSH@"	false
+" SSH@"	false
+"extfile@"	false
+"httpsfile@"	false
+"SSHfile@"	false
+"filefile@"	false
+"::file@"	false
+"://file@"	false
+"@file@"	false
+":file@"	false
+"/file@"	false
+"-file@"	false
+"gitfile@"	false
+" file@"	false
+"ext::@"	false
+"https::@"	false
+"SSH::@"	false
+"file::@"	false
+"::::@"	false
+"://::@"	false
+"@::@"	false
+":::@"	false
+"/::@"	false
+"-::@"	false
+"git::@"	false
+" ::@"	false
+"ext://@"	false
+"https://@"	true
+"SSH://@"	true
+"file://@"	false
+"::://@"	false
+"://://@"	false
+"@://@"	false
+":://@"	false
+"/://@"	false
+"-://@"	false
+"git://@"	true
+" ://@"	false
+"ext@@"	false
+"https@@"	false
+"SSH@@"	false
+"file@@"	false
+"::@@"	false
+"://@@"	false
+"@@@"	false
+":@@"	false
+"/@@"	false
+"-@@"	false
+"git@@"	false
+" @@"	false
+"ext:@"	false
+"https:@"	false
+"SSH:@"	false
+"file:@"	false
+":::@"	false
+"://:@"	false
+"@:@"	false
+"::@"	false
+"/:@"	false
+"-:@"	false
+"git:@"	false
+" :@"	false
+"ext/@"	false
+"https/@"	false
+"SSH/@"	false
+"file/@"	false
+"::/@"	false
+":///@"	false
+"@/@"	false
+":/@"	false
+"//@"	false
+"-/@"	false
+"git/@"	false
+" /@"	false
+"ext-@"	false
+"https-@"	false
+"SSH-@"	false
+"file-@"	false
+"::-@"	false
+"://-@"	false
+"@-@"	false
+":-@"	false
+"/-@"	false
+"--@"	false
+"git-@"	false
+" -@"	false
+"extgit@"	false
+"httpsgit@"	false
+"SSHgit@"	false
+"filegit@"	false
+"::git@"	false
+"://git@"	false
+"@git@"	false
+":git@"	false
+"/git@"	false
+"-git@"	false
+"gitgit@"	false
+" git@"	false
+"ext @"	false
+"https @"	false
+"SSH @"	false
+"file @"	false
+":: @"	false
+":// @"	false
+"@ @"	false
+": @"	false
+"/ @"	false
+"- @"	false
+"git @"	false
+"  @"	false
+"extext:"	false
+"httpsext:"	false
+"SSHext:"	false
+"fileext:"	false
+"::ext:"	false
+"://ext:"	false
+"@ext:"	false
+":ext:"	false
+"/ext:"	false
+"-ext:"	false
+"gitext:"	false
+" ext:"	false
+"exthttps:"	false
+"httpshttps:"	false
+"SSHhttps:"	false
+"filehttps:"	false
+"::https:"	false
+"://https:"	false
+"@https:"	false
+":https:"	false
+"/https:"	false
+"-https:"	false
+"githttps:"	false
+" https:"	false
+"extSSH:"	false
+"httpsSSH:"	false
+"SSHSSH:"	false
+"fileSSH:"	false
+"::SSH:"	false
+"://SSH:"	false
+"@SSH:"	false
+":SSH:"	false
+"/SSH:"	false
+"-SSH:"	false
+"gitSSH:"	false
+" SSH:"	false
+"extfile:"	false
+"httpsfile:"	false
+"SSHfile:"	false
+"filefile:"	false
+"::file:"	false
+"://file:"	false
+"@file:"	false
+":file:"	false
+"/file:"	false
+"-file:"	false
+"gitfile:"	false
+" file:"	false
+"ext:::"	false
+"https:::"	false
+"SSH:::"	false
+"file:::"	false
+":::::"	false
+"://:::"	false
+"@:::"	false
+"::::"	false
+"/:::"	false
+"-:::"	false
+"git:::"	false
+" :::"	false
+"ext://:"	false
+"https://:"	true
+"SSH://:"	true
+"file://:"	false
+"::://:"	false
+"://://:"	false
+"@://:"	false
+":://:"	false
+"/://:"	false
+"-://:"	false
+"git://:"	true
+" ://:"	false
+"ext@:"	true
+"https@:"	true
+"SSH@:"	true
+"file@:"	true
+"::@:"	true
+"://@:"	false
+"@@:"	false
+":@:"	true
+"/@:"	true
+"-@:"	false
+"git@:"	true
+" @:"	false
+"ext::"	false
+"https::"	false
+"SSH::"	false
+"file::"	false
+"::::"	false
+"://::"	false
+"@::"	false
+":::"	false
+"/::"	false
+"-::"	false
+"git::"	false
+" ::"	false
+"ext/:"	false
+"https/:"	false
+"SSH/:"	false
+"file/:"	false
+"::/:"	false
+":///:"	false
+"@/:"	false
+":/:"	false
+"//:"	false
+"-/:"	false
+"git/:"	false
+" /:"	false
+"ext-:"	false
+"https-:"	false
+"SSH-:"	false
+"file-:"	false
+"::-:"	false
+"://-:"	false
+"@-:"	false
+":-:"	false
+"/-:"	false
+"--:"	false
+"git-:"	false
+" -:"	false
+"extgit:"	false
+"httpsgit:"	false
+"SSHgit:"	false
+"filegit:"	false
+"::git:"	false
+"://git:"	false
+"@git:"	false
+":git:"	false
+"/git:"	false
+"-git:"	false
+"gitgit:"	false
+" git:"	false
+"ext :"	false
+"https :"	false
+"SSH :"	false
+"file :"	false
+":: :"	false
+":// :"	false
+"@ :"	false
+": :"	false
+"/ :"	false
+"- :"	false
+"git :"	false
+"  :"	false
+"extext/"	false
+"httpsext/"	false
+"SSHext/"	false
+"fileext/"	false
+"::ext/"	false
+"://ext/"	false
+"@ext/"	false
+":ext/"	false
+"/ext/"	false
+"-ext/"	false
+"gitext/"	false
+" ext/"	false
+"exthttps/"	false
+"httpshttps/"	false
+"SSHhttps/"	false
+"filehttps/"	false
+"::https/"	false
+"://https/"	false
+"@https/"	false
+":https/"	false
+"/https/"	false
+"-https/"	false
+"githttps/"	false
+" https/"	false
+"extSSH/"	false
+"httpsSSH/"	false
+"SSHSSH/"	false
+"fileSSH/"	false
+"::SSH/"	false
+"://SSH/"	false
+"@SSH/"	false
+":SSH/"	false
+"/SSH/"	false
+"-SSH/"	false
+"gitSSH/"	false
+" SSH/"	false
+"extfile/"	false
+"httpsfile/"	false
+"SSHfile/"	false
+"filefile/"	false
+"::file/"	false
+"://file/"	false
+"@file/"	false
+":file/"	false
+"/file/"	false
+"-file/"	false
+"gitfile/"	false
+" file/"	false
+"ext::/"	false
+"https::/"	false
+"SSH::/"	false
+"file::/"	false
+"::::/"	false
+"://::/"	false
+"@::/"	false
+":::/"	false
+"/::/"	false
+"-::/"	false
+"git::/"	false
+" ::/"	false
+"ext:///"	false
+"https:///"	true
+"SSH:///"	true
+"file:///"	false
+":::///"	false
+"://:///"	false
+"@:///"	false
+"::///"	false
+"/:///"	false
+"-:///"	false
+"git:///"	true
+" :///"	false
+"ext@/"	false
+"https@/"	false
+"SSH@/"	false
+"file@/"	false
+"::@/"	false
+"://@/"	false
+"@@/"	false
+":@/"	false
+"/@/"	false
+"-@/"	false
+"git@/"	false
+" @/"	false
+"ext:/"	false
+"https:/"	false
+"SSH:/"	false
+"file:/"	false
+":::/"	false
+"://:/"	false
+"@:/"	false
+"::/"	false
+"/:/"	false
+"-:/"	false
+"git:/"	false
+" :/"	false
+"ext//"	false
+"https//"	false
+"SSH//"	false
+"file//"	false
+":://"	false
+":////"	false
+"@//"	false
+"://"	false
+"///"	false
+"-//"	false
+"git//"	false
+" //"	false
+"ext-/"	false
+"https-/"	false
+"SSH-/"	false
+"file-/"	false
+"::-/"	false
+"://-/"	false
+"@-/"	false
+":-/"	false
+"/-/"	false
+"--/"	false
+"git-/"	false
+" -/"	false
+"extgit/"	false
+"httpsgit/"	false
+"SSHgit/"	false
+"filegit/"	false
+"::git/"	false
+"://git/"	false
+"@git/"	false
+":git/"	false
+"/git/"	false
+"-git/"	false
+"gitgit/"	false
+" git/"	false
+"ext /"	false
+"https /"	false
+"SSH /"	false
+"file /"	false
+":: /"	false
+":// /"	false
+"@ /"	false
+": /"	false
+"/ /"	false
+"- /"	false
+"git /"	false
+"  /"	false
+"extext-"	false
+"httpsext-"	false
+"SSHext-"	false
+"fileext-"	false
+"::ext-"	false
+"://ext-"	false
+"@ext-"	false
+":ext-"	false
+"/ext-"	false
+"-ext-"	false
+"gitext-"	false
+" ext-"	false
+"exthttps-"	false
+"httpshttps-"	false
+"SSHhttps-"	false
+"filehttps-"	false
+"::https-"	false
+"://https-"	false
+"@https-"	false
+":https-"	false
+"/https-"	false
+"-https-"	false
+"githttps-"	false
+" https-"	false
+"extSSH-"	false
+"httpsSSH-"	false
+"SSHSSH-"	false
+"fileSSH-"	false
+"::SSH-"	false
+"://SSH-"	false
+"@SSH-"	false
+":SSH-"	false
+"/SSH-"	false
+"-SSH-"	false
+"gitSSH-"	false
+" SSH-"	false
+"extfile-"	false
+"httpsfile-"	false
+"SSHfile-"	false
+"filefile-"	false
+"::file-"	false
+"://file-"	false
+"@file-"	false
+":file-"	false
+"/file-"	false
+"-file-"	false
+"gitfile-"	false
+" file-"	false
+"ext::-"	false
+"https::-"	false
+"SSH::-"	false
+"file::-"	false
+"::::-"	false
+"://::-"	false
+"@::-"	false
+":::-"	false
+"/::-"	false
+"-::-"	false
+"git::-"	false
+" ::-"	false
+"ext://-"	false
+"https://-"	true
+"SSH://-"	true
+"file://-"	false
+"::://-"	false
+"://://-"	false
+"@://-"	false
+":://-"	false
+"/://-"	false
+"-://-"	false
+"git://-"	true
+" ://-"	false
+"ext@-"	false
+"https@-"	false
+"SSH@-"	false
+"file@-"	false
+"::@-"	false
+"://@-"	false
+"@@-"	false
+":@-"	false
+"/@-"	false
+"-@-"	false
+"git@-"	false
+" @-"	false
+"ext:-"	false
+"https:-"	false
+"SSH:-"	false
+"file:-"	false
+":::-"	false
+"://:-"	false
+"@:-"	false
+"::-"	false
+"/:-"	false
+"-:-"	false
+"git:-"	false
+" :-"	false
+"ext/-"	false
+"https/-"	false
+"SSH/-"	false
+"file/-"	false
+"::/-"	false
+":///-"	false
+"@/-"	false
+":/-"	false
+"//-"	false
+"-/-"	false
+"git/-"	false
+" /-"	false
+"ext--"	false
+"https--"	false
+"SSH--"	false
+"file--"	false
+"::--"	false
+"://--"	false
+"@--"	false
+":--"	false
+"/--"	false
+"---"	false
+"git--"	false
+" --"	false
+"extgit-"	false
+"httpsgit-"	false
+"SSHgit-"	false
+"filegit-"	false
+"::git-"	false
+"://git-"	false
+"@git-"	false
+":git-"	false
+"/git-"	false
+"-git-"	false
+"gitgit-"	false
+" git-"	false
+"ext -"	false
+"https -"	false
+"SSH -"	false
+"file -"	false
+":: -"	false
+":// -"	false
+"@ -"	false
+": -"	false
+"/ -"	false
+"- -"	false
+"git -"	false
+"  -"	false
+"extextgit"	false
+"httpsextgit"	false
+"SSHextgit"	false
+"fileextgit"	false
+"::extgit"	false
+"://extgit"	false
+"@extgit"	false
+":extgit"	false
+"/extgit"	false
+"-extgit"	false
+"gitextgit"	false
+" extgit"	false
+"exthttpsgit"	false
+"httpshttpsgit"	false
+"SSHhttpsgit"	false
+"filehttpsgit"	false
+"::httpsgit"	false
+"://httpsgit"	false
+"@httpsgit"	false
+":httpsgit"	false
+"/httpsgit"	false
+"-httpsgit"	false
+"githttpsgit"	false
+" httpsgit"	false
+"extSSHgit"	false
+"httpsSSHgit"	false
+"SSHSSHgit"	false
+"fileSSHgit"	false
+"::SSHgit"	false
+"://SSHgit"	false
+"@SSHgit"	false
+":SSHgit"	false
+"/SSHgit"	false
+"-SSHgit"	false
+"gitSSHgit"	false
+" SSHgit"	false
+"extfilegit"	false
+"httpsfilegit"	false
+"SSHfilegit"	false
+"filefilegit"	false
+"::filegit"	false
+"://filegit"	false
+"@filegit"	false
+":filegit"	false
+"/filegit"	false
+"-filegit"	false
+"gitfilegit"	false
+" filegit"	false
+"ext::git"	false
+"https::git"	false
+"SSH::git"	false
+"file::git"	false
+"::::git"	false
+"://::git"	false
+"@::git"	false
+":::git"	false
+"/::git"	false
+"-::git"	false
+"git::git"	false
+" ::git"	false
+"ext://git"	false
+"https://git"	true
+"SSH://git"	true
+"file://git"	false
+"::://git"	false
+"://://git"	false
+"@://git"	false
+":://git"	false
+"/://git"	false
+"-://git"	false
+"git://git"	true
+" ://git"	false
+"ext@git"	false
+"https@git"	false
+"SSH@git"	false
+"file@git"	false
+"::@git"	false
+"://@git"	false
+"@@git"	false
+":@git"	false
+"/@git"	false
+"-@git"	false
+"git@git"	false
+" @git"	false
+"ext:git"	false
+"https:git"	false
+"SSH:git"	false
+"file:git"	false
+":::git"	false
+"://:git"	false
+"@:git"	false
+"::git"	false
+"/:git"	false
+"-:git"	false
+"git:git"	false
+" :git"	false
+"ext/git"	false
+"https/git"	false
+"SSH/git"	false
+"file/git"	false
+"::/git"	false
+":///git"	false
+"@/git"	false
+":/git"	false
+"//git"	false
+"-/git"	false
+"git/git"	false
+" /git"	false
+"ext-git"	false
+"https-git"	false
+"SSH-git"	false
+"file-git"	false
+"::-git"	false
+"://-git"	false
+"@-git"	false
+":-git"	false
+"/-git"	false
+"--git"	false
+"git-git"	false
+" -git"	false
+"extgitgit"	false
+"httpsgitgit"	false
+"SSHgitgit"	false
+"filegitgit"	false
+"::gitgit"	false
+"://gitgit"	false
+"@gitgit"	false
+":gitgit"	false
+"/gitgit"	false
+"-gitgit"	false
+"gitgitgit"	false
+" gitgit"	false
+"ext git"	false
+"https git"	false
+"SSH git"	false
+"file git"	false
+":: git"	false
+":// git"	false
+"@ git"	false
+": git"	false
+"/ git"	false
+"- git"	false
+"git git"	false
+"  git"	false
+"extext "	false
+"httpsext "	false
+"SSHext "	false
+"fileext "	false
+"::ext "	false
+"://ext "	false
+"@ext "	false
+":ext "	false
+"/ext "	false
+"-ext "	false
+"gitext "	false
+" ext "	false
+"exthttps "	false
+"httpshttps "	false
+"SSHhttps "	false
+"filehttps "	false
+"::https "	false
+"://https "	false
+"@https "	false
+":https "	false
+"/https "	false
+"-https "	false
+"githttps "	false
+" https "	false
+"extSSH "	false
+"httpsSSH "	false
+"SSHSSH "	false
+"fileSSH "	false
+"::SSH "	false
+"://SSH "	false
+"@SSH "	false
+":SSH "	false
+"/SSH "	false
+"-SSH "	false
+"gitSSH "	false
+" SSH "	false
+"extfile "	false
+"httpsfile "	false
+"SSHfile "	false
+"filefile "	false
+"::file "	false
+"://file "	false
+"@file "	false
+":file "	false
+"/file "	false
+"-file "	false
+"gitfile "	false
+" file "	false
+"ext:: "	false
+"https:: "	false
+"SSH:: "	false
+"file:: "	false
+":::: "	false
+"://:: "	false
+"@:: "	false
+"::: "	false
+"/:: "	false
+"-:: "	false
+"git:: "	false
+" :: "	false
+"ext:// "	false
+"https:// "	true
+"SSH:// "	true
+"file:// "	false
+":::// "	false
+"://:// "	false
+"@:// "	false
+"::// "	false
+"/:// "	false
+"-:// "	false
+"git:// "	true
+" :// "	false
+"ext@ "	false
+"https@ "	false
+"SSH@ "	false
+"file@ "	false
+"::@ "	false
+"://@ "	false
+"@@ "	false
+":@ "	false
+"/@ "	false
+"-@ "	false
+"git@ "	false
+" @ "	false
+"ext: "	false
+"https: "	false
+"SSH: "	false
+"file: "	false
+"::: "	false
+"://: "	false
+"@: "	false
+":: "	false
+"/: "	false
+"-: "	false
+"git: "	false
+" : "	false
+"ext/ "	false
+"https/ "	false
+"SSH/ "	false
+"file/ "	false
+"::/ "	false
+":/// "	false
+"@/ "	false
+":/ "	false
+"// "	false
+"-/ "	false
+"git/ "	false
+" / "	false
+"ext- "	false
+"https- "	false
+"SSH- "	false
+"file- "	false
+"::- "	false
+"://- "	false
+"@- "	false
+":- "	false
+"/- "	false
+"-- "	false
+"git- "	false
+" - "	false
+"extgit "	false
+"httpsgit "	false
+"SSHgit "	false
+"filegit "	false
+"::git "	false
+"://git "	false
+"@git "	false
+":git "	false
+"/git "	false
+"-git "	false
+"gitgit "	false
+" git "	false
+"ext  "	false
+"https  "	false
+"SSH  "	false
+"file  "	false
+"::  "	false
+"://  "	false
+"@  "	false
+":  "	false
+"/  "	false
+"-  "	false
+"git  "	false
+"   "	false
+"extextextext"	false
+" httpsextext"	false
+"gitfileextext"	false
+"-://extext"	false
+"/:extext"	false
+":-extext"	false
+"@ extext"	false
+"://httpshttpsext"	false
+"::filehttpsext"	false
+"file://httpsext"	false
+"SSH:httpsext"	false
+"https-httpsext"	false
+"ext httpsext"	false
+" extSSHext"	false
+"gitSSHSSHext"	false
+"-::SSHext"	false
+"/@SSHext"	false
+":/SSHext"	false
+"@gitSSHext"	false
+"://extfileext"	false
+"::SSHfileext"	false
+"file::fileext"	false
+"SSH@fileext"	false
+"https/fileext"	false
+"extgitfileext"	false
+"  fileext"	false
+"githttps::ext"	false
+"-file::ext"	false
+"/://::ext"	false
+"::::ext"	false
+"@-::ext"	false
+":// ::ext"	false
+"::https://ext"	false
+"filefile://ext"	false
+"SSH://://ext"	true
+"https:://ext"	false
+"ext-://ext"	false
+" git://ext"	true
+"gitext@ext"	false
+"-SSH@ext"	false
+"/::@ext"	false
+":@@ext"	false
+"@/@ext"	false
+"://git@ext"	false
+"::ext:ext"	false
+"fileSSH:ext"	false
+"SSH:::ext"	false
+"https@:ext"	true
+"ext/:ext"	false
+" -:ext"	false
+"git :ext"	false
+"-https/ext"	false
+"/file/ext"	false
+"::///ext"	false
+"@:/ext"	false
+"://-/ext"	false
+":: /ext"	false
+"filehttps-ext"	false
+"SSHfile-ext"	false
+"https://-ext"	true
+"ext:-ext"	false
+" /-ext"	false
+"gitgit-ext"	false
+"-extgitext"	false
+"/SSHgitext"	false
+":::gitext"	false
+"@@gitext"	false
+":///gitext"	false
+"::gitgitext"	false
+"fileext ext"	false
+"SSHSSH ext"	false
+"https:: ext"	false
+"ext@ ext"	false
+" : ext"	false
+"git- ext"	false
+"-  ext"	false
+"/httpsexthttps"	false
+":fileexthttps"	false
+"@://exthttps"	false
+"://:exthttps"	false
+"::-exthttps"	false
+"file exthttps"	false
+"SSHhttpshttpshttps"	false
+"httpsfilehttpshttps"	false
+"ext://httpshttps"	false
+" @httpshttps"	false
+"git/httpshttps"	false
+"-githttpshttps"	false
+"/extSSHhttps"	false
+":SSHSSHhttps"	false
+"@::SSHhttps"	false
+"://@SSHhttps"	false
+"::/SSHhttps"	false
+"filegitSSHhttps"	false
+"SSHextfilehttps"	false
+"httpsSSHfilehttps"	false
+"ext::filehttps"	false
+" ://filehttps"	false
+"git:filehttps"	false
+"--filehttps"	false
+"/ filehttps"	false
+":https::https"	false
+"@file::https"	false
+"://://::https"	false
+":::::https"	false
+"file-::https"	false
+"SSH ::https"	false
+"httpshttps://https"	false
+"extfile://https"	false
+" ::://https"	false
+"git@://https"	false
+"-/://https"	false
+"/git://https"	false
+":ext@https"	false
+"@SSH@https"	false
+"://::@https"	false
+"::@@https"	false
+"file/@https"	false
+"SSHgit@https"	false
+"httpsext:https"	false
+"extSSH:https"	false
+" file:https"	false
+"git://:https"	true
+"-::https"	false
+"/-:https"	false
+": :https"	false
+"@https/https"	false
+"://file/https"	false
+":::///https"	false
+"file:/https"	false
+"SSH-/https"	false
+"https /https"	false
+"exthttps-https"	false
+" SSH-https"	false
+"git::-https"	false
+"-@-https"	false
+"//-https"	false
+":git-https"	false
+"@extgithttps"	false
+"://SSHgithttps"	false
+"::::githttps"	false
+"file@githttps"	false
+"SSH/githttps"	false
+"httpsgitgithttps"	false
+"extext https"	false
+" https https"	false
+"gitfile https"	false
+"-:// https"	false
+"/: https"	false
+":- https"	false
+"@  https"	false
+"://httpsextSSH"	false
+"::fileextSSH"	false
+"file://extSSH"	false
+"SSH:extSSH"	false
+"https-extSSH"	false
+"ext extSSH"	false
+" exthttpsSSH"	false
+"gitSSHhttpsSSH"	false
+"-::httpsSSH"	false
+"/@httpsSSH"	false
+":/httpsSSH"	false
+"@githttpsSSH"	false
+"://extSSHSSH"	false
+"::SSHSSHSSH"	false
+"file::SSHSSH"	false
+"SSH@SSHSSH"	false
+"https/SSHSSH"	false
+"extgitSSHSSH"	false
+"  SSHSSH"	false
+"githttpsfileSSH"	false
+"-filefileSSH"	false
+"/://fileSSH"	false
+"::fileSSH"	false
+"@-fileSSH"	false
+":// fileSSH"	false
+"::https::SSH"	false
+"filefile::SSH"	false
+"SSH://::SSH"	true
+"https:::SSH"	false
+"ext-::SSH"	false
+" git::SSH"	false
+"gitext://SSH"	false
+"-SSH://SSH"	false
+"/::://SSH"	false
+":@://SSH"	false
+"@/://SSH"	false
+"://git://SSH"	false
+"::ext@SSH"	false
+"fileSSH@SSH"	false
+"SSH::@SSH"	false
+"https@@SSH"	false
+"ext/@SSH"	false
+" -@SSH"	false
+"git @SSH"	false
+"-https:SSH"	false
+"/file:SSH"	false
+":://:SSH"	false
+"@::SSH"	false
+"://-:SSH"	false
+":: :SSH"	false
+"filehttps/SSH"	false
+"SSHfile/SSH"	false
+"https:///SSH"	true
+"ext:/SSH"	false
+" //SSH"	false
+"gitgit/SSH"	false
+"-ext-SSH"	false
+"/SSH-SSH"	false
+":::-SSH"	false
+"@@-SSH"	false
+":///-SSH"	false
+"::git-SSH"	false
+"fileextgitSSH"	false
+"SSHSSHgitSSH"	false
+"https::gitSSH"	false
+"ext@gitSSH"	false
+" :gitSSH"	false
+"git-gitSSH"	false
+"- gitSSH"	false
+"/https SSH"	false
+":file SSH"	false
+"@:// SSH"	false
+"://: SSH"	false
+"::- SSH"	false
+"file  SSH"	false
+"SSHhttpsextfile"	false
+"httpsfileextfile"	false
+"ext://extfile"	false
+" @extfile"	false
+"git/extfile"	false
+"-gitextfile"	false
+"/exthttpsfile"	false
+":SSHhttpsfile"	false
+"@::httpsfile"	false
+"://@httpsfile"	false
+"::/httpsfile"	false
+"filegithttpsfile"	false
+"SSHextSSHfile"	false
+"httpsSSHSSHfile"	false
+"ext::SSHfile"	false
+" ://SSHfile"	false
+"git:SSHfile"	false
+"--SSHfile"	false
+"/ SSHfile"	false
+":httpsfilefile"	false
+"@filefilefile"	false
+"://://filefile"	false
+":::filefile"	false
+"file-filefile"	false
+"SSH filefile"	false
+"httpshttps::file"	false
+"extfile::file"	false
+" ::::file"	false
+"git@::file"	true
+"-/::file"	false
+"/git::file"	false
+":ext://file"	false
+"@SSH://file"	false
+"://::://file"	false
+"::@://file"	false
+"file/://file"	false
+"SSHgit://file"	false
+"httpsext@file"	false
+"extSSH@file"	false
+" file@file"	false
+"git://@file"	true
+"-:@file"	false
+"/-@file"	false
+": @file"	false
+"@https:file"	false
+"://file:file"	false
+"::://:file"	false
+"file::file"	false
+"SSH-:file"	false
+"https :file"	false
+"exthttps/file"	false
+" SSH/file"	false
+"git::/file"	false
+"-@/file"	false
+"///file"	false
+":git/file"	false
+"@ext-file"	false
+"://SSH-file"	false
+"::::-file"	false
+"file@-file"	false
+"SSH/-file"	false
+"httpsgit-file"	false
+"extextgitfile"	false
+" httpsgitfile"	false
+"gitfilegitfile"	false
+"-://gitfile"	false
+"/:gitfile"	false
+":-gitfile"	false
+"@ gitfile"	false
+"://https file"	false
+"::file file"	false
+"file:// file"	false
+"SSH: file"	false
+"https- file"	false
+"ext  file"	false
+" extext::"	false
+"gitSSHext::"	false
+"-::ext::"	false
+"/@ext::"	true
+":/ext::"	false
+"@gitext::"	false
+"://exthttps::"	false
+"::SSHhttps::"	false
+"file::https::"	false
+"SSH@https::"	true
+"https/https::"	false
+"extgithttps::"	false
+"  https::"	false
+"githttpsSSH::"	false
+"-fileSSH::"	false
+"/://SSH::"	false
+"::SSH::"	false
+"@-SSH::"	false
+":// SSH::"	false
+"::httpsfile::"	false
+"filefilefile::"	false
+"SSH://file::"	true
+"https:file::"	false
+"ext-file::"	false
+" gitfile::"	false
+"gitext::::"	false
+"-SSH::::"	false
+"/::::::"	false
+":@::::"	true
+"@/::::"	false
+"://git::::"	false
+"::ext://::"	false
+"fileSSH://::"	false
+"SSH::://::"	false
+"https@://::"	false
+"ext/://::"	false
+" -://::"	false
+"git ://::"	false
+"-https@::"	false
+"/file@::"	true
+":://@::"	false
+"@:@::"	false
+"://-@::"	false
+":: @::"	true
+"filehttps:::"	false
+"SSHfile:::"	false
+"https://:::"	true
+"ext::::"	false
+" /:::"	false
+"gitgit:::"	false
+"-ext/::"	false
+"/SSH/::"	false
+":::/::"	false
+"@@/::"	false
+":////::"	false
+"::git/::"	false
+"fileext-::"	false
+"SSHSSH-::"	false
+"https::-::"	false
+"ext@-::"	true
+" :-::"	false
+"git--::"	false
+"- -::"	false
+"/httpsgit::"	false
+":filegit::"	false
+"@://git::"	false
+"://:git::"	false
+"::-git::"	false
+"file git::"	false
+"SSHhttps ::"	false
+"httpsfile ::"	false
+"ext:// ::"	false
+" @ ::"	false
+"git/ ::"	false
+"-git ::"	false
+"/extext://"	false
+":SSHext://"	false
+"@::ext://"	false
+"://@ext://"	false
+"::/ext://"	false
+"filegitext://"	false
+"SSHexthttps://"	false
+"httpsSSHhttps://"	false
+"ext::https://"	false
+" ://https://"	false
+"git:https://"	false
+"--https://"	false
+"/ https://"	false
+":httpsSSH://"	false
+"@fileSSH://"	false
+"://://SSH://"	false
+":::SSH://"	false
+"file-SSH://"	false
+"SSH SSH://"	false
+"httpshttpsfile://"	false
+"extfilefile://"	false
+" ::file://"	false
+"git@file://"	false
+"-/file://"	false
+"/gitfile://"	false
+":ext::://"	false
+"@SSH::://"	false
+"://::::://"	false
+"::@::://"	false
+"file/::://"	false
+"SSHgit::://"	false
+"httpsext://://"	false
+"extSSH://://"	false
+" file://://"	false
+"git://://://"	true
+"-:://://"	false
+"/-://://"	false
+": ://://"	false
+"@https@://"	false
+"://file@://"	false
+"::://@://"	false
+"file:@://"	false
+"SSH-@://"	false
+"https @://"	false
+"exthttps:://"	false
+" SSH:://"	false
+"git:::://"	false
+"-@:://"	false
+"//:://"	false
+":git:://"	false
+"@ext/://"	false
+"://SSH/://"	false
+"::::/://"	false
+"file@/://"	false
+"SSH//://"	false
+"httpsgit/://"	false
+"extext-://"	false
+" https-://"	false
+"gitfile-://"	false
+"-://-://"	false
+"/:-://"	false
+":--://"	false
+"@ -://"	false
+"://httpsgit://"	false
+"::filegit://"	false
+"file://git://"	false
+"SSH:git://"	false
+"https-git://"	false
+"ext git://"	false
+" ext ://"	false
+"gitSSH ://"	false
+"-:: ://"	false
+"/@ ://"	false
+":/ ://"	false
+"@git ://"	false
+"://extext@"	false
+"::SSHext@"	false
+"file::ext@"	false
+"SSH@ext@"	false
+"https/ext@"	false
+"extgitext@"	false
+"  ext@"	false
+"githttpshttps@"	false
+"-filehttps@"	false
+"/://https@"	false
+"::https@"	false
+"@-https@"	false
+":// https@"	false
+"::httpsSSH@"	false
+"filefileSSH@"	false
+"SSH://SSH@"	true
+"https:SSH@"	false
+"ext-SSH@"	false
+" gitSSH@"	false
+"gitextfile@"	false
+"-SSHfile@"	false
+"/::file@"	false
+":@file@"	false
+"@/file@"	false
+"://gitfile@"	false
+"::ext::@"	false
+"fileSSH::@"	false
+"SSH::::@"	false
+"https@::@"	true
+"ext/::@"	false
+" -::@"	false
+"git ::@"	false
+"-https://@"	false
+"/file://@"	false
+":://://@"	false
+"@:://@"	false
+"://-://@"	false
+":: ://@"	false
+"filehttps@@"	false
+"SSHfile@@"	false
+"https://@@"	true
+"ext:@@"	false
+" /@@"	false
+"gitgit@@"	false
+"-ext:@"	false
+"/SSH:@"	false
+"::::@"	false
+"@@:@"	false
+":///:@"	false
+"::git:@"	false
+"fileext/@"	false
+"SSHSSH/@"	false
+"https::/@"	false
+"ext@/@"	false
+" :/@"	false
+"git-/@"	false
+"- /@"	false
+"/https-@"	false
+":file-@"	false
+"@://-@"	false
+"://:-@"	false
+"::--@"	false
+"file -@"	false
+"SSHhttpsgit@"	false
+"httpsfilegit@"	false
+"ext://git@"	false
+" @git@"	false
+"git/git@"	false
+"-gitgit@"	false
+"/ext @"	false
+":SSH @"	false
+"@:: @"	false
+"://@ @"	false
+"::/ @"	false
+"filegit @"	false
+"SSHextext:"	false
+"httpsSSHext:"	false
+"ext::ext:"	false
+" ://ext:"	false
+"git:ext:"	false
+"--ext:"	false
+"/ ext:"	false
+":httpshttps:"	false
+"@filehttps:"	false
+"://://https:"	false
+":::https:"	false
+"file-https:"	false
+"SSH https:"	false
+"httpshttpsSSH:"	false
+"extfileSSH:"	false
+" ::SSH:"	false
+"git@SSH:"	true
+"-/SSH:"	false
+"/gitSSH:"	false
+":extfile:"	false
+"@SSHfile:"	false
+"://::file:"	false
+"::@file:"	true
+"file/file:"	false
+"SSHgitfile:"	false
+"httpsext:::"	false
+"extSSH:::"	false
+" file:::"	false
+"git://:::"	true
+"-::::"	false
+"/-:::"	false
+": :::"	false
+"@https://:"	false
+"://file://:"	false
+"::://://:"	false
+"file:://:"	false
+"SSH-://:"	false
+"https ://:"	false
+"exthttps@:"	true
+" SSH@:"	true
+"git::@:"	false
+"-@@:"	false
+"//@:"	true
+":git@:"	true
+"@ext::"	false
+"://SSH::"	false
+"::::::"	false
+"file@::"	true
+"SSH/::"	false
+"httpsgit::"	false
+"extext/:"	false
+" https/:"	false
+"gitfile/:"	false
+"-:///:"	false
+"/:/:"	false
+":-/:"	false
+"@ /:"	false
+"://https-:"	false
+"::file-:"	false
+"file://-:"	false
+"SSH:-:"	false
+"https--:"	false
+"ext -:"	false
+" extgit:"	false
+"gitSSHgit:"	false
+"-::git:"	false
+"/@git:"	true
+":/git:"	false
+"@gitgit:"	false
+"://ext :"	false
+"::SSH :"	false
+"file:: :"	false
+"SSH@ :"	true
+"https/ :"	false
+"extgit :"	false
+"   :"	false
+"githttpsext/"	false
+"-fileext/"	false
+"/://ext/"	false
+"::ext/"	false
+"@-ext/"	false
+":// ext/"	false
+"::httpshttps/"	false
+"filefilehttps/"	false
+"SSH://https/"	true
+"https:https/"	false
+"ext-https/"	false
+" githttps/"	false
+"gitextSSH/"	false
+"-SSHSSH/"	false
+"/::SSH/"	false
+":@SSH/"	false
+"@/SSH/"	false
+"://gitSSH/"	false
+"::extfile/"	false
+"fileSSHfile/"	false
+"SSH::file/"	false
+"https@file/"	false
+"ext/file/"	false
+" -file/"	false
+"git file/"	false
+"-https::/"	false
+"/file::/"	false
+":://::/"	false
+"@:::/"	false
+"://-::/"	false
+":: ::/"	false
+"filehttps:///"	false
+"SSHfile:///"	false
+"https://:///"	true
+"ext::///"	false
+" /:///"	false
+"gitgit:///"	false
+"-ext@/"	false
+"/SSH@/"	false
+":::@/"	false
+"@@@/"	false
+":///@/"	false
+"::git@/"	false
+"fileext:/"	false
+"SSHSSH:/"	false
+"https:::/"	false
+"ext@:/"	true
+" ::/"	false
+"git-:/"	false
+"- :/"	false
+"/https//"	false
+":file//"	false
+"@:////"	false
+"://://"	false
+"::-//"	false
+"file //"	false
+"SSHhttps-/"	false
+"httpsfile-/"	false
+"ext://-/"	false
+" @-/"	false
+"git/-/"	false
+"-git-/"	false
+"/extgit/"	false
+":SSHgit/"	false
+"@::git/"	false
+"://@git/"	false
+"::/git/"	false
+"filegitgit/"	false
+"SSHext /"	false
+"httpsSSH /"	false
+"ext:: /"	false
+" :// /"	false
+"git: /"	false
+"-- /"	false
+"/  /"	false
+":httpsext-"	false
+"@fileext-"	false
+"://://ext-"	false
+":::ext-"	false
+"file-ext-"	false
+"SSH ext-"	false
+"httpshttpshttps-"	false
+"extfilehttps-"	false
+" ::https-"	false
+"git@https-"	false
+"-/https-"	false
+"/githttps-"	false
+":extSSH-"	false
+"@SSHSSH-"	false
+"://::SSH-"	false
+"::@SSH-"	false
+"file/SSH-"	false
+"SSHgitSSH-"	false
+"httpsextfile-"	false
+"extSSHfile-"	false
+" filefile-"	false
+"git://file-"	true
+"-:file-"	false
+"/-file-"	false
+": file-"	false
+"@https::-"	false
+"://file::-"	false
+"::://::-"	false
+"file:::-"	false
+"SSH-::-"	false
+"https ::-"	false
+"exthttps://-"	false
+" SSH://-"	true
+"git::://-"	false
+"-@://-"	false
+"//://-"	false
+":git://-"	false
+"@ext@-"	false
+"://SSH@-"	false
+"::::@-"	false
+"file@@-"	false
+"SSH/@-"	false
+"httpsgit@-"	false
+"extext:-"	false
+" https:-"	false
+"gitfile:-"	false
+"-://:-"	false
+"/::-"	false
+":-:-"	false
+"@ :-"	false
+"://https/-"	false
+"::file/-"	false
+"file:///-"	false
+"SSH:/-"	false
+"https-/-"	false
+"ext /-"	false
+" ext--"	false
+"gitSSH--"	false
+"-::--"	false
+"/@--"	false
+":/--"	false
+"@git--"	false
+"://extgit-"	false
+"::SSHgit-"	false
+"file::git-"	false
+"SSH@git-"	false
+"https/git-"	false
+"extgitgit-"	false
+"  git-"	false
+"githttps -"	false
+"-file -"	false
+"/:// -"	false
+":: -"	false
+"@- -"	false
+"://  -"	false
+"::httpsextgit"	false
+"filefileextgit"	false
+"SSH://extgit"	true
+"https:extgit"	false
+"ext-extgit"	false
+" gitextgit"	false
+"gitexthttpsgit"	false
+"-SSHhttpsgit"	false
+"/::httpsgit"	false
+":@httpsgit"	false
+"@/httpsgit"	false
+"://githttpsgit"	false
+"::extSSHgit"	false
+"fileSSHSSHgit"	false
+"SSH::SSHgit"	false
+"https@SSHgit"	false
+"ext/SSHgit"	false
+" -SSHgit"	false
+"git SSHgit"	false
+"-httpsfilegit"	false
+"/filefilegit"	false
+":://filegit"	false
+"@:filegit"	false
+"://-filegit"	false
+":: filegit"	false
+"filehttps::git"	false
+"SSHfile::git"	false
+"https://::git"	true
+"ext:::git"	false
+" /::git"	false
+"gitgit::git"	false
+"-ext://git"	false
+"/SSH://git"	false
+":::://git"	false
+"@@://git"	false
+":///://git"	false
+"::git://git"	false
+"fileext@git"	false
+"SSHSSH@git"	false
+"https::@git"	false
+"ext@@git"	false
+" :@git"	false
+"git-@git"	false
+"- @git"	false
+"/https:git"	false
+":file:git"	false
+"@://:git"	false
+"://::git"	false
+"::-:git"	false
+"file :git"	false
+"SSHhttps/git"	false
+"httpsfile/git"	false
+"ext:///git"	false
+" @/git"	false
+"git//git"	false
+"-git/git"	false
+"/ext-git"	false
+":SSH-git"	false
+"@::-git"	false
+"://@-git"	false
+"::/-git"	false
+"filegit-git"	false
+"SSHextgitgit"	false
+"httpsSSHgitgit"	false
+"ext::gitgit"	false
+" ://gitgit"	false
+"git:gitgit"	false
+"--gitgit"	false
+"/ gitgit"	false
+":https git"	false
+"@file git"	false
+"://:// git"	false
+"::: git"	false
+"file- git"	false
+"SSH  git"	false
+"httpshttpsext "	false
+"extfileext "	false
+" ::ext "	false
+"git@ext "	false
+"-/ext "	false
+"/gitext "	false
+":exthttps "	false
+"@SSHhttps "	false
+"://::https "	false
+"::@https "	false
+"file/https "	false
+"SSHgithttps "	false
+"httpsextSSH "	false
+"extSSHSSH "	false
+" fileSSH "	false
+"git://SSH "	true
+"-:SSH "	false
+"/-SSH "	false
+": SSH "	false
+"@httpsfile "	false
+"://filefile "	false
+"::://file "	false
+"file:file "	false
+"SSH-file "	false
+"https file "	false
+"exthttps:: "	false
+" SSH:: "	false
+"git:::: "	false
+"-@:: "	false
+"//:: "	false
+":git:: "	false
+"@ext:// "	false
+"://SSH:// "	false
+":::::// "	false
+"file@:// "	false
+"SSH/:// "	false
+"httpsgit:// "	false
+"extext@ "	false
+" https@ "	false
+"gitfile@ "	false
+"-://@ "	false
+"/:@ "	false
+":-@ "	false
+"@ @ "	false
+"://https: "	false
+"::file: "	false
+"file://: "	false
+"SSH:: "	false
+"https-: "	false
+"ext : "	false
+" ext/ "	false
+"gitSSH/ "	false
+"-::/ "	false
+"/@/ "	false
+":// "	false
+"@git/ "	false
+"://ext- "	false
+"::SSH- "	false
+"file::- "	false
+"SSH@- "	false
+"https/- "	false
+"extgit- "	false
+"  - "	false
+"githttpsgit "	false
+"-filegit "	false
+"/://git "	false
+"::git "	false
+"@-git "	false
+":// git "	false
+"::https  "	false
+"filefile  "	false
+"SSH://  "	true
+"https:  "	false
+"ext-  "	false
+" git  "	false

@@ -42,6 +42,7 @@ internal/syncguard   the pre-pull checks the CLI and the MCP server share
 internal/diag        levelled diagnostics, always to stderr
 internal/version     formats the build's version string for display
 internal/workspace   reads the owner, collection and language from a clone's path
+internal/leanvec     test support: replays what the Lean models in proofs/ answer
 ```
 
 Internal imports, as `go list -f '{{.Imports}}'` reports them (test files
@@ -61,7 +62,7 @@ excluded):
 | `internal/git` | diag |
 | `internal/search` | safefs |
 | `internal/symbols` | safefs |
-| `internal/diag`, `internal/github`, `internal/graph`, `internal/safefs`, `internal/sanitize`, `internal/version`, `internal/workspace` | nothing internal |
+| `internal/diag`, `internal/github`, `internal/graph`, `internal/leanvec`, `internal/safefs`, `internal/sanitize`, `internal/version`, `internal/workspace` | nothing internal |
 
 `internal/mcp` does not reach `internal/engine` or `internal/tui`, so the
 MCP server does not link the Bubble Tea stack.

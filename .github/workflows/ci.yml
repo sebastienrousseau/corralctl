@@ -463,6 +463,14 @@ jobs:
           GOTOOLCHAIN: auto
         run: go run scripts/claims_check.go
 
+      # The theorems in proofs/ are about models. This fails when a model
+      # loses the Go function, the vectors or the test that tie it to the
+      # code; lean.yml checks the proofs themselves.
+      - name: Every proved model is still tied to its code
+        env:
+          GOTOOLCHAIN: auto
+        run: go run scripts/proof_check.go
+
       # pkg/ exists so a packager can find the recipe for a format without
       # reading the release pipeline, and that only holds while it is
       # complete. A directory of prose cannot notice that a new format

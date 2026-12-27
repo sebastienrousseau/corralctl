@@ -36,6 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lookup and search found the right thing on a fixed set of questions, and
   `docs/performance.md` records what the common operations cost.
 
+- `proofs/` holds Lean 4 proofs about the decisions that protect a user's work:
+  what may be deleted, pulled, published or shown to an agent, and where a
+  clone may go. Go tests replay what the proved models answer against the real
+  functions. `proofs/README.md` says what this covers and what it does not.
+
 ### Changed
 
 - A run that would bring a second forge into a workspace with the default

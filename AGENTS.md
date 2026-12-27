@@ -23,6 +23,7 @@ Nothing merges without these. All of them are reproducible locally.
 | Examples still compile | `make example-check` |
 | Install tree is correct | `make install-smoke` |
 | Complexity ceilings, baseline only shrinks | `make complexity-check` |
+| Proved models still match the code | `make proof-check` |
 
 Never edit `scripts/complexity_baseline.tsv` to make the complexity gate
 pass. It is regenerated only by `make complexity-update`, which records

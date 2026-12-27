@@ -38,7 +38,7 @@ LDFLAGS = -s -w \
 
 .PHONY: all build docs install uninstall install-smoke test test-race vet lint \
         clean format sbom-check sbom-fix example-check doc-check spdx-check pkg-check eval staticcheck race-hard bench claims-check bench-table size-check \
-        docs-lint help demo vuln-check check complexity-check complexity-update mutation mutation-refusals
+        docs-lint help demo vuln-check check complexity-check proof-check proofs complexity-update mutation mutation-refusals
 
 VHS ?= $(shell which vhs 2>/dev/null || echo /opt/homebrew/bin/vhs)
 
@@ -256,6 +256,19 @@ complexity-check:
 # entries.
 complexity-update:
 	go run scripts/complexity_check.go -update
+
+## proof-check: verify that each proved model is still tied to its Go code
+#
+# Needs no Lean. The replay itself runs with the ordinary tests.
+proof-check:
+	go run scripts/proof_check.go
+
+## proofs: build the Lean proofs and check the committed vectors
+#
+# Needs elan, which installs the Lean version in proofs/lean-toolchain.
+proofs: proof-check
+	cd proofs && lake build && ./.lake/build/bin/vectors
+	git diff --exit-code -- proofs/vectors
 
 ## pkg-check: verify pkg/ documents every distribution format built
 pkg-check:
