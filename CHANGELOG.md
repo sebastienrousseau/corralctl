@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.0.68] - 2026-12-26
+## [0.0.68] - 2026-12-27
 
 ### Added
 
@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `corralctl migrate` moves the clones in a workspace to another layout. It
   contacts no forge, checks every move before the first, needs `--yes`, and
   keeps linked worktrees working.
+- `--layout by-owner` gives each user or organisation a directory with the
+  default layout inside, such as `acme/Public/Go/tool`. `corralctl migrate
+  --layout by-owner` moves existing clones there. Runs without `--layout`
+  then follow it, and a profile with several owners starts with it.
 - `--layout by-forge` files clones as `Collection/Language/Host/Path`, so
   repositories of one name on two forges stay apart. Layout templates gain
   `{{.Host}}`, `{{.Namespace}}` and `{{.Path}}`.
@@ -36,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A run that would bring a second forge into a workspace with the default
   layout is refused before it clones anything, and names `corralctl migrate`.
   It used to fail one repository at a time as a target collision.
+- A run that would bring a second owner into a workspace with the default
+  layout is refused, and names `corralctl migrate --layout by-owner`. A
+  workspace that already mixes owners keeps working. Pass
+  `--layout '{{.Collection}}/{{.Bucket}}/{{.Name}}'` to mix them on purpose.
 - `--help` is styled, with examples and flags grouped. Errors keep their plain
   text.
 - The README leads with the cross-repository index and is under 300 lines. The
@@ -54,6 +62,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- In a layout that starts with the owner, the index, `exec`, `doctor` and the
+  workspace manifest took the owner for the visibility and the visibility for
+  the language, so `exec --visibility` and `--language` matched nothing.
 - `prune` and `corral_delete_repo` see uncommitted work in a clone's linked
   worktrees. They looked only at the main checkout, so a clone could be
   removed together with an agent's unsaved work in `.git/corral-worktrees`.

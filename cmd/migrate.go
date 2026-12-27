@@ -24,22 +24,27 @@ var migrateCmd = &cobra.Command{
 	Short: "Move existing clones to another layout",
 	Long: `Move the clones in a workspace to another layout.
 
-The default layout is Collection/Language/Name. It has no place for the
-hosting service, so owner/tool on GitHub and on GitLab would be the same
-directory, and clone refuses to mix two forges in it. The by-forge layout
-adds the host and the full path, nested groups included:
+The default layout is Collection/Language/Name. It has no place for the owner
+or the hosting service, so clone refuses to bring a second one into it. Two
+built-in layouts have:
 
-  Public/Go/github.com/acme/tool
-  Public/Go/gitlab.com/acme/platform/tool
+  by-owner   acme/Public/Go/tool
+  by-forge   Public/Go/gitlab.com/acme/platform/tool
+
+by-owner gives each user or organisation a directory with the default layout
+inside. by-forge also keeps apart an owner of one name on two services.
 
 migrate works from the clones on disk and contacts no forge. It checks every
 move before making the first: if two clones would share a directory, or a
 target exists, nothing moves. A clone outside the layout, or without a
 readable origin, stays where it is. Linked worktrees are kept working.
 
-Afterwards pass the same --layout to clone and plan, or set "layout" in the
-configuration, or the next run moves the clones back.`,
-	Example: `  corralctl migrate --dry-run
+clone and plan recognise a workspace arranged by owner. For any other layout
+pass the same --layout to them, or set "layout" in the configuration, or the
+next run moves the clones back. A template can use Collection, Bucket,
+Visibility, Language, Host, Namespace, Owner, Path, Name and FullName.`,
+	Example: `  corralctl migrate --layout by-owner --dry-run
+  corralctl migrate --dry-run
   corralctl migrate --yes
   corralctl migrate ~/Code --layout '{{.Host}}/{{.Path}}' --dry-run`,
 	Args: cobra.MaximumNArgs(1),
@@ -85,7 +90,7 @@ func printLayoutMoves(moves []engine.LayoutMove) {
 
 func init() {
 	migrateCmd.Flags().StringVar(&migrateLayout, "layout", engine.ByForgeLayout,
-		"layout to move to: by-forge, or a template using Collection, Bucket, Host, Namespace, Path or Name")
+		"layout to move to: by-owner, by-forge, or a template")
 	migrateCmd.Flags().StringVar(&migrateOutput, "output", "text", "output format: text or json")
 	migrateCmd.Flags().BoolVarP(&assumeYes, "yes", "y", false, "move the clones")
 	rootCmd.AddCommand(migrateCmd)

@@ -90,7 +90,11 @@ func TestManifestRowsAreData(t *testing.T) {
 	base := t.TempDir()
 	dir := makeClone(t, base, "Public/Go/a", "https://user:secret@github.com/acme/a.git")
 	makeClone(t, base, "loose", "/srv/git/loose.git")
+	makeClone(t, base, "beta/Private/Rust/b", "https://github.com/beta/b.git")
 	got := string(renderManifest(base))
+	if !strings.Contains(got, "| `Rust` | `Private` |") {
+		t.Errorf("a clone filed by owner lost its language or visibility:\n%s", got)
+	}
 	if strings.Contains(got, "secret") || !strings.Contains(got, "`github.com/acme/a`") || !strings.Contains(got, "| `loose` |  |  |  |") {
 		t.Errorf("manifest:\n%s", got)
 	}

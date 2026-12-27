@@ -32,3 +32,4 @@ the decision was made on a weaker basis than it appeared.
 | [0007](0007-three-transports-one-command-line.md) | stdio, Streamable HTTP and SSE from one command line | Accepted |
 | [0008](0008-by-forge-layout.md) | The default layout stays, and a second forge gets its own | Accepted |
 | [0009](0009-isolation-for-agents.md) | Linked worktrees by default, shared clones when asked | Accepted |
+| [0010](0010-by-owner-layout.md) | Each owner gets a directory when a workspace has several | Accepted |

@@ -19,7 +19,7 @@ WORKERS="$("${BASH_SOURCE[0]%/*}/mutation_workers.sh")"
 # package, then the files in it to mutate.
 TARGETS=(
   "internal/mcp mutations_delete.go delete_pin.go mutations_worktree.go index_path.go"
-  "internal/engine migration.go migrate_layout.go layout_forge.go manifest.go"
+  "internal/engine migration.go migrate_layout.go layout_forge.go layout_owner.go manifest.go"
   "internal/git status.go git.go shared_clone.go worktree_work.go"
   "cmd worktree.go"
 )

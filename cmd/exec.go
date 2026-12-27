@@ -20,6 +20,7 @@ import (
 	"github.com/sebastienrousseau/corralctl/internal/diag"
 	"github.com/sebastienrousseau/corralctl/internal/engine"
 	gitutil "github.com/sebastienrousseau/corralctl/internal/git"
+	"github.com/sebastienrousseau/corralctl/internal/workspace"
 	"github.com/spf13/cobra"
 )
 
@@ -131,7 +132,7 @@ func reportNoExecRepos() {
 
 type localRepoInfo struct {
 	Path       string
-	Visibility string // lower-cased top-level collection: "public", "private", "work", "forks"
+	Visibility string // lower-cased collection: "public", "private", "work", "forks"
 	Language   string
 }
 
@@ -195,18 +196,11 @@ func findLocalRepos(baseDir string) ([]localRepoInfo, error) {
 			repoDir := path
 			rel, err := filepath.Rel(baseDir, repoDir)
 			if err == nil {
-				parts := strings.Split(filepath.ToSlash(rel), "/")
-				var vis, lang string
-				if len(parts) >= 3 {
-					vis = strings.ToLower(parts[0])
-					lang = strings.ToLower(parts[1])
-				} else if len(parts) == 2 {
-					lang = strings.ToLower(parts[0])
-				}
+				place := workspace.Locate(filepath.ToSlash(rel))
 				repos = append(repos, localRepoInfo{
 					Path:       repoDir,
-					Visibility: vis,
-					Language:   lang,
+					Visibility: strings.ToLower(place.Collection),
+					Language:   strings.ToLower(place.Language),
 				})
 			}
 			return filepath.SkipDir

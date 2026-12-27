@@ -13,11 +13,12 @@ import (
 	"unicode/utf8"
 
 	"github.com/sebastienrousseau/corralctl/internal/github"
+	"github.com/sebastienrousseau/corralctl/internal/workspace"
 )
 
 const (
 	defaultLayout          = "{{.Collection}}/{{.Bucket}}/{{.Name}}"
-	searchLayout           = "{{.Owner}}/{{.Collection}}/{{.Bucket}}/{{.Name}}"
+	byOwnerTemplate        = "{{.Owner}}/" + defaultLayout
 	maxLayoutTemplateBytes = 4096
 )
 
@@ -30,7 +31,7 @@ func effectiveLayout(opts RunOptions) string {
 		return opts.Layout
 	}
 	if isSearchOwner(opts.Owner) {
-		return searchLayout
+		return ByOwnerLayout
 	}
 	return defaultLayout
 }
@@ -96,7 +97,7 @@ func repositoryCollection(repo github.Repo) string {
 // ResolveLayoutPath constructs the canonical destination directory path for an adopted
 // or relocated repository according to the collection, language ecosystem, and repository name.
 func ResolveLayoutPath(baseDir, collection, language, repoName string) string {
-	col := canonicalCollectionName(collection)
+	col := workspace.Collection(collection)
 	if col == "" {
 		trimmed := strings.TrimSpace(collection)
 		if trimmed == "" {
@@ -119,24 +120,11 @@ func ResolveLayoutPath(baseDir, collection, language, repoName string) string {
 	return target
 }
 
-// collections are the top-level directories of the default layout, in
-// the order a migration creates them.
-var collections = []string{"Public", "Private", "Work", "Forks"}
-
 // Collections returns the top-level directories of the default layout:
 // Public, Private, Work and Forks. The returned slice is a copy, so a
 // caller may modify it.
 func Collections() []string {
-	return append([]string(nil), collections...)
-}
-
-func canonicalCollectionName(name string) string {
-	for _, collection := range collections {
-		if strings.EqualFold(name, collection) {
-			return collection
-		}
-	}
-	return ""
+	return workspace.Collections()
 }
 
 func evaluateLayout(layoutTpl string, repo github.Repo, owner string) (string, error) {
@@ -161,8 +149,11 @@ func parseLayoutTemplate(layout string) (*template.Template, error) {
 	if len(layout) > maxLayoutTemplateBytes {
 		return nil, fmt.Errorf("layout template exceeds %d bytes", maxLayoutTemplateBytes)
 	}
-	if layout == ByForgeLayout {
+	switch layout {
+	case ByForgeLayout:
 		layout = byForgeTemplate
+	case ByOwnerLayout:
+		layout = byOwnerTemplate
 	}
 	return template.New("layout").Parse(layout)
 }

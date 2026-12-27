@@ -1,21 +1,25 @@
 
   Move the clones in a workspace to another layout.
 
-  The default layout is Collection/Language/Name. It has no place for the
-  hosting service, so owner/tool on GitHub and on GitLab would be the same
-  directory, and clone refuses to mix two forges in it. The by-forge layout
-  adds the host and the full path, nested groups included:
+  The default layout is Collection/Language/Name. It has no place for the owner
+  or the hosting service, so clone refuses to bring a second one into it. Two
+  built-in layouts have:
 
-    Public/Go/github.com/acme/tool
-    Public/Go/gitlab.com/acme/platform/tool
+    by-owner   acme/Public/Go/tool
+    by-forge   Public/Go/gitlab.com/acme/platform/tool
+
+  by-owner gives each user or organisation a directory with the default layout
+  inside. by-forge also keeps apart an owner of one name on two services.
 
   migrate works from the clones on disk and contacts no forge. It checks every
   move before making the first: if two clones would share a directory, or a
   target exists, nothing moves. A clone outside the layout, or without a
   readable origin, stays where it is. Linked worktrees are kept working.
 
-  Afterwards pass the same --layout to clone and plan, or set "layout" in the
-  configuration, or the next run moves the clones back.
+  clone and plan recognise a workspace arranged by owner. For any other layout
+  pass the same --layout to them, or set "layout" in the configuration, or the
+  next run moves the clones back. A template can use Collection, Bucket,
+  Visibility, Language, Host, Namespace, Owner, Path, Name and FullName.
 
   USAGE
 
@@ -23,6 +27,7 @@
 
   EXAMPLES
 
+    corralctl migrate --layout by-owner --dry-run
     corralctl migrate --dry-run
     corralctl migrate --yes
     corralctl migrate ~/Code --layout '{{.Host}}/{{.Path}}' --dry-run
@@ -33,7 +38,7 @@
     --config      Profile configuration file
     -n --dry-run  Preview actions without making changes
     -h --help     Help for migrate
-    --layout      Layout to move to: by-forge, or a template using Collection, Bucket, Host, Namespace, Path or Name (by-forge)
+    --layout      Layout to move to: by-owner, by-forge, or a template (by-forge)
     --log-format  Diagnostic format on stderr: text or json (text)
     --log-level   Diagnostic verbosity on stderr: error, warn, info or debug (info)
     --output      Output format: text or json (text)

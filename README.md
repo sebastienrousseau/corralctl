@@ -206,9 +206,9 @@ The argument and the tests behind each of these are in the
   `.git/corral-state.json`, and a clone with nothing new is not pulled.
 - **Results go to stdout, diagnostics to stderr**, so `--output json` stays
   parseable.
-- **Two forges need `--layout by-forge`.** The default layout has no place for
-  the host, so a second forge in one workspace is refused until
-  `corralctl migrate` has made room for it.
+- **A second owner or forge needs its own layout.** The default has no place
+  for either, so it is refused until `corralctl migrate --layout by-owner`, or
+  `by-forge`, has made room for it.
 
 [The usage guide](https://docs.corrallib.com/usage/) explains each command,
 and `corralctl <command> --help` or its man page lists every flag. The

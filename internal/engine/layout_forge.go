@@ -13,6 +13,7 @@ import (
 
 	"github.com/sebastienrousseau/corralctl/internal/git"
 	"github.com/sebastienrousseau/corralctl/internal/github"
+	"github.com/sebastienrousseau/corralctl/internal/workspace"
 )
 
 // ByForgeLayout names the built-in layout that keeps repositories from
@@ -120,7 +121,7 @@ func refuseSecondForge(opts RunOptions, repos []github.Repo) error {
 			"and the default layout cannot tell two forges apart\n"+
 			"Preview the layout that can with `corralctl migrate --dry-run`, apply it with "+
 			"`corralctl migrate --yes`, then pass --layout %s. A different --base-dir also works",
-		hostList(listed), opts.BaseDir, hostList(others), ByForgeLayout)
+		nameList(listed), opts.BaseDir, nameList(others), ByForgeLayout)
 }
 
 // classicCloneHost is the forge host of a clone that sits where the classic
@@ -132,7 +133,7 @@ func classicCloneHost(baseDir, path string) string {
 		return ""
 	}
 	parts := strings.Split(filepath.ToSlash(rel), "/")
-	collection := canonicalCollectionName(parts[0])
+	collection := workspace.Collection(parts[0])
 	if len(parts) != 3 || !slices.Contains([]string{"Public", "Private", "Forks"}, collection) {
 		return ""
 	}
@@ -156,10 +157,10 @@ func forgeHost(host string) string {
 	return strings.TrimPrefix(strings.TrimPrefix(host, "altssh."), "ssh.")
 }
 
-func hostList(hosts map[string]bool) string {
-	names := make([]string, 0, len(hosts))
-	for host := range hosts {
-		names = append(names, host)
+func nameList(set map[string]bool) string {
+	names := make([]string, 0, len(set))
+	for name := range set {
+		names = append(names, name)
 	}
 	sort.Strings(names)
 	return strings.Join(names, ", ")

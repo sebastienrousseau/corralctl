@@ -41,6 +41,7 @@ internal/sanitize    bounds and de-fangs untrusted strings
 internal/syncguard   the pre-pull checks the CLI and the MCP server share
 internal/diag        levelled diagnostics, always to stderr
 internal/version     formats the build's version string for display
+internal/workspace   reads the owner, collection and language from a clone's path
 ```
 
 Internal imports, as `go list -f '{{.Imports}}'` reports them (test files
@@ -49,8 +50,8 @@ excluded):
 | Package | Imports (under `internal/`) |
 |---|---|
 | `cmd` | adopt, diag, discover, engine, forge, git, github, graph, mcp, mirror, search, tui, version |
-| `internal/engine` | diag, forge, git, github, syncguard, tui |
-| `internal/mcp` | adopt, diag, discover, forge, git, github, graph, safefs, sanitize, search, symbols, syncguard |
+| `internal/engine` | diag, forge, git, github, sanitize, syncguard, tui, workspace |
+| `internal/mcp` | adopt, diag, discover, forge, git, github, graph, safefs, sanitize, search, symbols, syncguard, workspace |
 | `internal/tui` | discover, git, github, graph, version |
 | `internal/adopt` | forge, git |
 | `internal/mirror` | engine, forge, git |
@@ -60,7 +61,7 @@ excluded):
 | `internal/git` | diag |
 | `internal/search` | safefs |
 | `internal/symbols` | safefs |
-| `internal/diag`, `internal/github`, `internal/graph`, `internal/safefs`, `internal/sanitize`, `internal/version` | nothing internal |
+| `internal/diag`, `internal/github`, `internal/graph`, `internal/safefs`, `internal/sanitize`, `internal/version`, `internal/workspace` | nothing internal |
 
 `internal/mcp` does not reach `internal/engine` or `internal/tui`, so the
 MCP server does not link the Bubble Tea stack.
@@ -190,7 +191,13 @@ language. The template is validated at flag-parse time so a typo fails
 before a paginated fetch, and the rendered path is rejected if it escapes
 the base directory.
 
-`by-forge` is the other built-in layout,
+`by-owner`, `{{.Owner}}/` before the default, gives each user or organisation
+a directory. A run without `--layout` follows whichever of the two the
+workspace has, and is refused when it would bring a second owner into the
+default. `internal/workspace` reads a clone's owner, collection and language
+back from its path. See [ADR-0010](adr/0010-by-owner-layout.md).
+
+`by-forge` is the third built-in layout,
 `{{.Collection}}/{{.Bucket}}/{{.Host}}/{{.Path}}`, for a workspace that holds
 more than one forge. The default has no place for the host, so a run that
 would bring a second forge into it is refused before anything is cloned.

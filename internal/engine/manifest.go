@@ -14,6 +14,7 @@ import (
 
 	"github.com/sebastienrousseau/corralctl/internal/diag"
 	"github.com/sebastienrousseau/corralctl/internal/sanitize"
+	"github.com/sebastienrousseau/corralctl/internal/workspace"
 )
 
 const (
@@ -115,10 +116,7 @@ func manifestRow(baseDir, path string) string {
 		rel = path
 	}
 	rel = filepath.ToSlash(rel)
-	var language, visibility string
-	if parts := strings.Split(rel, "/"); len(parts) >= 3 {
-		visibility, language = parts[0], parts[1]
-	}
+	place := workspace.Locate(rel)
 	// Host and path only: a remote URL may carry a credential.
 	var repository string
 	if origin, err := gitRemoteOrigin(path); err == nil {
@@ -127,7 +125,7 @@ func manifestRow(baseDir, path string) string {
 		}
 	}
 	return fmt.Sprintf("| %s | %s | %s | %s |\n",
-		manifestCell(rel), manifestCell(repository), manifestCell(language), manifestCell(visibility))
+		manifestCell(rel), manifestCell(repository), manifestCell(place.Language), manifestCell(place.Collection))
 }
 
 // manifestCell renders an untrusted name as a code span, with nothing in it

@@ -18,6 +18,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/sebastienrousseau/corralctl/internal/git"
 	"github.com/sebastienrousseau/corralctl/internal/github"
+	"github.com/sebastienrousseau/corralctl/internal/workspace"
 )
 
 func defaultRunOptions(baseDir string) RunOptions {
@@ -475,11 +476,11 @@ func TestCanonicalLanguageAndCollection(t *testing.T) {
 		t.Errorf("public collection = %q", got)
 	}
 	for _, name := range []string{"public", "PRIVATE", "Forks", "work"} {
-		if canonicalCollectionName(name) == "" {
-			t.Errorf("canonicalCollectionName(%q) was empty", name)
+		if workspace.Collection(name) == "" {
+			t.Errorf("Collection(%q) was empty", name)
 		}
 	}
-	if got := canonicalCollectionName("Clients"); got != "" {
+	if got := workspace.Collection("Clients"); got != "" {
 		t.Errorf("unknown collection = %q", got)
 	}
 
@@ -1484,8 +1485,8 @@ func TestSearchLayoutIncludesRepositoryOwner(t *testing.T) {
 	repo := github.Repo{Name: "shared", Owner: "second", FullName: "second/shared", Visibility: "Public", Language: "Go"}
 	opts := defaultRunOptions(t.TempDir())
 	opts.Owner = "topic:shared"
-	if got := effectiveLayout(opts); got != searchLayout {
-		t.Fatalf("effective layout = %q, want %q", got, searchLayout)
+	if got := effectiveLayout(opts); got != ByOwnerLayout {
+		t.Fatalf("effective layout = %q, want %q", got, ByOwnerLayout)
 	}
 	rel, err := evaluateLayout(effectiveLayout(opts), repo, opts.Owner)
 	if err != nil {

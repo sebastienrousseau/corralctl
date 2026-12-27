@@ -17,6 +17,7 @@ import (
 	"text/template"
 
 	"github.com/sebastienrousseau/corralctl/internal/git"
+	"github.com/sebastienrousseau/corralctl/internal/workspace"
 )
 
 // LayoutMove is one clone in a layout migration.
@@ -37,8 +38,43 @@ type LayoutMove struct {
 // template naming one is refused rather than rendered wrong.
 type migrationData struct {
 	layoutRemote
+	clone      string
 	Collection string
 	Bucket     string
+	language   string
+}
+
+// errNotOnDisk is about one clone, not the layout: the clone stays put.
+var errNotOnDisk = errors.New("only a forge's listing says which directory it belongs in")
+
+// Visibility is the collection when that says it, and otherwise what the
+// forge reported when the clone was last listed.
+func (d migrationData) Visibility() (string, error) {
+	if d.Collection == "Public" || d.Collection == "Private" {
+		return strings.ToLower(d.Collection), nil
+	}
+	private, known := RecordedVisibility(d.clone)
+	switch {
+	case !known:
+		return "", errNotOnDisk
+	case private:
+		return visibilityPrivate, nil
+	}
+	return visibilityPublic, nil
+}
+
+// Language is the language's name in lower case, as clone renders it. Web
+// holds sites in any language.
+func (d migrationData) Language() (string, error) {
+	switch d.Bucket {
+	case "Web":
+		return "", errNotOnDisk
+	case "Docker":
+		return "dockerfile", nil
+	case "Objective-Cpp":
+		return "objective-c++", nil
+	}
+	return strings.ToLower(d.language), nil
 }
 
 // Name is the repository's name as its remote URL spells it.
@@ -164,12 +200,9 @@ func planLayoutMove(baseDir, clone string, tmpl *template.Template) (LayoutMove,
 	keep := func(why string) (LayoutMove, error) {
 		return LayoutMove{From: clone, Action: "KEEP", Message: why}, nil
 	}
-	parts, err := pathBelow(baseDir, clone)
-	if err != nil {
-		return keep(err.Error())
-	}
-	if len(parts) < 3 || canonicalCollectionName(parts[0]) == "" {
-		return keep("not under a collection and a language directory")
+	place, why := migratablePlace(baseDir, clone)
+	if why != "" {
+		return keep(why)
 	}
 	origin, err := gitRemoteOrigin(clone)
 	if err != nil {
@@ -180,11 +213,18 @@ func planLayoutMove(baseDir, clone string, tmpl *template.Template) (LayoutMove,
 		return keep(err.Error())
 	}
 	var out bytes.Buffer
-	data := migrationData{layoutRemote: layoutRemote{url: origin}, Collection: canonicalCollectionName(parts[0]), Bucket: parts[1]}
-	if err := tmpl.Execute(&out, data); err != nil {
+	data := migrationData{
+		layoutRemote: layoutRemote{url: origin}, clone: clone,
+		Collection: workspace.Collection(place.Collection), Bucket: bucketDirectory(place.Language), language: place.Language,
+	}
+	err = tmpl.Execute(&out, data)
+	if errors.Is(err, errNotOnDisk) {
+		return keep(errNotOnDisk.Error())
+	}
+	if err != nil {
 		return LayoutMove{}, fmt.Errorf(
 			"this layout cannot be applied to clones on disk: %w\n"+
-				"Use Collection, Bucket, Host, Namespace, Path, Name, Owner or FullName", err)
+				"Use Collection, Bucket, Visibility, Language, Host, Namespace, Owner, Path, Name or FullName", err)
 	}
 	target, err := cleanLayoutPath(out.String())
 	if err != nil {
@@ -200,10 +240,32 @@ func planLayoutMove(baseDir, clone string, tmpl *template.Template) (LayoutMove,
 	return LayoutMove{From: clone, To: to, Action: "MOVE"}, nil
 }
 
-// pathBelow is path relative to baseDir, one element for each directory.
-func pathBelow(baseDir, path string) ([]string, error) {
-	rel, err := filepath.Rel(baseDir, path)
-	return strings.Split(filepath.ToSlash(rel), "/"), err
+// migratablePlace reads where a clone is filed, or says why that is not
+// enough to file it elsewhere.
+func migratablePlace(baseDir, clone string) (place workspace.Place, why string) {
+	rel, err := filepath.Rel(baseDir, clone)
+	if err != nil {
+		return place, err.Error()
+	}
+	place = workspace.Locate(filepath.ToSlash(rel))
+	switch {
+	case workspace.Collection(place.Collection) == "":
+		return place, "not under a collection and a language directory"
+	case place.Language == "":
+		return place, "no directory says its language; the next clone of its owner files it"
+	}
+	return place, ""
+}
+
+// bucketDirectory is the name clone gives a language directory today, so
+// that go and Go do not end up side by side. A name that is not a language's
+// is kept.
+func bucketDirectory(dir string) string {
+	bucket := canonicalLanguage(dir)
+	if strings.EqualFold(bucket, dir) || strings.EqualFold(dir, "dockerfile") || strings.EqualFold(dir, "objective-c++") {
+		return bucket
+	}
+	return dir
 }
 
 // usesHostAlias reports a target with a directory named after a host that

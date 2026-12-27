@@ -161,7 +161,7 @@ func TestConfigAndProfile(t *testing.T) {
 	if err := profileCmd.RunE(profileCmd, []string{"team"}); err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 || got[1].Owner != "two" || got[0].Protocol != "ssh" || got[0].Fetch.Limit != 9 {
+	if len(got) != 2 || got[1].Owner != "two" || got[0].Protocol != "ssh" || got[0].Fetch.Limit != 9 || !got[0].ManyOwners {
 		t.Fatalf("unexpected profile runs: %+v", got)
 	}
 	out := captureStdout(t, func() {

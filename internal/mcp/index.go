@@ -28,6 +28,7 @@ import (
 
 	"github.com/sebastienrousseau/corralctl/internal/git"
 	"github.com/sebastienrousseau/corralctl/internal/sanitize"
+	"github.com/sebastienrousseau/corralctl/internal/workspace"
 )
 
 // maxIndexDepth bounds the walk so a misconfigured root (e.g. $HOME)
@@ -42,16 +43,25 @@ const maxIndexDepth = 4
 const maxForgeDepth = 10
 
 // depthLimit is how far below the root the scan goes on the way to rel. The
-// deeper bound applies only where the by-forge layout put a host, so a root
-// pointed at a home directory still costs what it did.
+// deeper bounds apply only where the by-forge layout put a host or by-owner a
+// collection, so a root pointed at a home directory still costs what it did.
 func depthLimit(rel string) int {
-	parts := strings.SplitN(filepath.ToSlash(rel), "/", 4)
-	if len(parts) < 3 || !strings.Contains(strings.TrimPrefix(parts[2], "."), ".") {
+	parts := strings.SplitN(filepath.ToSlash(rel), "/", maxIndexDepth+1)
+	if len(parts) < 3 {
 		return maxIndexDepth
 	}
-	switch strings.ToLower(parts[0]) {
-	case "public", "private", "work", "forks":
-		return maxForgeDepth
+	if workspace.Collection(parts[0]) != "" {
+		if strings.Contains(strings.TrimPrefix(parts[2], "."), ".") {
+			return maxForgeDepth
+		}
+		return maxIndexDepth
+	}
+	// The by-owner layout with an owner in nested groups: the collection is
+	// lower down, and a language and a repository follow it.
+	for i := 2; i < len(parts) && i < maxIndexDepth; i++ {
+		if workspace.Collection(parts[i]) != "" {
+			return i + 3
+		}
 	}
 	return maxIndexDepth
 }
@@ -272,13 +282,8 @@ func buildEntry(root, repoPath string) RepoEntry {
 		relPathLower: strings.ToLower(rel),
 	}
 
-	parts := strings.Split(rel, "/")
-	if len(parts) >= 3 {
-		entry.Visibility = parts[0]
-		entry.Language = parts[1]
-	} else if len(parts) == 2 {
-		entry.Language = parts[0]
-	}
+	place := workspace.Locate(rel)
+	entry.Visibility, entry.Language = place.Collection, place.Language
 
 	if url, err := git.RemoteOriginFromConfig(repoPath); err == nil {
 		entry.RemoteURL = url

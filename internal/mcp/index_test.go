@@ -415,3 +415,26 @@ func TestScanReachesNestedGroups(t *testing.T) {
 		t.Errorf("repos = %+v, want only tool, still Public and Go", idx.Repos)
 	}
 }
+
+// TestScanReadsTheByOwnerLayout: the owner's directory is not a visibility,
+// and an owner in nested groups is still reached.
+func TestScanReadsTheByOwnerLayout(t *testing.T) {
+	base := t.TempDir()
+	for _, rel := range []string{"acme/Public/Go/a", "g/sub/Public/Go/b", "g/sub/team/Public/Go/c", "x/y/z/w/v/hidden"} {
+		if err := os.MkdirAll(filepath.Join(base, rel, ".git"), 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	idx, err := Scan(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(idx.Repos) != 3 {
+		t.Fatalf("repos = %+v, want a, b and c", idx.Repos)
+	}
+	for _, r := range idx.Repos {
+		if r.Visibility != "Public" || r.Language != "Go" {
+			t.Errorf("%s: visibility %q, language %q", r.RelPath, r.Visibility, r.Language)
+		}
+	}
+}

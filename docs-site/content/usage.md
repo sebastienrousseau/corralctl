@@ -151,6 +151,36 @@ corralctl clone my-org --layout "{{.Owner}}/{{.Name}}"
 | `{{.Language}}` | Primary language, in lower case |
 | `{{.Visibility}}` | Visibility, in lower case |
 
+### More than one owner in a workspace
+
+If you have an account and an organisation, give each a directory with the
+built-in `by-owner` layout. Inside is the default layout:
+
+```text
+acme/Public/Go/tool
+acme/Private/Rust/engine
+my-account/Public/Go/tool
+```
+
+Move the clones you have, then clone the next owner as usual:
+
+```bash
+corralctl migrate --layout by-owner --dry-run
+corralctl migrate --layout by-owner --yes
+corralctl clone my-account
+```
+
+`clone`, `plan` and `profile` follow the workspace from then on, so nothing
+has to be configured, unless your configuration already sets a `layout`: change
+that one to `by-owner`. A profile with several owners uses it in a new
+workspace. A run that would bring a second owner into a default workspace is
+refused. To mix owners on purpose, pass
+`--layout '{{.Collection}}/{{.Bucket}}/{{.Name}}'`. For `adopt --relocate`,
+name the owner's directory in `--target-dir`.
+
+An owner of the same name on two forges shares one directory here. Use
+`by-forge` for that.
+
 ### More than one forge in a workspace
 
 The default layout has no place for the host, so `acme/tool` on GitHub and on
@@ -276,7 +306,7 @@ Press `/` inside the TUI to enter Command Mode. Commands support prefix-based au
 | `--protocol` | `-p` | `https` | Clone protocol: `ssh` or `https` |
 | `--no-sync` | | off | Skip pulling changes for existing clones |
 | `--force-sync` | | off | Pull regardless of cached state |
-| `--layout` | | see [Layout](#layout) | `by-forge`, or a template |
+| `--layout` | | see [Layout](#layout) | `by-owner`, `by-forge`, or a template |
 | `--finder-tags` | | on (macOS) | Apply managed native Finder tags |
 | `--interactive` | `-i` | off | Launch the selector TUI |
 | `--recurse-submodules` | | off | Initialise submodules on clone and sync |

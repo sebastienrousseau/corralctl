@@ -124,8 +124,8 @@ workspace nor a link to a refused name (`readme.md -> .env`) is followed.
 Mutation targets are checked with the same root sandbox before any filesystem
 operation.
 
-A layout may be built from a clone's remote URL (`by-forge`, `{{.Host}}`,
-`{{.Path}}`), and that URL comes from a config file anybody may have written.
+A layout may be built from a clone's remote URL (`by-forge`, `by-owner`,
+`{{.Host}}`, `{{.Path}}`), and that URL comes from a config file anybody may have written.
 A URL with a part that is empty, `.`, `..` or `.git`, or that holds a
 separator or control character, is refused rather than used as a path.
 
@@ -484,7 +484,7 @@ The 2026-12-26 review re-read every claim against the code and covered what
 had arrived since 2026-07-01: the HTTP transports and their sessions, per-call
 approval of deletions, mirroring and `--exact`, `deps apply --live`, the
 refusal of clones whose config names a program, the pinned delete, shared
-clones, the workspace manifest and the `by-forge` layout. It added C9 and C10.
+clones, the workspace manifest and the new layouts. It added C9 and C10.
 It was made with an AI coding assistant, and is not an independent audit.
 
 This document is re-reviewed on every release that touches:

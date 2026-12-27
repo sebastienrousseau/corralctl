@@ -71,7 +71,12 @@ type RunOptions struct {
 	Sync SyncOptions
 	// Layout specifies the templated path structure for repositories. Custom
 	// layouts may use Collection and Bucket in addition to the legacy fields.
+	// Empty follows the arrangement the workspace already has.
 	Layout string
+	// ManyOwners says this run is one of several into BaseDir, each for
+	// another owner. With no Layout, a new workspace is then arranged by
+	// owner.
+	ManyOwners bool
 	// FinderTags enables managed macOS Finder metadata on repository folders.
 	FinderTags bool
 	// Manifest, when true, writes CORRAL.md, a list of the workspace's
@@ -282,12 +287,12 @@ func RunE(ctx context.Context, opts RunOptions) error {
 		return nil
 	}
 
+	if opts, err = resolveLayout(opts, repos); err != nil {
+		return err
+	}
 	layoutTemplate, err := parseLayoutTemplate(effectiveLayout(opts))
 	if err != nil {
 		return fmt.Errorf("invalid layout template: %w", err)
-	}
-	if err := refuseSecondForge(opts, repos); err != nil {
-		return err
 	}
 	if err := prepareWorkspace(opts, repos); err != nil {
 		return err

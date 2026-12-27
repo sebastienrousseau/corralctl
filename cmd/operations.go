@@ -291,7 +291,9 @@ var profileCmd = &cobra.Command{
 			return err
 		}
 		for _, owner := range selected.Owners {
-			engineRun(cmdContext(cmd), operationalRunOptions(owner, dryRun, engine.OutputFormat(output)))
+			opts := operationalRunOptions(owner, dryRun, engine.OutputFormat(output))
+			opts.ManyOwners = len(selected.Owners) > 1
+			engineRun(cmdContext(cmd), opts)
 		}
 		return nil
 	},
