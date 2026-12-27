@@ -18,6 +18,7 @@ import Corralctl.Owners
 import Corralctl.Paging
 import Corralctl.Paths
 import Corralctl.Policy
+import Corralctl.Rollout
 import Corralctl.Sanitize
 import Corralctl.Search
 import Corralctl.States

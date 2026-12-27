@@ -64,3 +64,8 @@ internal/forge/forge.go	keepRepo	States.keep	keep	TestListingMatchesModel
 internal/engine/finder_tags.go	determineOperationalTag	States.tag	state	TestOperationalTagMatchesModel
 internal/engine/finder_tags.go	mergeFinderTags	States.merge	folder-tags	TestMergeFinderTagsMatchesModel
 cmd/worktree.go	worktreePruneReason	Guards.pruned	prune	TestWorktreePruneReasonMatchesModel
+internal/deps/canary.go	Stage	Rollout.kept	rollout	TestStageMatchesModel
+internal/deps/canary.go	canaries	Rollout.canary	rollout	TestStageMatchesModel
+internal/deps/canary.go	pickCanary	Rollout.pick	rollout	TestStageMatchesModel
+internal/deps/fold.go	target	Rollout.ready	release	TestReleaseTargetMatchesModel
+cmd/worktree.go	settleMissing	Rollout.settle	settle	TestSettleMissingMatchesModel

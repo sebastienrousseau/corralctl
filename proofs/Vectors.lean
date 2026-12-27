@@ -322,3 +322,17 @@ def main : IO Unit := do
   write "folder-tags" <| (upTo ["mine", "Active", "New Repo", "blue"] 3).flatMap fun theirs =>
     [[], ["Active"], ["New Repo"], ["Active", "New Repo"], ["Active", "mine"], ["Active", "Active"]].map fun ours =>
       [",".intercalate theirs, ",".intercalate ours, ",".intercalate (States.merge managedTag theirs ours)]
+  let oneFold := bools.flatMap fun c => [[], [0], [1], [0, 1]].map fun m => (c, m)
+  write "rollout" <| (tuples oneFold 3).flatMap fun t => [[0], [0, 1]].map fun fleets =>
+    let folds := t.zipIdx.map fun p => (⟨p.2, p.1.1, p.1.2⟩ : Rollout.Fold)
+    [";".intercalate (t.map fun p => (if p.1 then "new " else "old ") ++ nats p.2), nats fleets,
+     ";".intercalate (folds.map fun f => nats (Rollout.kept folds fleets f)),
+     ";".intercalate ([0, 1].map fun k => ((Rollout.canary folds fleets k).map toString).getD "none"),
+     ";".intercalate ([0, 1].map fun k => nats (Rollout.waiting folds fleets k))]
+  write "release" <| (tuples bools 4).map fun b =>
+    let g := fun i => b.getD i false
+    b.map toString ++ [toString (Rollout.ready ⟨g 0, g 1, g 2, g 3⟩)]
+  write "settle" <| (tuples bools 3).map fun b =>
+    let g := fun i => b.getD i false
+    let e := Rollout.settle (g 0) (g 1, g 2)
+    b.map toString ++ [toString e.1, toString e.2]

@@ -2,7 +2,7 @@
 
 Lean 4 proofs about the decisions corralctl makes: what it refuses to delete,
 what it shows an agent, where a clone may go, what it publishes. There are
-123 theorems about models of 64 functions, with no dependency beyond Lean and no
+130 theorems about models of 69 functions, with no dependency beyond Lean and no
 statement assumed.
 
 ## What this does and does not show
@@ -42,6 +42,7 @@ names each one without a model.
 | `Paging` | Pages lose nothing, repeat nothing, and end |
 | `Paths` | A layout, or a file an agent names, cannot leave its root |
 | `Policy` | Credential files are never served, whatever is allowed; no clone URL runs a command |
+| `Rollout` | Only the canary takes an update first, no update is lost, and a repository has one release at a time |
 | `Sanitize` | No control or invisible character reaches a model or a terminal, and the output is bounded |
 | `Search` | The trigram index never hides a file that matches |
 | `States` | CI is green only when all of it is; a private repository is never filed as public; unfinished work always shows |
