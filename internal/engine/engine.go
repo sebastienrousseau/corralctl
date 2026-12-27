@@ -71,9 +71,18 @@ type RunOptions struct {
 	Sync SyncOptions
 	// Layout specifies the templated path structure for repositories. Custom
 	// layouts may use Collection and Bucket in addition to the legacy fields.
+	// Empty follows the arrangement the workspace already has.
 	Layout string
+	// ManyOwners says this run is one of several into BaseDir, each for
+	// another owner. With no Layout, a new workspace is then arranged by
+	// owner.
+	ManyOwners bool
 	// FinderTags enables managed macOS Finder metadata on repository folders.
 	FinderTags bool
+	// Manifest, when true, writes CORRAL.md, a list of the workspace's
+	// repositories, and an AGENTS.md that points to it if there is none. A
+	// workspace that has the manifest keeps it current without this.
+	Manifest bool
 	// Version is the build version of Corral.
 	Version string
 }
@@ -278,7 +287,10 @@ func RunE(ctx context.Context, opts RunOptions) error {
 		return nil
 	}
 
-	layoutTemplate, err := parseLayoutTemplate(effectiveLayout(opts, github.Repo{}))
+	if opts, err = resolveLayout(opts, repos); err != nil {
+		return err
+	}
+	layoutTemplate, err := parseLayoutTemplate(effectiveLayout(opts))
 	if err != nil {
 		return fmt.Errorf("invalid layout template: %w", err)
 	}
@@ -344,6 +356,9 @@ func finishRun(
 	orphanPaths := emitOrphanReport(opts, repos, outcome, encoder)
 
 	if err := emitAggregate(opts, outcome, orphanPaths); err != nil {
+		return err
+	}
+	if err := finishManifest(opts); err != nil {
 		return err
 	}
 	return runOutcomeError(outcome)

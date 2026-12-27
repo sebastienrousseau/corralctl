@@ -1,0 +1,341 @@
+name			
+acme/name			acme
+public/name			public
+Private/name			Private
+go/name			go
+acme/acme/name		acme	acme
+public/acme/name		public	acme
+Private/acme/name		Private	acme
+go/acme/name		go	acme
+acme/public/name	acme	public	
+public/public/name		public	public
+Private/public/name		Private	public
+go/public/name	go	public	
+acme/Private/name	acme	Private	
+public/Private/name		public	Private
+Private/Private/name		Private	Private
+go/Private/name	go	Private	
+acme/go/name		acme	go
+public/go/name		public	go
+Private/go/name		Private	go
+go/go/name		go	go
+acme/acme/acme/name		acme	acme
+public/acme/acme/name		public	acme
+Private/acme/acme/name		Private	acme
+go/acme/acme/name		go	acme
+acme/public/acme/name	acme	public	acme
+public/public/acme/name	public	public	acme
+Private/public/acme/name	Private	public	acme
+go/public/acme/name	go	public	acme
+acme/Private/acme/name	acme	Private	acme
+public/Private/acme/name	public	Private	acme
+Private/Private/acme/name	Private	Private	acme
+go/Private/acme/name	go	Private	acme
+acme/go/acme/name		acme	go
+public/go/acme/name		public	go
+Private/go/acme/name		Private	go
+go/go/acme/name		go	go
+acme/acme/public/name	acme/acme	public	
+public/acme/public/name		public	acme
+Private/acme/public/name		Private	acme
+go/acme/public/name	go/acme	public	
+acme/public/public/name	acme	public	public
+public/public/public/name	public	public	public
+Private/public/public/name	Private	public	public
+go/public/public/name	go	public	public
+acme/Private/public/name	acme	Private	public
+public/Private/public/name	public	Private	public
+Private/Private/public/name	Private	Private	public
+go/Private/public/name	go	Private	public
+acme/go/public/name	acme/go	public	
+public/go/public/name		public	go
+Private/go/public/name		Private	go
+go/go/public/name	go/go	public	
+acme/acme/Private/name	acme/acme	Private	
+public/acme/Private/name		public	acme
+Private/acme/Private/name		Private	acme
+go/acme/Private/name	go/acme	Private	
+acme/public/Private/name	acme	public	Private
+public/public/Private/name	public	public	Private
+Private/public/Private/name	Private	public	Private
+go/public/Private/name	go	public	Private
+acme/Private/Private/name	acme	Private	Private
+public/Private/Private/name	public	Private	Private
+Private/Private/Private/name	Private	Private	Private
+go/Private/Private/name	go	Private	Private
+acme/go/Private/name	acme/go	Private	
+public/go/Private/name		public	go
+Private/go/Private/name		Private	go
+go/go/Private/name	go/go	Private	
+acme/acme/go/name		acme	acme
+public/acme/go/name		public	acme
+Private/acme/go/name		Private	acme
+go/acme/go/name		go	acme
+acme/public/go/name	acme	public	go
+public/public/go/name	public	public	go
+Private/public/go/name	Private	public	go
+go/public/go/name	go	public	go
+acme/Private/go/name	acme	Private	go
+public/Private/go/name	public	Private	go
+Private/Private/go/name	Private	Private	go
+go/Private/go/name	go	Private	go
+acme/go/go/name		acme	go
+public/go/go/name		public	go
+Private/go/go/name		Private	go
+go/go/go/name		go	go
+acme/acme/acme/acme/name		acme	acme
+public/acme/acme/acme/name		public	acme
+Private/acme/acme/acme/name		Private	acme
+go/acme/acme/acme/name		go	acme
+acme/public/acme/acme/name	acme	public	acme
+public/public/acme/acme/name	public	public	acme
+Private/public/acme/acme/name	Private	public	acme
+go/public/acme/acme/name	go	public	acme
+acme/Private/acme/acme/name	acme	Private	acme
+public/Private/acme/acme/name	public	Private	acme
+Private/Private/acme/acme/name	Private	Private	acme
+go/Private/acme/acme/name	go	Private	acme
+acme/go/acme/acme/name		acme	go
+public/go/acme/acme/name		public	go
+Private/go/acme/acme/name		Private	go
+go/go/acme/acme/name		go	go
+acme/acme/public/acme/name	acme/acme	public	acme
+public/acme/public/acme/name		public	acme
+Private/acme/public/acme/name		Private	acme
+go/acme/public/acme/name	go/acme	public	acme
+acme/public/public/acme/name	acme	public	public
+public/public/public/acme/name	public	public	public
+Private/public/public/acme/name	Private	public	public
+go/public/public/acme/name	go	public	public
+acme/Private/public/acme/name	acme	Private	public
+public/Private/public/acme/name	public	Private	public
+Private/Private/public/acme/name	Private	Private	public
+go/Private/public/acme/name	go	Private	public
+acme/go/public/acme/name	acme/go	public	acme
+public/go/public/acme/name		public	go
+Private/go/public/acme/name		Private	go
+go/go/public/acme/name	go/go	public	acme
+acme/acme/Private/acme/name	acme/acme	Private	acme
+public/acme/Private/acme/name		public	acme
+Private/acme/Private/acme/name		Private	acme
+go/acme/Private/acme/name	go/acme	Private	acme
+acme/public/Private/acme/name	acme	public	Private
+public/public/Private/acme/name	public	public	Private
+Private/public/Private/acme/name	Private	public	Private
+go/public/Private/acme/name	go	public	Private
+acme/Private/Private/acme/name	acme	Private	Private
+public/Private/Private/acme/name	public	Private	Private
+Private/Private/Private/acme/name	Private	Private	Private
+go/Private/Private/acme/name	go	Private	Private
+acme/go/Private/acme/name	acme/go	Private	acme
+public/go/Private/acme/name		public	go
+Private/go/Private/acme/name		Private	go
+go/go/Private/acme/name	go/go	Private	acme
+acme/acme/go/acme/name		acme	acme
+public/acme/go/acme/name		public	acme
+Private/acme/go/acme/name		Private	acme
+go/acme/go/acme/name		go	acme
+acme/public/go/acme/name	acme	public	go
+public/public/go/acme/name	public	public	go
+Private/public/go/acme/name	Private	public	go
+go/public/go/acme/name	go	public	go
+acme/Private/go/acme/name	acme	Private	go
+public/Private/go/acme/name	public	Private	go
+Private/Private/go/acme/name	Private	Private	go
+go/Private/go/acme/name	go	Private	go
+acme/go/go/acme/name		acme	go
+public/go/go/acme/name		public	go
+Private/go/go/acme/name		Private	go
+go/go/go/acme/name		go	go
+acme/acme/acme/public/name	acme/acme/acme	public	
+public/acme/acme/public/name		public	acme
+Private/acme/acme/public/name		Private	acme
+go/acme/acme/public/name	go/acme/acme	public	
+acme/public/acme/public/name	acme	public	acme
+public/public/acme/public/name	public	public	acme
+Private/public/acme/public/name	Private	public	acme
+go/public/acme/public/name	go	public	acme
+acme/Private/acme/public/name	acme	Private	acme
+public/Private/acme/public/name	public	Private	acme
+Private/Private/acme/public/name	Private	Private	acme
+go/Private/acme/public/name	go	Private	acme
+acme/go/acme/public/name	acme/go/acme	public	
+public/go/acme/public/name		public	go
+Private/go/acme/public/name		Private	go
+go/go/acme/public/name	go/go/acme	public	
+acme/acme/public/public/name	acme/acme	public	public
+public/acme/public/public/name		public	acme
+Private/acme/public/public/name		Private	acme
+go/acme/public/public/name	go/acme	public	public
+acme/public/public/public/name	acme	public	public
+public/public/public/public/name	public	public	public
+Private/public/public/public/name	Private	public	public
+go/public/public/public/name	go	public	public
+acme/Private/public/public/name	acme	Private	public
+public/Private/public/public/name	public	Private	public
+Private/Private/public/public/name	Private	Private	public
+go/Private/public/public/name	go	Private	public
+acme/go/public/public/name	acme/go	public	public
+public/go/public/public/name		public	go
+Private/go/public/public/name		Private	go
+go/go/public/public/name	go/go	public	public
+acme/acme/Private/public/name	acme/acme	Private	public
+public/acme/Private/public/name		public	acme
+Private/acme/Private/public/name		Private	acme
+go/acme/Private/public/name	go/acme	Private	public
+acme/public/Private/public/name	acme	public	Private
+public/public/Private/public/name	public	public	Private
+Private/public/Private/public/name	Private	public	Private
+go/public/Private/public/name	go	public	Private
+acme/Private/Private/public/name	acme	Private	Private
+public/Private/Private/public/name	public	Private	Private
+Private/Private/Private/public/name	Private	Private	Private
+go/Private/Private/public/name	go	Private	Private
+acme/go/Private/public/name	acme/go	Private	public
+public/go/Private/public/name		public	go
+Private/go/Private/public/name		Private	go
+go/go/Private/public/name	go/go	Private	public
+acme/acme/go/public/name	acme/acme/go	public	
+public/acme/go/public/name		public	acme
+Private/acme/go/public/name		Private	acme
+go/acme/go/public/name	go/acme/go	public	
+acme/public/go/public/name	acme	public	go
+public/public/go/public/name	public	public	go
+Private/public/go/public/name	Private	public	go
+go/public/go/public/name	go	public	go
+acme/Private/go/public/name	acme	Private	go
+public/Private/go/public/name	public	Private	go
+Private/Private/go/public/name	Private	Private	go
+go/Private/go/public/name	go	Private	go
+acme/go/go/public/name	acme/go/go	public	
+public/go/go/public/name		public	go
+Private/go/go/public/name		Private	go
+go/go/go/public/name	go/go/go	public	
+acme/acme/acme/Private/name	acme/acme/acme	Private	
+public/acme/acme/Private/name		public	acme
+Private/acme/acme/Private/name		Private	acme
+go/acme/acme/Private/name	go/acme/acme	Private	
+acme/public/acme/Private/name	acme	public	acme
+public/public/acme/Private/name	public	public	acme
+Private/public/acme/Private/name	Private	public	acme
+go/public/acme/Private/name	go	public	acme
+acme/Private/acme/Private/name	acme	Private	acme
+public/Private/acme/Private/name	public	Private	acme
+Private/Private/acme/Private/name	Private	Private	acme
+go/Private/acme/Private/name	go	Private	acme
+acme/go/acme/Private/name	acme/go/acme	Private	
+public/go/acme/Private/name		public	go
+Private/go/acme/Private/name		Private	go
+go/go/acme/Private/name	go/go/acme	Private	
+acme/acme/public/Private/name	acme/acme	public	Private
+public/acme/public/Private/name		public	acme
+Private/acme/public/Private/name		Private	acme
+go/acme/public/Private/name	go/acme	public	Private
+acme/public/public/Private/name	acme	public	public
+public/public/public/Private/name	public	public	public
+Private/public/public/Private/name	Private	public	public
+go/public/public/Private/name	go	public	public
+acme/Private/public/Private/name	acme	Private	public
+public/Private/public/Private/name	public	Private	public
+Private/Private/public/Private/name	Private	Private	public
+go/Private/public/Private/name	go	Private	public
+acme/go/public/Private/name	acme/go	public	Private
+public/go/public/Private/name		public	go
+Private/go/public/Private/name		Private	go
+go/go/public/Private/name	go/go	public	Private
+acme/acme/Private/Private/name	acme/acme	Private	Private
+public/acme/Private/Private/name		public	acme
+Private/acme/Private/Private/name		Private	acme
+go/acme/Private/Private/name	go/acme	Private	Private
+acme/public/Private/Private/name	acme	public	Private
+public/public/Private/Private/name	public	public	Private
+Private/public/Private/Private/name	Private	public	Private
+go/public/Private/Private/name	go	public	Private
+acme/Private/Private/Private/name	acme	Private	Private
+public/Private/Private/Private/name	public	Private	Private
+Private/Private/Private/Private/name	Private	Private	Private
+go/Private/Private/Private/name	go	Private	Private
+acme/go/Private/Private/name	acme/go	Private	Private
+public/go/Private/Private/name		public	go
+Private/go/Private/Private/name		Private	go
+go/go/Private/Private/name	go/go	Private	Private
+acme/acme/go/Private/name	acme/acme/go	Private	
+public/acme/go/Private/name		public	acme
+Private/acme/go/Private/name		Private	acme
+go/acme/go/Private/name	go/acme/go	Private	
+acme/public/go/Private/name	acme	public	go
+public/public/go/Private/name	public	public	go
+Private/public/go/Private/name	Private	public	go
+go/public/go/Private/name	go	public	go
+acme/Private/go/Private/name	acme	Private	go
+public/Private/go/Private/name	public	Private	go
+Private/Private/go/Private/name	Private	Private	go
+go/Private/go/Private/name	go	Private	go
+acme/go/go/Private/name	acme/go/go	Private	
+public/go/go/Private/name		public	go
+Private/go/go/Private/name		Private	go
+go/go/go/Private/name	go/go/go	Private	
+acme/acme/acme/go/name		acme	acme
+public/acme/acme/go/name		public	acme
+Private/acme/acme/go/name		Private	acme
+go/acme/acme/go/name		go	acme
+acme/public/acme/go/name	acme	public	acme
+public/public/acme/go/name	public	public	acme
+Private/public/acme/go/name	Private	public	acme
+go/public/acme/go/name	go	public	acme
+acme/Private/acme/go/name	acme	Private	acme
+public/Private/acme/go/name	public	Private	acme
+Private/Private/acme/go/name	Private	Private	acme
+go/Private/acme/go/name	go	Private	acme
+acme/go/acme/go/name		acme	go
+public/go/acme/go/name		public	go
+Private/go/acme/go/name		Private	go
+go/go/acme/go/name		go	go
+acme/acme/public/go/name	acme/acme	public	go
+public/acme/public/go/name		public	acme
+Private/acme/public/go/name		Private	acme
+go/acme/public/go/name	go/acme	public	go
+acme/public/public/go/name	acme	public	public
+public/public/public/go/name	public	public	public
+Private/public/public/go/name	Private	public	public
+go/public/public/go/name	go	public	public
+acme/Private/public/go/name	acme	Private	public
+public/Private/public/go/name	public	Private	public
+Private/Private/public/go/name	Private	Private	public
+go/Private/public/go/name	go	Private	public
+acme/go/public/go/name	acme/go	public	go
+public/go/public/go/name		public	go
+Private/go/public/go/name		Private	go
+go/go/public/go/name	go/go	public	go
+acme/acme/Private/go/name	acme/acme	Private	go
+public/acme/Private/go/name		public	acme
+Private/acme/Private/go/name		Private	acme
+go/acme/Private/go/name	go/acme	Private	go
+acme/public/Private/go/name	acme	public	Private
+public/public/Private/go/name	public	public	Private
+Private/public/Private/go/name	Private	public	Private
+go/public/Private/go/name	go	public	Private
+acme/Private/Private/go/name	acme	Private	Private
+public/Private/Private/go/name	public	Private	Private
+Private/Private/Private/go/name	Private	Private	Private
+go/Private/Private/go/name	go	Private	Private
+acme/go/Private/go/name	acme/go	Private	go
+public/go/Private/go/name		public	go
+Private/go/Private/go/name		Private	go
+go/go/Private/go/name	go/go	Private	go
+acme/acme/go/go/name		acme	acme
+public/acme/go/go/name		public	acme
+Private/acme/go/go/name		Private	acme
+go/acme/go/go/name		go	acme
+acme/public/go/go/name	acme	public	go
+public/public/go/go/name	public	public	go
+Private/public/go/go/name	Private	public	go
+go/public/go/go/name	go	public	go
+acme/Private/go/go/name	acme	Private	go
+public/Private/go/go/name	public	Private	go
+Private/Private/go/go/name	Private	Private	go
+go/Private/go/go/name	go	Private	go
+acme/go/go/go/name		acme	go
+public/go/go/go/name		public	go
+Private/go/go/go/name		Private	go
+go/go/go/go/name		go	go

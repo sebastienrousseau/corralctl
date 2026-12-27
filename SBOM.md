@@ -12,6 +12,7 @@ Versions pinned in `go.mod`. Refresh this table whenever a direct dependency is 
 
 | Component | Version | Purpose | License |
 |:----------|:--------|:--------|:--------|
+| `charm.land/fang/v2` | v2.1.0 | Styled `--help` output | MIT |
 | `github.com/charmbracelet/bubbles` | v1.0.1 | TUI Components | MIT |
 | `github.com/charmbracelet/bubbletea` | v1.3.11 | TUI Architecture | MIT |
 | `github.com/charmbracelet/lipgloss` | v1.1.1 | TUI Styling | MIT |

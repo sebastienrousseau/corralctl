@@ -5,6 +5,7 @@ package mcp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"sort"
@@ -54,13 +55,15 @@ type cloneInput struct {
 type createWorktreeInput struct {
 	Repo   string `json:"repo" jsonschema:"Repository name or relative path in workspace (required)."`
 	Branch string `json:"branch" jsonschema:"New branch name for the isolated agent worktree (required)."`
+	// Isolation selects how far the checkout is kept from the clone.
+	Isolation string `json:"isolation,omitempty" jsonschema:"worktree (default, fastest) shares the clone's branches, hooks, config and stash; shared is a clone with its own, for work that must not touch the developer's."`
 }
 
 // releaseWorktreeInput is the argument set for corral_release_worktree.
 type releaseWorktreeInput struct {
 	Repo   string `json:"repo" jsonschema:"Repository name or relative path in workspace (required)."`
-	Branch string `json:"branch,omitempty" jsonschema:"Branch name of the worktree to remove."`
-	Path   string `json:"path,omitempty" jsonschema:"Worktree path to remove if branch is not specified."`
+	Branch string `json:"branch,omitempty" jsonschema:"Branch name the worktree or shared clone was created with."`
+	Path   string `json:"path,omitempty" jsonschema:"Path of the worktree or shared clone to remove if branch is not specified."`
 	Force  bool   `json:"force,omitempty" jsonschema:"Force remove the worktree even if uncommitted changes exist."`
 }
 
@@ -135,10 +138,10 @@ func (s *Server) registerTools() {
 	}, s.handleDiscoverRepos)
 }
 
-func (s *Server) handleListRepos(ctx context.Context, _ *mcp.CallToolRequest, in listReposInput) (*mcp.CallToolResult, PageOutput, error) {
+func (s *Server) handleListRepos(_ context.Context, _ *mcp.CallToolRequest, in listReposInput) (*mcp.CallToolResult, PageOutput, error) {
 	idx, err := s.scan()
 	if err != nil {
-		return nil, PageOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, PageOutput{}, fmt.Errorf("scan workspace: %w", err)
 	}
 	out := filterRepos(idx.Repos, in)
 	page, meta := paginate(out, in.Limit, in.Offset)
@@ -158,10 +161,10 @@ func (s *Server) handleListRepos(ctx context.Context, _ *mcp.CallToolRequest, in
 	return jsonResult(body), body, nil
 }
 
-func (s *Server) handleFindRepo(ctx context.Context, _ *mcp.CallToolRequest, in queryInput) (*mcp.CallToolResult, RepoSummary, error) {
+func (s *Server) handleFindRepo(_ context.Context, _ *mcp.CallToolRequest, in queryInput) (*mcp.CallToolResult, RepoSummary, error) {
 	idx, err := s.scan()
 	if err != nil {
-		return nil, RepoSummary{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, RepoSummary{}, fmt.Errorf("scan workspace: %w", err)
 	}
 	match, err := idx.Find(in.Query)
 	if err != nil {
@@ -174,7 +177,7 @@ func (s *Server) handleFindRepo(ctx context.Context, _ *mcp.CallToolRequest, in 
 func (s *Server) handleRepoMetadata(ctx context.Context, _ *mcp.CallToolRequest, in queryInput) (*mcp.CallToolResult, RepoMetadataOutput, error) {
 	idx, err := s.scan()
 	if err != nil {
-		return nil, RepoMetadataOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, RepoMetadataOutput{}, fmt.Errorf("scan workspace: %w", err)
 	}
 	match, err := idx.Find(in.Query)
 	if err != nil {
@@ -188,10 +191,10 @@ func (s *Server) handleRepoMetadata(ctx context.Context, _ *mcp.CallToolRequest,
 	return jsonResult(out), out, nil
 }
 
-func (s *Server) handleStatusSummary(ctx context.Context, _ *mcp.CallToolRequest, _ noInput) (*mcp.CallToolResult, StatusSummaryOutput, error) {
+func (s *Server) handleStatusSummary(_ context.Context, _ *mcp.CallToolRequest, _ noInput) (*mcp.CallToolResult, StatusSummaryOutput, error) {
 	idx, err := s.scan()
 	if err != nil {
-		return nil, StatusSummaryOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, StatusSummaryOutput{}, fmt.Errorf("scan workspace: %w", err)
 	}
 	byVis := map[string]int{}
 	byLang := map[string]int{}
@@ -218,10 +221,10 @@ func (s *Server) handleStatusSummary(ctx context.Context, _ *mcp.CallToolRequest
 	return jsonResult(out), out, nil
 }
 
-func (s *Server) handleWorkspaceIndex(ctx context.Context, _ *mcp.CallToolRequest, in pageInput) (*mcp.CallToolResult, PageOutput, error) {
+func (s *Server) handleWorkspaceIndex(_ context.Context, _ *mcp.CallToolRequest, in pageInput) (*mcp.CallToolResult, PageOutput, error) {
 	idx, err := s.scan()
 	if err != nil {
-		return nil, PageOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, PageOutput{}, fmt.Errorf("scan workspace: %w", err)
 	}
 	page, meta := paginate(idx.Repos, in.Limit, in.Offset)
 	body := PageOutput{
@@ -290,7 +293,7 @@ var currentBranch = func(ctx context.Context, repoPath string) string {
 	branch, err := git.CurrentBranch(ctx, repoPath)
 	if err != nil {
 		var stderr string
-		if ee, ok := err.(*exec.ExitError); ok {
+		if ee, ok := errors.AsType[*exec.ExitError](err); ok {
 			stderr = strings.TrimSpace(string(ee.Stderr))
 		}
 		if stderr != "" {

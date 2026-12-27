@@ -1,0 +1,1024 @@
+old ;old ;old 	0	;;	none;none	;
+old ;old ;old 	0,1	;;	none;none	;
+old 0;old ;old 	0	0;;	none;none	;
+old 0;old ;old 	0,1	0;;	none;none	;
+old 1;old ;old 	0	1;;	none;none	;
+old 1;old ;old 	0,1	1;;	none;none	;
+old 0,1;old ;old 	0	0,1;;	none;none	;
+old 0,1;old ;old 	0,1	0,1;;	none;none	;
+new ;old ;old 	0	;;	none;none	;
+new ;old ;old 	0,1	;;	none;none	;
+new 0;old ;old 	0	0;;	none;none	;
+new 0;old ;old 	0,1	0;;	none;none	;
+new 1;old ;old 	0	1;;	none;none	;
+new 1;old ;old 	0,1	1;;	none;none	;
+new 0,1;old ;old 	0	0,1;;	none;none	;
+new 0,1;old ;old 	0,1	0,1;;	none;none	;
+old ;old 0;old 	0	;0;	none;none	;
+old ;old 0;old 	0,1	;0;	none;none	;
+old 0;old 0;old 	0	0;;	0;none	1;
+old 0;old 0;old 	0,1	0;;	0;none	1;
+old 1;old 0;old 	0	1;0;	none;none	;
+old 1;old 0;old 	0,1	1;0;	none;none	;
+old 0,1;old 0;old 	0	0,1;;	0;none	1;
+old 0,1;old 0;old 	0,1	0,1;;	0;none	1;
+new ;old 0;old 	0	;0;	none;none	;
+new ;old 0;old 	0,1	;0;	none;none	;
+new 0;old 0;old 	0	0;;	0;none	1;
+new 0;old 0;old 	0,1	0;;	0;none	1;
+new 1;old 0;old 	0	1;0;	none;none	;
+new 1;old 0;old 	0,1	1;0;	none;none	;
+new 0,1;old 0;old 	0	0,1;;	0;none	1;
+new 0,1;old 0;old 	0,1	0,1;;	0;none	1;
+old ;old 1;old 	0	;1;	none;none	;
+old ;old 1;old 	0,1	;1;	none;none	;
+old 0;old 1;old 	0	0;1;	none;none	;
+old 0;old 1;old 	0,1	0;1;	none;none	;
+old 1;old 1;old 	0	1;1;	none;none	;
+old 1;old 1;old 	0,1	1;;	none;0	;1
+old 0,1;old 1;old 	0	0,1;1;	none;none	;
+old 0,1;old 1;old 	0,1	0,1;;	none;0	;1
+new ;old 1;old 	0	;1;	none;none	;
+new ;old 1;old 	0,1	;1;	none;none	;
+new 0;old 1;old 	0	0;1;	none;none	;
+new 0;old 1;old 	0,1	0;1;	none;none	;
+new 1;old 1;old 	0	1;1;	none;none	;
+new 1;old 1;old 	0,1	1;;	none;0	;1
+new 0,1;old 1;old 	0	0,1;1;	none;none	;
+new 0,1;old 1;old 	0,1	0,1;;	none;0	;1
+old ;old 0,1;old 	0	;0,1;	none;none	;
+old ;old 0,1;old 	0,1	;0,1;	none;none	;
+old 0;old 0,1;old 	0	0;1;	0;none	1;
+old 0;old 0,1;old 	0,1	0;1;	0;none	1;
+old 1;old 0,1;old 	0	1;0,1;	none;none	;
+old 1;old 0,1;old 	0,1	1;0;	none;0	;1
+old 0,1;old 0,1;old 	0	0,1;1;	0;none	1;
+old 0,1;old 0,1;old 	0,1	0,1;;	0;0	1;1
+new ;old 0,1;old 	0	;0,1;	none;none	;
+new ;old 0,1;old 	0,1	;0,1;	none;none	;
+new 0;old 0,1;old 	0	0;1;	0;none	1;
+new 0;old 0,1;old 	0,1	0;1;	0;none	1;
+new 1;old 0,1;old 	0	1;0,1;	none;none	;
+new 1;old 0,1;old 	0,1	1;0;	none;0	;1
+new 0,1;old 0,1;old 	0	0,1;1;	0;none	1;
+new 0,1;old 0,1;old 	0,1	0,1;;	0;0	1;1
+old ;new ;old 	0	;;	none;none	;
+old ;new ;old 	0,1	;;	none;none	;
+old 0;new ;old 	0	0;;	none;none	;
+old 0;new ;old 	0,1	0;;	none;none	;
+old 1;new ;old 	0	1;;	none;none	;
+old 1;new ;old 	0,1	1;;	none;none	;
+old 0,1;new ;old 	0	0,1;;	none;none	;
+old 0,1;new ;old 	0,1	0,1;;	none;none	;
+new ;new ;old 	0	;;	none;none	;
+new ;new ;old 	0,1	;;	none;none	;
+new 0;new ;old 	0	0;;	none;none	;
+new 0;new ;old 	0,1	0;;	none;none	;
+new 1;new ;old 	0	1;;	none;none	;
+new 1;new ;old 	0,1	1;;	none;none	;
+new 0,1;new ;old 	0	0,1;;	none;none	;
+new 0,1;new ;old 	0,1	0,1;;	none;none	;
+old ;new 0;old 	0	;0;	none;none	;
+old ;new 0;old 	0,1	;0;	none;none	;
+old 0;new 0;old 	0	;0;	1;none	0;
+old 0;new 0;old 	0,1	;0;	1;none	0;
+old 1;new 0;old 	0	1;0;	none;none	;
+old 1;new 0;old 	0,1	1;0;	none;none	;
+old 0,1;new 0;old 	0	1;0;	1;none	0;
+old 0,1;new 0;old 	0,1	1;0;	1;none	0;
+new ;new 0;old 	0	;0;	none;none	;
+new ;new 0;old 	0,1	;0;	none;none	;
+new 0;new 0;old 	0	0;;	0;none	1;
+new 0;new 0;old 	0,1	0;;	0;none	1;
+new 1;new 0;old 	0	1;0;	none;none	;
+new 1;new 0;old 	0,1	1;0;	none;none	;
+new 0,1;new 0;old 	0	0,1;;	0;none	1;
+new 0,1;new 0;old 	0,1	0,1;;	0;none	1;
+old ;new 1;old 	0	;1;	none;none	;
+old ;new 1;old 	0,1	;1;	none;none	;
+old 0;new 1;old 	0	0;1;	none;none	;
+old 0;new 1;old 	0,1	0;1;	none;none	;
+old 1;new 1;old 	0	1;1;	none;none	;
+old 1;new 1;old 	0,1	;1;	none;1	;0
+old 0,1;new 1;old 	0	0,1;1;	none;none	;
+old 0,1;new 1;old 	0,1	0;1;	none;1	;0
+new ;new 1;old 	0	;1;	none;none	;
+new ;new 1;old 	0,1	;1;	none;none	;
+new 0;new 1;old 	0	0;1;	none;none	;
+new 0;new 1;old 	0,1	0;1;	none;none	;
+new 1;new 1;old 	0	1;1;	none;none	;
+new 1;new 1;old 	0,1	1;;	none;0	;1
+new 0,1;new 1;old 	0	0,1;1;	none;none	;
+new 0,1;new 1;old 	0,1	0,1;;	none;0	;1
+old ;new 0,1;old 	0	;0,1;	none;none	;
+old ;new 0,1;old 	0,1	;0,1;	none;none	;
+old 0;new 0,1;old 	0	;0,1;	1;none	0;
+old 0;new 0,1;old 	0,1	;0,1;	1;none	0;
+old 1;new 0,1;old 	0	1;0,1;	none;none	;
+old 1;new 0,1;old 	0,1	;0,1;	none;1	;0
+old 0,1;new 0,1;old 	0	1;0,1;	1;none	0;
+old 0,1;new 0,1;old 	0,1	;0,1;	1;1	0;0
+new ;new 0,1;old 	0	;0,1;	none;none	;
+new ;new 0,1;old 	0,1	;0,1;	none;none	;
+new 0;new 0,1;old 	0	0;1;	0;none	1;
+new 0;new 0,1;old 	0,1	0;1;	0;none	1;
+new 1;new 0,1;old 	0	1;0,1;	none;none	;
+new 1;new 0,1;old 	0,1	1;0;	none;0	;1
+new 0,1;new 0,1;old 	0	0,1;1;	0;none	1;
+new 0,1;new 0,1;old 	0,1	0,1;;	0;0	1;1
+old ;old ;old 0	0	;;0	none;none	;
+old ;old ;old 0	0,1	;;0	none;none	;
+old 0;old ;old 0	0	0;;	0;none	2;
+old 0;old ;old 0	0,1	0;;	0;none	2;
+old 1;old ;old 0	0	1;;0	none;none	;
+old 1;old ;old 0	0,1	1;;0	none;none	;
+old 0,1;old ;old 0	0	0,1;;	0;none	2;
+old 0,1;old ;old 0	0,1	0,1;;	0;none	2;
+new ;old ;old 0	0	;;0	none;none	;
+new ;old ;old 0	0,1	;;0	none;none	;
+new 0;old ;old 0	0	0;;	0;none	2;
+new 0;old ;old 0	0,1	0;;	0;none	2;
+new 1;old ;old 0	0	1;;0	none;none	;
+new 1;old ;old 0	0,1	1;;0	none;none	;
+new 0,1;old ;old 0	0	0,1;;	0;none	2;
+new 0,1;old ;old 0	0,1	0,1;;	0;none	2;
+old ;old 0;old 0	0	;0;	1;none	2;
+old ;old 0;old 0	0,1	;0;	1;none	2;
+old 0;old 0;old 0	0	0;;	0;none	1,2;
+old 0;old 0;old 0	0,1	0;;	0;none	1,2;
+old 1;old 0;old 0	0	1;0;	1;none	2;
+old 1;old 0;old 0	0,1	1;0;	1;none	2;
+old 0,1;old 0;old 0	0	0,1;;	0;none	1,2;
+old 0,1;old 0;old 0	0,1	0,1;;	0;none	1,2;
+new ;old 0;old 0	0	;0;	1;none	2;
+new ;old 0;old 0	0,1	;0;	1;none	2;
+new 0;old 0;old 0	0	0;;	0;none	1,2;
+new 0;old 0;old 0	0,1	0;;	0;none	1,2;
+new 1;old 0;old 0	0	1;0;	1;none	2;
+new 1;old 0;old 0	0,1	1;0;	1;none	2;
+new 0,1;old 0;old 0	0	0,1;;	0;none	1,2;
+new 0,1;old 0;old 0	0,1	0,1;;	0;none	1,2;
+old ;old 1;old 0	0	;1;0	none;none	;
+old ;old 1;old 0	0,1	;1;0	none;none	;
+old 0;old 1;old 0	0	0;1;	0;none	2;
+old 0;old 1;old 0	0,1	0;1;	0;none	2;
+old 1;old 1;old 0	0	1;1;0	none;none	;
+old 1;old 1;old 0	0,1	1;;0	none;0	;1
+old 0,1;old 1;old 0	0	0,1;1;	0;none	2;
+old 0,1;old 1;old 0	0,1	0,1;;	0;0	2;1
+new ;old 1;old 0	0	;1;0	none;none	;
+new ;old 1;old 0	0,1	;1;0	none;none	;
+new 0;old 1;old 0	0	0;1;	0;none	2;
+new 0;old 1;old 0	0,1	0;1;	0;none	2;
+new 1;old 1;old 0	0	1;1;0	none;none	;
+new 1;old 1;old 0	0,1	1;;0	none;0	;1
+new 0,1;old 1;old 0	0	0,1;1;	0;none	2;
+new 0,1;old 1;old 0	0,1	0,1;;	0;0	2;1
+old ;old 0,1;old 0	0	;0,1;	1;none	2;
+old ;old 0,1;old 0	0,1	;0,1;	1;none	2;
+old 0;old 0,1;old 0	0	0;1;	0;none	1,2;
+old 0;old 0,1;old 0	0,1	0;1;	0;none	1,2;
+old 1;old 0,1;old 0	0	1;0,1;	1;none	2;
+old 1;old 0,1;old 0	0,1	1;0;	1;0	2;1
+old 0,1;old 0,1;old 0	0	0,1;1;	0;none	1,2;
+old 0,1;old 0,1;old 0	0,1	0,1;;	0;0	1,2;1
+new ;old 0,1;old 0	0	;0,1;	1;none	2;
+new ;old 0,1;old 0	0,1	;0,1;	1;none	2;
+new 0;old 0,1;old 0	0	0;1;	0;none	1,2;
+new 0;old 0,1;old 0	0,1	0;1;	0;none	1,2;
+new 1;old 0,1;old 0	0	1;0,1;	1;none	2;
+new 1;old 0,1;old 0	0,1	1;0;	1;0	2;1
+new 0,1;old 0,1;old 0	0	0,1;1;	0;none	1,2;
+new 0,1;old 0,1;old 0	0,1	0,1;;	0;0	1,2;1
+old ;new ;old 0	0	;;0	none;none	;
+old ;new ;old 0	0,1	;;0	none;none	;
+old 0;new ;old 0	0	0;;	0;none	2;
+old 0;new ;old 0	0,1	0;;	0;none	2;
+old 1;new ;old 0	0	1;;0	none;none	;
+old 1;new ;old 0	0,1	1;;0	none;none	;
+old 0,1;new ;old 0	0	0,1;;	0;none	2;
+old 0,1;new ;old 0	0,1	0,1;;	0;none	2;
+new ;new ;old 0	0	;;0	none;none	;
+new ;new ;old 0	0,1	;;0	none;none	;
+new 0;new ;old 0	0	0;;	0;none	2;
+new 0;new ;old 0	0,1	0;;	0;none	2;
+new 1;new ;old 0	0	1;;0	none;none	;
+new 1;new ;old 0	0,1	1;;0	none;none	;
+new 0,1;new ;old 0	0	0,1;;	0;none	2;
+new 0,1;new ;old 0	0,1	0,1;;	0;none	2;
+old ;new 0;old 0	0	;0;	1;none	2;
+old ;new 0;old 0	0,1	;0;	1;none	2;
+old 0;new 0;old 0	0	;0;	1;none	0,2;
+old 0;new 0;old 0	0,1	;0;	1;none	0,2;
+old 1;new 0;old 0	0	1;0;	1;none	2;
+old 1;new 0;old 0	0,1	1;0;	1;none	2;
+old 0,1;new 0;old 0	0	1;0;	1;none	0,2;
+old 0,1;new 0;old 0	0,1	1;0;	1;none	0,2;
+new ;new 0;old 0	0	;0;	1;none	2;
+new ;new 0;old 0	0,1	;0;	1;none	2;
+new 0;new 0;old 0	0	0;;	0;none	1,2;
+new 0;new 0;old 0	0,1	0;;	0;none	1,2;
+new 1;new 0;old 0	0	1;0;	1;none	2;
+new 1;new 0;old 0	0,1	1;0;	1;none	2;
+new 0,1;new 0;old 0	0	0,1;;	0;none	1,2;
+new 0,1;new 0;old 0	0,1	0,1;;	0;none	1,2;
+old ;new 1;old 0	0	;1;0	none;none	;
+old ;new 1;old 0	0,1	;1;0	none;none	;
+old 0;new 1;old 0	0	0;1;	0;none	2;
+old 0;new 1;old 0	0,1	0;1;	0;none	2;
+old 1;new 1;old 0	0	1;1;0	none;none	;
+old 1;new 1;old 0	0,1	;1;0	none;1	;0
+old 0,1;new 1;old 0	0	0,1;1;	0;none	2;
+old 0,1;new 1;old 0	0,1	0;1;	0;1	2;0
+new ;new 1;old 0	0	;1;0	none;none	;
+new ;new 1;old 0	0,1	;1;0	none;none	;
+new 0;new 1;old 0	0	0;1;	0;none	2;
+new 0;new 1;old 0	0,1	0;1;	0;none	2;
+new 1;new 1;old 0	0	1;1;0	none;none	;
+new 1;new 1;old 0	0,1	1;;0	none;0	;1
+new 0,1;new 1;old 0	0	0,1;1;	0;none	2;
+new 0,1;new 1;old 0	0,1	0,1;;	0;0	2;1
+old ;new 0,1;old 0	0	;0,1;	1;none	2;
+old ;new 0,1;old 0	0,1	;0,1;	1;none	2;
+old 0;new 0,1;old 0	0	;0,1;	1;none	0,2;
+old 0;new 0,1;old 0	0,1	;0,1;	1;none	0,2;
+old 1;new 0,1;old 0	0	1;0,1;	1;none	2;
+old 1;new 0,1;old 0	0,1	;0,1;	1;1	2;0
+old 0,1;new 0,1;old 0	0	1;0,1;	1;none	0,2;
+old 0,1;new 0,1;old 0	0,1	;0,1;	1;1	0,2;0
+new ;new 0,1;old 0	0	;0,1;	1;none	2;
+new ;new 0,1;old 0	0,1	;0,1;	1;none	2;
+new 0;new 0,1;old 0	0	0;1;	0;none	1,2;
+new 0;new 0,1;old 0	0,1	0;1;	0;none	1,2;
+new 1;new 0,1;old 0	0	1;0,1;	1;none	2;
+new 1;new 0,1;old 0	0,1	1;0;	1;0	2;1
+new 0,1;new 0,1;old 0	0	0,1;1;	0;none	1,2;
+new 0,1;new 0,1;old 0	0,1	0,1;;	0;0	1,2;1
+old ;old ;old 1	0	;;1	none;none	;
+old ;old ;old 1	0,1	;;1	none;none	;
+old 0;old ;old 1	0	0;;1	none;none	;
+old 0;old ;old 1	0,1	0;;1	none;none	;
+old 1;old ;old 1	0	1;;1	none;none	;
+old 1;old ;old 1	0,1	1;;	none;0	;2
+old 0,1;old ;old 1	0	0,1;;1	none;none	;
+old 0,1;old ;old 1	0,1	0,1;;	none;0	;2
+new ;old ;old 1	0	;;1	none;none	;
+new ;old ;old 1	0,1	;;1	none;none	;
+new 0;old ;old 1	0	0;;1	none;none	;
+new 0;old ;old 1	0,1	0;;1	none;none	;
+new 1;old ;old 1	0	1;;1	none;none	;
+new 1;old ;old 1	0,1	1;;	none;0	;2
+new 0,1;old ;old 1	0	0,1;;1	none;none	;
+new 0,1;old ;old 1	0,1	0,1;;	none;0	;2
+old ;old 0;old 1	0	;0;1	none;none	;
+old ;old 0;old 1	0,1	;0;1	none;none	;
+old 0;old 0;old 1	0	0;;1	0;none	1;
+old 0;old 0;old 1	0,1	0;;1	0;none	1;
+old 1;old 0;old 1	0	1;0;1	none;none	;
+old 1;old 0;old 1	0,1	1;0;	none;0	;2
+old 0,1;old 0;old 1	0	0,1;;1	0;none	1;
+old 0,1;old 0;old 1	0,1	0,1;;	0;0	1;2
+new ;old 0;old 1	0	;0;1	none;none	;
+new ;old 0;old 1	0,1	;0;1	none;none	;
+new 0;old 0;old 1	0	0;;1	0;none	1;
+new 0;old 0;old 1	0,1	0;;1	0;none	1;
+new 1;old 0;old 1	0	1;0;1	none;none	;
+new 1;old 0;old 1	0,1	1;0;	none;0	;2
+new 0,1;old 0;old 1	0	0,1;;1	0;none	1;
+new 0,1;old 0;old 1	0,1	0,1;;	0;0	1;2
+old ;old 1;old 1	0	;1;1	none;none	;
+old ;old 1;old 1	0,1	;1;	none;1	;2
+old 0;old 1;old 1	0	0;1;1	none;none	;
+old 0;old 1;old 1	0,1	0;1;	none;1	;2
+old 1;old 1;old 1	0	1;1;1	none;none	;
+old 1;old 1;old 1	0,1	1;;	none;0	;1,2
+old 0,1;old 1;old 1	0	0,1;1;1	none;none	;
+old 0,1;old 1;old 1	0,1	0,1;;	none;0	;1,2
+new ;old 1;old 1	0	;1;1	none;none	;
+new ;old 1;old 1	0,1	;1;	none;1	;2
+new 0;old 1;old 1	0	0;1;1	none;none	;
+new 0;old 1;old 1	0,1	0;1;	none;1	;2
+new 1;old 1;old 1	0	1;1;1	none;none	;
+new 1;old 1;old 1	0,1	1;;	none;0	;1,2
+new 0,1;old 1;old 1	0	0,1;1;1	none;none	;
+new 0,1;old 1;old 1	0,1	0,1;;	none;0	;1,2
+old ;old 0,1;old 1	0	;0,1;1	none;none	;
+old ;old 0,1;old 1	0,1	;0,1;	none;1	;2
+old 0;old 0,1;old 1	0	0;1;1	0;none	1;
+old 0;old 0,1;old 1	0,1	0;1;	0;1	1;2
+old 1;old 0,1;old 1	0	1;0,1;1	none;none	;
+old 1;old 0,1;old 1	0,1	1;0;	none;0	;1,2
+old 0,1;old 0,1;old 1	0	0,1;1;1	0;none	1;
+old 0,1;old 0,1;old 1	0,1	0,1;;	0;0	1;1,2
+new ;old 0,1;old 1	0	;0,1;1	none;none	;
+new ;old 0,1;old 1	0,1	;0,1;	none;1	;2
+new 0;old 0,1;old 1	0	0;1;1	0;none	1;
+new 0;old 0,1;old 1	0,1	0;1;	0;1	1;2
+new 1;old 0,1;old 1	0	1;0,1;1	none;none	;
+new 1;old 0,1;old 1	0,1	1;0;	none;0	;1,2
+new 0,1;old 0,1;old 1	0	0,1;1;1	0;none	1;
+new 0,1;old 0,1;old 1	0,1	0,1;;	0;0	1;1,2
+old ;new ;old 1	0	;;1	none;none	;
+old ;new ;old 1	0,1	;;1	none;none	;
+old 0;new ;old 1	0	0;;1	none;none	;
+old 0;new ;old 1	0,1	0;;1	none;none	;
+old 1;new ;old 1	0	1;;1	none;none	;
+old 1;new ;old 1	0,1	1;;	none;0	;2
+old 0,1;new ;old 1	0	0,1;;1	none;none	;
+old 0,1;new ;old 1	0,1	0,1;;	none;0	;2
+new ;new ;old 1	0	;;1	none;none	;
+new ;new ;old 1	0,1	;;1	none;none	;
+new 0;new ;old 1	0	0;;1	none;none	;
+new 0;new ;old 1	0,1	0;;1	none;none	;
+new 1;new ;old 1	0	1;;1	none;none	;
+new 1;new ;old 1	0,1	1;;	none;0	;2
+new 0,1;new ;old 1	0	0,1;;1	none;none	;
+new 0,1;new ;old 1	0,1	0,1;;	none;0	;2
+old ;new 0;old 1	0	;0;1	none;none	;
+old ;new 0;old 1	0,1	;0;1	none;none	;
+old 0;new 0;old 1	0	;0;1	1;none	0;
+old 0;new 0;old 1	0,1	;0;1	1;none	0;
+old 1;new 0;old 1	0	1;0;1	none;none	;
+old 1;new 0;old 1	0,1	1;0;	none;0	;2
+old 0,1;new 0;old 1	0	1;0;1	1;none	0;
+old 0,1;new 0;old 1	0,1	1;0;	1;0	0;2
+new ;new 0;old 1	0	;0;1	none;none	;
+new ;new 0;old 1	0,1	;0;1	none;none	;
+new 0;new 0;old 1	0	0;;1	0;none	1;
+new 0;new 0;old 1	0,1	0;;1	0;none	1;
+new 1;new 0;old 1	0	1;0;1	none;none	;
+new 1;new 0;old 1	0,1	1;0;	none;0	;2
+new 0,1;new 0;old 1	0	0,1;;1	0;none	1;
+new 0,1;new 0;old 1	0,1	0,1;;	0;0	1;2
+old ;new 1;old 1	0	;1;1	none;none	;
+old ;new 1;old 1	0,1	;1;	none;1	;2
+old 0;new 1;old 1	0	0;1;1	none;none	;
+old 0;new 1;old 1	0,1	0;1;	none;1	;2
+old 1;new 1;old 1	0	1;1;1	none;none	;
+old 1;new 1;old 1	0,1	;1;	none;1	;0,2
+old 0,1;new 1;old 1	0	0,1;1;1	none;none	;
+old 0,1;new 1;old 1	0,1	0;1;	none;1	;0,2
+new ;new 1;old 1	0	;1;1	none;none	;
+new ;new 1;old 1	0,1	;1;	none;1	;2
+new 0;new 1;old 1	0	0;1;1	none;none	;
+new 0;new 1;old 1	0,1	0;1;	none;1	;2
+new 1;new 1;old 1	0	1;1;1	none;none	;
+new 1;new 1;old 1	0,1	1;;	none;0	;1,2
+new 0,1;new 1;old 1	0	0,1;1;1	none;none	;
+new 0,1;new 1;old 1	0,1	0,1;;	none;0	;1,2
+old ;new 0,1;old 1	0	;0,1;1	none;none	;
+old ;new 0,1;old 1	0,1	;0,1;	none;1	;2
+old 0;new 0,1;old 1	0	;0,1;1	1;none	0;
+old 0;new 0,1;old 1	0,1	;0,1;	1;1	0;2
+old 1;new 0,1;old 1	0	1;0,1;1	none;none	;
+old 1;new 0,1;old 1	0,1	;0,1;	none;1	;0,2
+old 0,1;new 0,1;old 1	0	1;0,1;1	1;none	0;
+old 0,1;new 0,1;old 1	0,1	;0,1;	1;1	0;0,2
+new ;new 0,1;old 1	0	;0,1;1	none;none	;
+new ;new 0,1;old 1	0,1	;0,1;	none;1	;2
+new 0;new 0,1;old 1	0	0;1;1	0;none	1;
+new 0;new 0,1;old 1	0,1	0;1;	0;1	1;2
+new 1;new 0,1;old 1	0	1;0,1;1	none;none	;
+new 1;new 0,1;old 1	0,1	1;0;	none;0	;1,2
+new 0,1;new 0,1;old 1	0	0,1;1;1	0;none	1;
+new 0,1;new 0,1;old 1	0,1	0,1;;	0;0	1;1,2
+old ;old ;old 0,1	0	;;0,1	none;none	;
+old ;old ;old 0,1	0,1	;;0,1	none;none	;
+old 0;old ;old 0,1	0	0;;1	0;none	2;
+old 0;old ;old 0,1	0,1	0;;1	0;none	2;
+old 1;old ;old 0,1	0	1;;0,1	none;none	;
+old 1;old ;old 0,1	0,1	1;;0	none;0	;2
+old 0,1;old ;old 0,1	0	0,1;;1	0;none	2;
+old 0,1;old ;old 0,1	0,1	0,1;;	0;0	2;2
+new ;old ;old 0,1	0	;;0,1	none;none	;
+new ;old ;old 0,1	0,1	;;0,1	none;none	;
+new 0;old ;old 0,1	0	0;;1	0;none	2;
+new 0;old ;old 0,1	0,1	0;;1	0;none	2;
+new 1;old ;old 0,1	0	1;;0,1	none;none	;
+new 1;old ;old 0,1	0,1	1;;0	none;0	;2
+new 0,1;old ;old 0,1	0	0,1;;1	0;none	2;
+new 0,1;old ;old 0,1	0,1	0,1;;	0;0	2;2
+old ;old 0;old 0,1	0	;0;1	1;none	2;
+old ;old 0;old 0,1	0,1	;0;1	1;none	2;
+old 0;old 0;old 0,1	0	0;;1	0;none	1,2;
+old 0;old 0;old 0,1	0,1	0;;1	0;none	1,2;
+old 1;old 0;old 0,1	0	1;0;1	1;none	2;
+old 1;old 0;old 0,1	0,1	1;0;	1;0	2;2
+old 0,1;old 0;old 0,1	0	0,1;;1	0;none	1,2;
+old 0,1;old 0;old 0,1	0,1	0,1;;	0;0	1,2;2
+new ;old 0;old 0,1	0	;0;1	1;none	2;
+new ;old 0;old 0,1	0,1	;0;1	1;none	2;
+new 0;old 0;old 0,1	0	0;;1	0;none	1,2;
+new 0;old 0;old 0,1	0,1	0;;1	0;none	1,2;
+new 1;old 0;old 0,1	0	1;0;1	1;none	2;
+new 1;old 0;old 0,1	0,1	1;0;	1;0	2;2
+new 0,1;old 0;old 0,1	0	0,1;;1	0;none	1,2;
+new 0,1;old 0;old 0,1	0,1	0,1;;	0;0	1,2;2
+old ;old 1;old 0,1	0	;1;0,1	none;none	;
+old ;old 1;old 0,1	0,1	;1;0	none;1	;2
+old 0;old 1;old 0,1	0	0;1;1	0;none	2;
+old 0;old 1;old 0,1	0,1	0;1;	0;1	2;2
+old 1;old 1;old 0,1	0	1;1;0,1	none;none	;
+old 1;old 1;old 0,1	0,1	1;;0	none;0	;1,2
+old 0,1;old 1;old 0,1	0	0,1;1;1	0;none	2;
+old 0,1;old 1;old 0,1	0,1	0,1;;	0;0	2;1,2
+new ;old 1;old 0,1	0	;1;0,1	none;none	;
+new ;old 1;old 0,1	0,1	;1;0	none;1	;2
+new 0;old 1;old 0,1	0	0;1;1	0;none	2;
+new 0;old 1;old 0,1	0,1	0;1;	0;1	2;2
+new 1;old 1;old 0,1	0	1;1;0,1	none;none	;
+new 1;old 1;old 0,1	0,1	1;;0	none;0	;1,2
+new 0,1;old 1;old 0,1	0	0,1;1;1	0;none	2;
+new 0,1;old 1;old 0,1	0,1	0,1;;	0;0	2;1,2
+old ;old 0,1;old 0,1	0	;0,1;1	1;none	2;
+old ;old 0,1;old 0,1	0,1	;0,1;	1;1	2;2
+old 0;old 0,1;old 0,1	0	0;1;1	0;none	1,2;
+old 0;old 0,1;old 0,1	0,1	0;1;	0;1	1,2;2
+old 1;old 0,1;old 0,1	0	1;0,1;1	1;none	2;
+old 1;old 0,1;old 0,1	0,1	1;0;	1;0	2;1,2
+old 0,1;old 0,1;old 0,1	0	0,1;1;1	0;none	1,2;
+old 0,1;old 0,1;old 0,1	0,1	0,1;;	0;0	1,2;1,2
+new ;old 0,1;old 0,1	0	;0,1;1	1;none	2;
+new ;old 0,1;old 0,1	0,1	;0,1;	1;1	2;2
+new 0;old 0,1;old 0,1	0	0;1;1	0;none	1,2;
+new 0;old 0,1;old 0,1	0,1	0;1;	0;1	1,2;2
+new 1;old 0,1;old 0,1	0	1;0,1;1	1;none	2;
+new 1;old 0,1;old 0,1	0,1	1;0;	1;0	2;1,2
+new 0,1;old 0,1;old 0,1	0	0,1;1;1	0;none	1,2;
+new 0,1;old 0,1;old 0,1	0,1	0,1;;	0;0	1,2;1,2
+old ;new ;old 0,1	0	;;0,1	none;none	;
+old ;new ;old 0,1	0,1	;;0,1	none;none	;
+old 0;new ;old 0,1	0	0;;1	0;none	2;
+old 0;new ;old 0,1	0,1	0;;1	0;none	2;
+old 1;new ;old 0,1	0	1;;0,1	none;none	;
+old 1;new ;old 0,1	0,1	1;;0	none;0	;2
+old 0,1;new ;old 0,1	0	0,1;;1	0;none	2;
+old 0,1;new ;old 0,1	0,1	0,1;;	0;0	2;2
+new ;new ;old 0,1	0	;;0,1	none;none	;
+new ;new ;old 0,1	0,1	;;0,1	none;none	;
+new 0;new ;old 0,1	0	0;;1	0;none	2;
+new 0;new ;old 0,1	0,1	0;;1	0;none	2;
+new 1;new ;old 0,1	0	1;;0,1	none;none	;
+new 1;new ;old 0,1	0,1	1;;0	none;0	;2
+new 0,1;new ;old 0,1	0	0,1;;1	0;none	2;
+new 0,1;new ;old 0,1	0,1	0,1;;	0;0	2;2
+old ;new 0;old 0,1	0	;0;1	1;none	2;
+old ;new 0;old 0,1	0,1	;0;1	1;none	2;
+old 0;new 0;old 0,1	0	;0;1	1;none	0,2;
+old 0;new 0;old 0,1	0,1	;0;1	1;none	0,2;
+old 1;new 0;old 0,1	0	1;0;1	1;none	2;
+old 1;new 0;old 0,1	0,1	1;0;	1;0	2;2
+old 0,1;new 0;old 0,1	0	1;0;1	1;none	0,2;
+old 0,1;new 0;old 0,1	0,1	1;0;	1;0	0,2;2
+new ;new 0;old 0,1	0	;0;1	1;none	2;
+new ;new 0;old 0,1	0,1	;0;1	1;none	2;
+new 0;new 0;old 0,1	0	0;;1	0;none	1,2;
+new 0;new 0;old 0,1	0,1	0;;1	0;none	1,2;
+new 1;new 0;old 0,1	0	1;0;1	1;none	2;
+new 1;new 0;old 0,1	0,1	1;0;	1;0	2;2
+new 0,1;new 0;old 0,1	0	0,1;;1	0;none	1,2;
+new 0,1;new 0;old 0,1	0,1	0,1;;	0;0	1,2;2
+old ;new 1;old 0,1	0	;1;0,1	none;none	;
+old ;new 1;old 0,1	0,1	;1;0	none;1	;2
+old 0;new 1;old 0,1	0	0;1;1	0;none	2;
+old 0;new 1;old 0,1	0,1	0;1;	0;1	2;2
+old 1;new 1;old 0,1	0	1;1;0,1	none;none	;
+old 1;new 1;old 0,1	0,1	;1;0	none;1	;0,2
+old 0,1;new 1;old 0,1	0	0,1;1;1	0;none	2;
+old 0,1;new 1;old 0,1	0,1	0;1;	0;1	2;0,2
+new ;new 1;old 0,1	0	;1;0,1	none;none	;
+new ;new 1;old 0,1	0,1	;1;0	none;1	;2
+new 0;new 1;old 0,1	0	0;1;1	0;none	2;
+new 0;new 1;old 0,1	0,1	0;1;	0;1	2;2
+new 1;new 1;old 0,1	0	1;1;0,1	none;none	;
+new 1;new 1;old 0,1	0,1	1;;0	none;0	;1,2
+new 0,1;new 1;old 0,1	0	0,1;1;1	0;none	2;
+new 0,1;new 1;old 0,1	0,1	0,1;;	0;0	2;1,2
+old ;new 0,1;old 0,1	0	;0,1;1	1;none	2;
+old ;new 0,1;old 0,1	0,1	;0,1;	1;1	2;2
+old 0;new 0,1;old 0,1	0	;0,1;1	1;none	0,2;
+old 0;new 0,1;old 0,1	0,1	;0,1;	1;1	0,2;2
+old 1;new 0,1;old 0,1	0	1;0,1;1	1;none	2;
+old 1;new 0,1;old 0,1	0,1	;0,1;	1;1	2;0,2
+old 0,1;new 0,1;old 0,1	0	1;0,1;1	1;none	0,2;
+old 0,1;new 0,1;old 0,1	0,1	;0,1;	1;1	0,2;0,2
+new ;new 0,1;old 0,1	0	;0,1;1	1;none	2;
+new ;new 0,1;old 0,1	0,1	;0,1;	1;1	2;2
+new 0;new 0,1;old 0,1	0	0;1;1	0;none	1,2;
+new 0;new 0,1;old 0,1	0,1	0;1;	0;1	1,2;2
+new 1;new 0,1;old 0,1	0	1;0,1;1	1;none	2;
+new 1;new 0,1;old 0,1	0,1	1;0;	1;0	2;1,2
+new 0,1;new 0,1;old 0,1	0	0,1;1;1	0;none	1,2;
+new 0,1;new 0,1;old 0,1	0,1	0,1;;	0;0	1,2;1,2
+old ;old ;new 	0	;;	none;none	;
+old ;old ;new 	0,1	;;	none;none	;
+old 0;old ;new 	0	0;;	none;none	;
+old 0;old ;new 	0,1	0;;	none;none	;
+old 1;old ;new 	0	1;;	none;none	;
+old 1;old ;new 	0,1	1;;	none;none	;
+old 0,1;old ;new 	0	0,1;;	none;none	;
+old 0,1;old ;new 	0,1	0,1;;	none;none	;
+new ;old ;new 	0	;;	none;none	;
+new ;old ;new 	0,1	;;	none;none	;
+new 0;old ;new 	0	0;;	none;none	;
+new 0;old ;new 	0,1	0;;	none;none	;
+new 1;old ;new 	0	1;;	none;none	;
+new 1;old ;new 	0,1	1;;	none;none	;
+new 0,1;old ;new 	0	0,1;;	none;none	;
+new 0,1;old ;new 	0,1	0,1;;	none;none	;
+old ;old 0;new 	0	;0;	none;none	;
+old ;old 0;new 	0,1	;0;	none;none	;
+old 0;old 0;new 	0	0;;	0;none	1;
+old 0;old 0;new 	0,1	0;;	0;none	1;
+old 1;old 0;new 	0	1;0;	none;none	;
+old 1;old 0;new 	0,1	1;0;	none;none	;
+old 0,1;old 0;new 	0	0,1;;	0;none	1;
+old 0,1;old 0;new 	0,1	0,1;;	0;none	1;
+new ;old 0;new 	0	;0;	none;none	;
+new ;old 0;new 	0,1	;0;	none;none	;
+new 0;old 0;new 	0	0;;	0;none	1;
+new 0;old 0;new 	0,1	0;;	0;none	1;
+new 1;old 0;new 	0	1;0;	none;none	;
+new 1;old 0;new 	0,1	1;0;	none;none	;
+new 0,1;old 0;new 	0	0,1;;	0;none	1;
+new 0,1;old 0;new 	0,1	0,1;;	0;none	1;
+old ;old 1;new 	0	;1;	none;none	;
+old ;old 1;new 	0,1	;1;	none;none	;
+old 0;old 1;new 	0	0;1;	none;none	;
+old 0;old 1;new 	0,1	0;1;	none;none	;
+old 1;old 1;new 	0	1;1;	none;none	;
+old 1;old 1;new 	0,1	1;;	none;0	;1
+old 0,1;old 1;new 	0	0,1;1;	none;none	;
+old 0,1;old 1;new 	0,1	0,1;;	none;0	;1
+new ;old 1;new 	0	;1;	none;none	;
+new ;old 1;new 	0,1	;1;	none;none	;
+new 0;old 1;new 	0	0;1;	none;none	;
+new 0;old 1;new 	0,1	0;1;	none;none	;
+new 1;old 1;new 	0	1;1;	none;none	;
+new 1;old 1;new 	0,1	1;;	none;0	;1
+new 0,1;old 1;new 	0	0,1;1;	none;none	;
+new 0,1;old 1;new 	0,1	0,1;;	none;0	;1
+old ;old 0,1;new 	0	;0,1;	none;none	;
+old ;old 0,1;new 	0,1	;0,1;	none;none	;
+old 0;old 0,1;new 	0	0;1;	0;none	1;
+old 0;old 0,1;new 	0,1	0;1;	0;none	1;
+old 1;old 0,1;new 	0	1;0,1;	none;none	;
+old 1;old 0,1;new 	0,1	1;0;	none;0	;1
+old 0,1;old 0,1;new 	0	0,1;1;	0;none	1;
+old 0,1;old 0,1;new 	0,1	0,1;;	0;0	1;1
+new ;old 0,1;new 	0	;0,1;	none;none	;
+new ;old 0,1;new 	0,1	;0,1;	none;none	;
+new 0;old 0,1;new 	0	0;1;	0;none	1;
+new 0;old 0,1;new 	0,1	0;1;	0;none	1;
+new 1;old 0,1;new 	0	1;0,1;	none;none	;
+new 1;old 0,1;new 	0,1	1;0;	none;0	;1
+new 0,1;old 0,1;new 	0	0,1;1;	0;none	1;
+new 0,1;old 0,1;new 	0,1	0,1;;	0;0	1;1
+old ;new ;new 	0	;;	none;none	;
+old ;new ;new 	0,1	;;	none;none	;
+old 0;new ;new 	0	0;;	none;none	;
+old 0;new ;new 	0,1	0;;	none;none	;
+old 1;new ;new 	0	1;;	none;none	;
+old 1;new ;new 	0,1	1;;	none;none	;
+old 0,1;new ;new 	0	0,1;;	none;none	;
+old 0,1;new ;new 	0,1	0,1;;	none;none	;
+new ;new ;new 	0	;;	none;none	;
+new ;new ;new 	0,1	;;	none;none	;
+new 0;new ;new 	0	0;;	none;none	;
+new 0;new ;new 	0,1	0;;	none;none	;
+new 1;new ;new 	0	1;;	none;none	;
+new 1;new ;new 	0,1	1;;	none;none	;
+new 0,1;new ;new 	0	0,1;;	none;none	;
+new 0,1;new ;new 	0,1	0,1;;	none;none	;
+old ;new 0;new 	0	;0;	none;none	;
+old ;new 0;new 	0,1	;0;	none;none	;
+old 0;new 0;new 	0	;0;	1;none	0;
+old 0;new 0;new 	0,1	;0;	1;none	0;
+old 1;new 0;new 	0	1;0;	none;none	;
+old 1;new 0;new 	0,1	1;0;	none;none	;
+old 0,1;new 0;new 	0	1;0;	1;none	0;
+old 0,1;new 0;new 	0,1	1;0;	1;none	0;
+new ;new 0;new 	0	;0;	none;none	;
+new ;new 0;new 	0,1	;0;	none;none	;
+new 0;new 0;new 	0	0;;	0;none	1;
+new 0;new 0;new 	0,1	0;;	0;none	1;
+new 1;new 0;new 	0	1;0;	none;none	;
+new 1;new 0;new 	0,1	1;0;	none;none	;
+new 0,1;new 0;new 	0	0,1;;	0;none	1;
+new 0,1;new 0;new 	0,1	0,1;;	0;none	1;
+old ;new 1;new 	0	;1;	none;none	;
+old ;new 1;new 	0,1	;1;	none;none	;
+old 0;new 1;new 	0	0;1;	none;none	;
+old 0;new 1;new 	0,1	0;1;	none;none	;
+old 1;new 1;new 	0	1;1;	none;none	;
+old 1;new 1;new 	0,1	;1;	none;1	;0
+old 0,1;new 1;new 	0	0,1;1;	none;none	;
+old 0,1;new 1;new 	0,1	0;1;	none;1	;0
+new ;new 1;new 	0	;1;	none;none	;
+new ;new 1;new 	0,1	;1;	none;none	;
+new 0;new 1;new 	0	0;1;	none;none	;
+new 0;new 1;new 	0,1	0;1;	none;none	;
+new 1;new 1;new 	0	1;1;	none;none	;
+new 1;new 1;new 	0,1	1;;	none;0	;1
+new 0,1;new 1;new 	0	0,1;1;	none;none	;
+new 0,1;new 1;new 	0,1	0,1;;	none;0	;1
+old ;new 0,1;new 	0	;0,1;	none;none	;
+old ;new 0,1;new 	0,1	;0,1;	none;none	;
+old 0;new 0,1;new 	0	;0,1;	1;none	0;
+old 0;new 0,1;new 	0,1	;0,1;	1;none	0;
+old 1;new 0,1;new 	0	1;0,1;	none;none	;
+old 1;new 0,1;new 	0,1	;0,1;	none;1	;0
+old 0,1;new 0,1;new 	0	1;0,1;	1;none	0;
+old 0,1;new 0,1;new 	0,1	;0,1;	1;1	0;0
+new ;new 0,1;new 	0	;0,1;	none;none	;
+new ;new 0,1;new 	0,1	;0,1;	none;none	;
+new 0;new 0,1;new 	0	0;1;	0;none	1;
+new 0;new 0,1;new 	0,1	0;1;	0;none	1;
+new 1;new 0,1;new 	0	1;0,1;	none;none	;
+new 1;new 0,1;new 	0,1	1;0;	none;0	;1
+new 0,1;new 0,1;new 	0	0,1;1;	0;none	1;
+new 0,1;new 0,1;new 	0,1	0,1;;	0;0	1;1
+old ;old ;new 0	0	;;0	none;none	;
+old ;old ;new 0	0,1	;;0	none;none	;
+old 0;old ;new 0	0	;;0	2;none	0;
+old 0;old ;new 0	0,1	;;0	2;none	0;
+old 1;old ;new 0	0	1;;0	none;none	;
+old 1;old ;new 0	0,1	1;;0	none;none	;
+old 0,1;old ;new 0	0	1;;0	2;none	0;
+old 0,1;old ;new 0	0,1	1;;0	2;none	0;
+new ;old ;new 0	0	;;0	none;none	;
+new ;old ;new 0	0,1	;;0	none;none	;
+new 0;old ;new 0	0	0;;	0;none	2;
+new 0;old ;new 0	0,1	0;;	0;none	2;
+new 1;old ;new 0	0	1;;0	none;none	;
+new 1;old ;new 0	0,1	1;;0	none;none	;
+new 0,1;old ;new 0	0	0,1;;	0;none	2;
+new 0,1;old ;new 0	0,1	0,1;;	0;none	2;
+old ;old 0;new 0	0	;;0	2;none	1;
+old ;old 0;new 0	0,1	;;0	2;none	1;
+old 0;old 0;new 0	0	;;0	2;none	0,1;
+old 0;old 0;new 0	0,1	;;0	2;none	0,1;
+old 1;old 0;new 0	0	1;;0	2;none	1;
+old 1;old 0;new 0	0,1	1;;0	2;none	1;
+old 0,1;old 0;new 0	0	1;;0	2;none	0,1;
+old 0,1;old 0;new 0	0,1	1;;0	2;none	0,1;
+new ;old 0;new 0	0	;;0	2;none	1;
+new ;old 0;new 0	0,1	;;0	2;none	1;
+new 0;old 0;new 0	0	0;;	0;none	1,2;
+new 0;old 0;new 0	0,1	0;;	0;none	1,2;
+new 1;old 0;new 0	0	1;;0	2;none	1;
+new 1;old 0;new 0	0,1	1;;0	2;none	1;
+new 0,1;old 0;new 0	0	0,1;;	0;none	1,2;
+new 0,1;old 0;new 0	0,1	0,1;;	0;none	1,2;
+old ;old 1;new 0	0	;1;0	none;none	;
+old ;old 1;new 0	0,1	;1;0	none;none	;
+old 0;old 1;new 0	0	;1;0	2;none	0;
+old 0;old 1;new 0	0,1	;1;0	2;none	0;
+old 1;old 1;new 0	0	1;1;0	none;none	;
+old 1;old 1;new 0	0,1	1;;0	none;0	;1
+old 0,1;old 1;new 0	0	1;1;0	2;none	0;
+old 0,1;old 1;new 0	0,1	1;;0	2;0	0;1
+new ;old 1;new 0	0	;1;0	none;none	;
+new ;old 1;new 0	0,1	;1;0	none;none	;
+new 0;old 1;new 0	0	0;1;	0;none	2;
+new 0;old 1;new 0	0,1	0;1;	0;none	2;
+new 1;old 1;new 0	0	1;1;0	none;none	;
+new 1;old 1;new 0	0,1	1;;0	none;0	;1
+new 0,1;old 1;new 0	0	0,1;1;	0;none	2;
+new 0,1;old 1;new 0	0,1	0,1;;	0;0	2;1
+old ;old 0,1;new 0	0	;1;0	2;none	1;
+old ;old 0,1;new 0	0,1	;1;0	2;none	1;
+old 0;old 0,1;new 0	0	;1;0	2;none	0,1;
+old 0;old 0,1;new 0	0,1	;1;0	2;none	0,1;
+old 1;old 0,1;new 0	0	1;1;0	2;none	1;
+old 1;old 0,1;new 0	0,1	1;;0	2;0	1;1
+old 0,1;old 0,1;new 0	0	1;1;0	2;none	0,1;
+old 0,1;old 0,1;new 0	0,1	1;;0	2;0	0,1;1
+new ;old 0,1;new 0	0	;1;0	2;none	1;
+new ;old 0,1;new 0	0,1	;1;0	2;none	1;
+new 0;old 0,1;new 0	0	0;1;	0;none	1,2;
+new 0;old 0,1;new 0	0,1	0;1;	0;none	1,2;
+new 1;old 0,1;new 0	0	1;1;0	2;none	1;
+new 1;old 0,1;new 0	0,1	1;;0	2;0	1;1
+new 0,1;old 0,1;new 0	0	0,1;1;	0;none	1,2;
+new 0,1;old 0,1;new 0	0,1	0,1;;	0;0	1,2;1
+old ;new ;new 0	0	;;0	none;none	;
+old ;new ;new 0	0,1	;;0	none;none	;
+old 0;new ;new 0	0	;;0	2;none	0;
+old 0;new ;new 0	0,1	;;0	2;none	0;
+old 1;new ;new 0	0	1;;0	none;none	;
+old 1;new ;new 0	0,1	1;;0	none;none	;
+old 0,1;new ;new 0	0	1;;0	2;none	0;
+old 0,1;new ;new 0	0,1	1;;0	2;none	0;
+new ;new ;new 0	0	;;0	none;none	;
+new ;new ;new 0	0,1	;;0	none;none	;
+new 0;new ;new 0	0	0;;	0;none	2;
+new 0;new ;new 0	0,1	0;;	0;none	2;
+new 1;new ;new 0	0	1;;0	none;none	;
+new 1;new ;new 0	0,1	1;;0	none;none	;
+new 0,1;new ;new 0	0	0,1;;	0;none	2;
+new 0,1;new ;new 0	0,1	0,1;;	0;none	2;
+old ;new 0;new 0	0	;0;	1;none	2;
+old ;new 0;new 0	0,1	;0;	1;none	2;
+old 0;new 0;new 0	0	;0;	1;none	0,2;
+old 0;new 0;new 0	0,1	;0;	1;none	0,2;
+old 1;new 0;new 0	0	1;0;	1;none	2;
+old 1;new 0;new 0	0,1	1;0;	1;none	2;
+old 0,1;new 0;new 0	0	1;0;	1;none	0,2;
+old 0,1;new 0;new 0	0,1	1;0;	1;none	0,2;
+new ;new 0;new 0	0	;0;	1;none	2;
+new ;new 0;new 0	0,1	;0;	1;none	2;
+new 0;new 0;new 0	0	0;;	0;none	1,2;
+new 0;new 0;new 0	0,1	0;;	0;none	1,2;
+new 1;new 0;new 0	0	1;0;	1;none	2;
+new 1;new 0;new 0	0,1	1;0;	1;none	2;
+new 0,1;new 0;new 0	0	0,1;;	0;none	1,2;
+new 0,1;new 0;new 0	0,1	0,1;;	0;none	1,2;
+old ;new 1;new 0	0	;1;0	none;none	;
+old ;new 1;new 0	0,1	;1;0	none;none	;
+old 0;new 1;new 0	0	;1;0	2;none	0;
+old 0;new 1;new 0	0,1	;1;0	2;none	0;
+old 1;new 1;new 0	0	1;1;0	none;none	;
+old 1;new 1;new 0	0,1	;1;0	none;1	;0
+old 0,1;new 1;new 0	0	1;1;0	2;none	0;
+old 0,1;new 1;new 0	0,1	;1;0	2;1	0;0
+new ;new 1;new 0	0	;1;0	none;none	;
+new ;new 1;new 0	0,1	;1;0	none;none	;
+new 0;new 1;new 0	0	0;1;	0;none	2;
+new 0;new 1;new 0	0,1	0;1;	0;none	2;
+new 1;new 1;new 0	0	1;1;0	none;none	;
+new 1;new 1;new 0	0,1	1;;0	none;0	;1
+new 0,1;new 1;new 0	0	0,1;1;	0;none	2;
+new 0,1;new 1;new 0	0,1	0,1;;	0;0	2;1
+old ;new 0,1;new 0	0	;0,1;	1;none	2;
+old ;new 0,1;new 0	0,1	;0,1;	1;none	2;
+old 0;new 0,1;new 0	0	;0,1;	1;none	0,2;
+old 0;new 0,1;new 0	0,1	;0,1;	1;none	0,2;
+old 1;new 0,1;new 0	0	1;0,1;	1;none	2;
+old 1;new 0,1;new 0	0,1	;0,1;	1;1	2;0
+old 0,1;new 0,1;new 0	0	1;0,1;	1;none	0,2;
+old 0,1;new 0,1;new 0	0,1	;0,1;	1;1	0,2;0
+new ;new 0,1;new 0	0	;0,1;	1;none	2;
+new ;new 0,1;new 0	0,1	;0,1;	1;none	2;
+new 0;new 0,1;new 0	0	0;1;	0;none	1,2;
+new 0;new 0,1;new 0	0,1	0;1;	0;none	1,2;
+new 1;new 0,1;new 0	0	1;0,1;	1;none	2;
+new 1;new 0,1;new 0	0,1	1;0;	1;0	2;1
+new 0,1;new 0,1;new 0	0	0,1;1;	0;none	1,2;
+new 0,1;new 0,1;new 0	0,1	0,1;;	0;0	1,2;1
+old ;old ;new 1	0	;;1	none;none	;
+old ;old ;new 1	0,1	;;1	none;none	;
+old 0;old ;new 1	0	0;;1	none;none	;
+old 0;old ;new 1	0,1	0;;1	none;none	;
+old 1;old ;new 1	0	1;;1	none;none	;
+old 1;old ;new 1	0,1	;;1	none;2	;0
+old 0,1;old ;new 1	0	0,1;;1	none;none	;
+old 0,1;old ;new 1	0,1	0;;1	none;2	;0
+new ;old ;new 1	0	;;1	none;none	;
+new ;old ;new 1	0,1	;;1	none;none	;
+new 0;old ;new 1	0	0;;1	none;none	;
+new 0;old ;new 1	0,1	0;;1	none;none	;
+new 1;old ;new 1	0	1;;1	none;none	;
+new 1;old ;new 1	0,1	1;;	none;0	;2
+new 0,1;old ;new 1	0	0,1;;1	none;none	;
+new 0,1;old ;new 1	0,1	0,1;;	none;0	;2
+old ;old 0;new 1	0	;0;1	none;none	;
+old ;old 0;new 1	0,1	;0;1	none;none	;
+old 0;old 0;new 1	0	0;;1	0;none	1;
+old 0;old 0;new 1	0,1	0;;1	0;none	1;
+old 1;old 0;new 1	0	1;0;1	none;none	;
+old 1;old 0;new 1	0,1	;0;1	none;2	;0
+old 0,1;old 0;new 1	0	0,1;;1	0;none	1;
+old 0,1;old 0;new 1	0,1	0;;1	0;2	1;0
+new ;old 0;new 1	0	;0;1	none;none	;
+new ;old 0;new 1	0,1	;0;1	none;none	;
+new 0;old 0;new 1	0	0;;1	0;none	1;
+new 0;old 0;new 1	0,1	0;;1	0;none	1;
+new 1;old 0;new 1	0	1;0;1	none;none	;
+new 1;old 0;new 1	0,1	1;0;	none;0	;2
+new 0,1;old 0;new 1	0	0,1;;1	0;none	1;
+new 0,1;old 0;new 1	0,1	0,1;;	0;0	1;2
+old ;old 1;new 1	0	;1;1	none;none	;
+old ;old 1;new 1	0,1	;;1	none;2	;1
+old 0;old 1;new 1	0	0;1;1	none;none	;
+old 0;old 1;new 1	0,1	0;;1	none;2	;1
+old 1;old 1;new 1	0	1;1;1	none;none	;
+old 1;old 1;new 1	0,1	;;1	none;2	;0,1
+old 0,1;old 1;new 1	0	0,1;1;1	none;none	;
+old 0,1;old 1;new 1	0,1	0;;1	none;2	;0,1
+new ;old 1;new 1	0	;1;1	none;none	;
+new ;old 1;new 1	0,1	;;1	none;2	;1
+new 0;old 1;new 1	0	0;1;1	none;none	;
+new 0;old 1;new 1	0,1	0;;1	none;2	;1
+new 1;old 1;new 1	0	1;1;1	none;none	;
+new 1;old 1;new 1	0,1	1;;	none;0	;1,2
+new 0,1;old 1;new 1	0	0,1;1;1	none;none	;
+new 0,1;old 1;new 1	0,1	0,1;;	none;0	;1,2
+old ;old 0,1;new 1	0	;0,1;1	none;none	;
+old ;old 0,1;new 1	0,1	;0;1	none;2	;1
+old 0;old 0,1;new 1	0	0;1;1	0;none	1;
+old 0;old 0,1;new 1	0,1	0;;1	0;2	1;1
+old 1;old 0,1;new 1	0	1;0,1;1	none;none	;
+old 1;old 0,1;new 1	0,1	;0;1	none;2	;0,1
+old 0,1;old 0,1;new 1	0	0,1;1;1	0;none	1;
+old 0,1;old 0,1;new 1	0,1	0;;1	0;2	1;0,1
+new ;old 0,1;new 1	0	;0,1;1	none;none	;
+new ;old 0,1;new 1	0,1	;0;1	none;2	;1
+new 0;old 0,1;new 1	0	0;1;1	0;none	1;
+new 0;old 0,1;new 1	0,1	0;;1	0;2	1;1
+new 1;old 0,1;new 1	0	1;0,1;1	none;none	;
+new 1;old 0,1;new 1	0,1	1;0;	none;0	;1,2
+new 0,1;old 0,1;new 1	0	0,1;1;1	0;none	1;
+new 0,1;old 0,1;new 1	0,1	0,1;;	0;0	1;1,2
+old ;new ;new 1	0	;;1	none;none	;
+old ;new ;new 1	0,1	;;1	none;none	;
+old 0;new ;new 1	0	0;;1	none;none	;
+old 0;new ;new 1	0,1	0;;1	none;none	;
+old 1;new ;new 1	0	1;;1	none;none	;
+old 1;new ;new 1	0,1	;;1	none;2	;0
+old 0,1;new ;new 1	0	0,1;;1	none;none	;
+old 0,1;new ;new 1	0,1	0;;1	none;2	;0
+new ;new ;new 1	0	;;1	none;none	;
+new ;new ;new 1	0,1	;;1	none;none	;
+new 0;new ;new 1	0	0;;1	none;none	;
+new 0;new ;new 1	0,1	0;;1	none;none	;
+new 1;new ;new 1	0	1;;1	none;none	;
+new 1;new ;new 1	0,1	1;;	none;0	;2
+new 0,1;new ;new 1	0	0,1;;1	none;none	;
+new 0,1;new ;new 1	0,1	0,1;;	none;0	;2
+old ;new 0;new 1	0	;0;1	none;none	;
+old ;new 0;new 1	0,1	;0;1	none;none	;
+old 0;new 0;new 1	0	;0;1	1;none	0;
+old 0;new 0;new 1	0,1	;0;1	1;none	0;
+old 1;new 0;new 1	0	1;0;1	none;none	;
+old 1;new 0;new 1	0,1	;0;1	none;2	;0
+old 0,1;new 0;new 1	0	1;0;1	1;none	0;
+old 0,1;new 0;new 1	0,1	;0;1	1;2	0;0
+new ;new 0;new 1	0	;0;1	none;none	;
+new ;new 0;new 1	0,1	;0;1	none;none	;
+new 0;new 0;new 1	0	0;;1	0;none	1;
+new 0;new 0;new 1	0,1	0;;1	0;none	1;
+new 1;new 0;new 1	0	1;0;1	none;none	;
+new 1;new 0;new 1	0,1	1;0;	none;0	;2
+new 0,1;new 0;new 1	0	0,1;;1	0;none	1;
+new 0,1;new 0;new 1	0,1	0,1;;	0;0	1;2
+old ;new 1;new 1	0	;1;1	none;none	;
+old ;new 1;new 1	0,1	;1;	none;1	;2
+old 0;new 1;new 1	0	0;1;1	none;none	;
+old 0;new 1;new 1	0,1	0;1;	none;1	;2
+old 1;new 1;new 1	0	1;1;1	none;none	;
+old 1;new 1;new 1	0,1	;1;	none;1	;0,2
+old 0,1;new 1;new 1	0	0,1;1;1	none;none	;
+old 0,1;new 1;new 1	0,1	0;1;	none;1	;0,2
+new ;new 1;new 1	0	;1;1	none;none	;
+new ;new 1;new 1	0,1	;1;	none;1	;2
+new 0;new 1;new 1	0	0;1;1	none;none	;
+new 0;new 1;new 1	0,1	0;1;	none;1	;2
+new 1;new 1;new 1	0	1;1;1	none;none	;
+new 1;new 1;new 1	0,1	1;;	none;0	;1,2
+new 0,1;new 1;new 1	0	0,1;1;1	none;none	;
+new 0,1;new 1;new 1	0,1	0,1;;	none;0	;1,2
+old ;new 0,1;new 1	0	;0,1;1	none;none	;
+old ;new 0,1;new 1	0,1	;0,1;	none;1	;2
+old 0;new 0,1;new 1	0	;0,1;1	1;none	0;
+old 0;new 0,1;new 1	0,1	;0,1;	1;1	0;2
+old 1;new 0,1;new 1	0	1;0,1;1	none;none	;
+old 1;new 0,1;new 1	0,1	;0,1;	none;1	;0,2
+old 0,1;new 0,1;new 1	0	1;0,1;1	1;none	0;
+old 0,1;new 0,1;new 1	0,1	;0,1;	1;1	0;0,2
+new ;new 0,1;new 1	0	;0,1;1	none;none	;
+new ;new 0,1;new 1	0,1	;0,1;	none;1	;2
+new 0;new 0,1;new 1	0	0;1;1	0;none	1;
+new 0;new 0,1;new 1	0,1	0;1;	0;1	1;2
+new 1;new 0,1;new 1	0	1;0,1;1	none;none	;
+new 1;new 0,1;new 1	0,1	1;0;	none;0	;1,2
+new 0,1;new 0,1;new 1	0	0,1;1;1	0;none	1;
+new 0,1;new 0,1;new 1	0,1	0,1;;	0;0	1;1,2
+old ;old ;new 0,1	0	;;0,1	none;none	;
+old ;old ;new 0,1	0,1	;;0,1	none;none	;
+old 0;old ;new 0,1	0	;;0,1	2;none	0;
+old 0;old ;new 0,1	0,1	;;0,1	2;none	0;
+old 1;old ;new 0,1	0	1;;0,1	none;none	;
+old 1;old ;new 0,1	0,1	;;0,1	none;2	;0
+old 0,1;old ;new 0,1	0	1;;0,1	2;none	0;
+old 0,1;old ;new 0,1	0,1	;;0,1	2;2	0;0
+new ;old ;new 0,1	0	;;0,1	none;none	;
+new ;old ;new 0,1	0,1	;;0,1	none;none	;
+new 0;old ;new 0,1	0	0;;1	0;none	2;
+new 0;old ;new 0,1	0,1	0;;1	0;none	2;
+new 1;old ;new 0,1	0	1;;0,1	none;none	;
+new 1;old ;new 0,1	0,1	1;;0	none;0	;2
+new 0,1;old ;new 0,1	0	0,1;;1	0;none	2;
+new 0,1;old ;new 0,1	0,1	0,1;;	0;0	2;2
+old ;old 0;new 0,1	0	;;0,1	2;none	1;
+old ;old 0;new 0,1	0,1	;;0,1	2;none	1;
+old 0;old 0;new 0,1	0	;;0,1	2;none	0,1;
+old 0;old 0;new 0,1	0,1	;;0,1	2;none	0,1;
+old 1;old 0;new 0,1	0	1;;0,1	2;none	1;
+old 1;old 0;new 0,1	0,1	;;0,1	2;2	1;0
+old 0,1;old 0;new 0,1	0	1;;0,1	2;none	0,1;
+old 0,1;old 0;new 0,1	0,1	;;0,1	2;2	0,1;0
+new ;old 0;new 0,1	0	;;0,1	2;none	1;
+new ;old 0;new 0,1	0,1	;;0,1	2;none	1;
+new 0;old 0;new 0,1	0	0;;1	0;none	1,2;
+new 0;old 0;new 0,1	0,1	0;;1	0;none	1,2;
+new 1;old 0;new 0,1	0	1;;0,1	2;none	1;
+new 1;old 0;new 0,1	0,1	1;;0	2;0	1;2
+new 0,1;old 0;new 0,1	0	0,1;;1	0;none	1,2;
+new 0,1;old 0;new 0,1	0,1	0,1;;	0;0	1,2;2
+old ;old 1;new 0,1	0	;1;0,1	none;none	;
+old ;old 1;new 0,1	0,1	;;0,1	none;2	;1
+old 0;old 1;new 0,1	0	;1;0,1	2;none	0;
+old 0;old 1;new 0,1	0,1	;;0,1	2;2	0;1
+old 1;old 1;new 0,1	0	1;1;0,1	none;none	;
+old 1;old 1;new 0,1	0,1	;;0,1	none;2	;0,1
+old 0,1;old 1;new 0,1	0	1;1;0,1	2;none	0;
+old 0,1;old 1;new 0,1	0,1	;;0,1	2;2	0;0,1
+new ;old 1;new 0,1	0	;1;0,1	none;none	;
+new ;old 1;new 0,1	0,1	;;0,1	none;2	;1
+new 0;old 1;new 0,1	0	0;1;1	0;none	2;
+new 0;old 1;new 0,1	0,1	0;;1	0;2	2;1
+new 1;old 1;new 0,1	0	1;1;0,1	none;none	;
+new 1;old 1;new 0,1	0,1	1;;0	none;0	;1,2
+new 0,1;old 1;new 0,1	0	0,1;1;1	0;none	2;
+new 0,1;old 1;new 0,1	0,1	0,1;;	0;0	2;1,2
+old ;old 0,1;new 0,1	0	;1;0,1	2;none	1;
+old ;old 0,1;new 0,1	0,1	;;0,1	2;2	1;1
+old 0;old 0,1;new 0,1	0	;1;0,1	2;none	0,1;
+old 0;old 0,1;new 0,1	0,1	;;0,1	2;2	0,1;1
+old 1;old 0,1;new 0,1	0	1;1;0,1	2;none	1;
+old 1;old 0,1;new 0,1	0,1	;;0,1	2;2	1;0,1
+old 0,1;old 0,1;new 0,1	0	1;1;0,1	2;none	0,1;
+old 0,1;old 0,1;new 0,1	0,1	;;0,1	2;2	0,1;0,1
+new ;old 0,1;new 0,1	0	;1;0,1	2;none	1;
+new ;old 0,1;new 0,1	0,1	;;0,1	2;2	1;1
+new 0;old 0,1;new 0,1	0	0;1;1	0;none	1,2;
+new 0;old 0,1;new 0,1	0,1	0;;1	0;2	1,2;1
+new 1;old 0,1;new 0,1	0	1;1;0,1	2;none	1;
+new 1;old 0,1;new 0,1	0,1	1;;0	2;0	1;1,2
+new 0,1;old 0,1;new 0,1	0	0,1;1;1	0;none	1,2;
+new 0,1;old 0,1;new 0,1	0,1	0,1;;	0;0	1,2;1,2
+old ;new ;new 0,1	0	;;0,1	none;none	;
+old ;new ;new 0,1	0,1	;;0,1	none;none	;
+old 0;new ;new 0,1	0	;;0,1	2;none	0;
+old 0;new ;new 0,1	0,1	;;0,1	2;none	0;
+old 1;new ;new 0,1	0	1;;0,1	none;none	;
+old 1;new ;new 0,1	0,1	;;0,1	none;2	;0
+old 0,1;new ;new 0,1	0	1;;0,1	2;none	0;
+old 0,1;new ;new 0,1	0,1	;;0,1	2;2	0;0
+new ;new ;new 0,1	0	;;0,1	none;none	;
+new ;new ;new 0,1	0,1	;;0,1	none;none	;
+new 0;new ;new 0,1	0	0;;1	0;none	2;
+new 0;new ;new 0,1	0,1	0;;1	0;none	2;
+new 1;new ;new 0,1	0	1;;0,1	none;none	;
+new 1;new ;new 0,1	0,1	1;;0	none;0	;2
+new 0,1;new ;new 0,1	0	0,1;;1	0;none	2;
+new 0,1;new ;new 0,1	0,1	0,1;;	0;0	2;2
+old ;new 0;new 0,1	0	;0;1	1;none	2;
+old ;new 0;new 0,1	0,1	;0;1	1;none	2;
+old 0;new 0;new 0,1	0	;0;1	1;none	0,2;
+old 0;new 0;new 0,1	0,1	;0;1	1;none	0,2;
+old 1;new 0;new 0,1	0	1;0;1	1;none	2;
+old 1;new 0;new 0,1	0,1	;0;1	1;2	2;0
+old 0,1;new 0;new 0,1	0	1;0;1	1;none	0,2;
+old 0,1;new 0;new 0,1	0,1	;0;1	1;2	0,2;0
+new ;new 0;new 0,1	0	;0;1	1;none	2;
+new ;new 0;new 0,1	0,1	;0;1	1;none	2;
+new 0;new 0;new 0,1	0	0;;1	0;none	1,2;
+new 0;new 0;new 0,1	0,1	0;;1	0;none	1,2;
+new 1;new 0;new 0,1	0	1;0;1	1;none	2;
+new 1;new 0;new 0,1	0,1	1;0;	1;0	2;2
+new 0,1;new 0;new 0,1	0	0,1;;1	0;none	1,2;
+new 0,1;new 0;new 0,1	0,1	0,1;;	0;0	1,2;2
+old ;new 1;new 0,1	0	;1;0,1	none;none	;
+old ;new 1;new 0,1	0,1	;1;0	none;1	;2
+old 0;new 1;new 0,1	0	;1;0,1	2;none	0;
+old 0;new 1;new 0,1	0,1	;1;0	2;1	0;2
+old 1;new 1;new 0,1	0	1;1;0,1	none;none	;
+old 1;new 1;new 0,1	0,1	;1;0	none;1	;0,2
+old 0,1;new 1;new 0,1	0	1;1;0,1	2;none	0;
+old 0,1;new 1;new 0,1	0,1	;1;0	2;1	0;0,2
+new ;new 1;new 0,1	0	;1;0,1	none;none	;
+new ;new 1;new 0,1	0,1	;1;0	none;1	;2
+new 0;new 1;new 0,1	0	0;1;1	0;none	2;
+new 0;new 1;new 0,1	0,1	0;1;	0;1	2;2
+new 1;new 1;new 0,1	0	1;1;0,1	none;none	;
+new 1;new 1;new 0,1	0,1	1;;0	none;0	;1,2
+new 0,1;new 1;new 0,1	0	0,1;1;1	0;none	2;
+new 0,1;new 1;new 0,1	0,1	0,1;;	0;0	2;1,2
+old ;new 0,1;new 0,1	0	;0,1;1	1;none	2;
+old ;new 0,1;new 0,1	0,1	;0,1;	1;1	2;2
+old 0;new 0,1;new 0,1	0	;0,1;1	1;none	0,2;
+old 0;new 0,1;new 0,1	0,1	;0,1;	1;1	0,2;2
+old 1;new 0,1;new 0,1	0	1;0,1;1	1;none	2;
+old 1;new 0,1;new 0,1	0,1	;0,1;	1;1	2;0,2
+old 0,1;new 0,1;new 0,1	0	1;0,1;1	1;none	0,2;
+old 0,1;new 0,1;new 0,1	0,1	;0,1;	1;1	0,2;0,2
+new ;new 0,1;new 0,1	0	;0,1;1	1;none	2;
+new ;new 0,1;new 0,1	0,1	;0,1;	1;1	2;2
+new 0;new 0,1;new 0,1	0	0;1;1	0;none	1,2;
+new 0;new 0,1;new 0,1	0,1	0;1;	0;1	1,2;2
+new 1;new 0,1;new 0,1	0	1;0,1;1	1;none	2;
+new 1;new 0,1;new 0,1	0,1	1;0;	1;0	2;1,2
+new 0,1;new 0,1;new 0,1	0	0,1;1;1	0;none	1,2;
+new 0,1;new 0,1;new 0,1	0,1	0,1;;	0;0	1,2;1,2

@@ -28,6 +28,7 @@ import (
 
 	"github.com/sebastienrousseau/corralctl/internal/git"
 	"github.com/sebastienrousseau/corralctl/internal/sanitize"
+	"github.com/sebastienrousseau/corralctl/internal/workspace"
 )
 
 // maxIndexDepth bounds the walk so a misconfigured root (e.g. $HOME)
@@ -35,6 +36,35 @@ import (
 // Three levels covers the documented Visibility/Language/Repo layout
 // plus a generous one-level slack for custom Layouts.
 const maxIndexDepth = 4
+
+// maxForgeDepth is the bound beneath a host directory of the by-forge
+// layout, where a repository in nested groups sits deeper: collection,
+// language, host, up to six groups, repository.
+const maxForgeDepth = 10
+
+// depthLimit is how far below the root the scan goes on the way to rel. The
+// deeper bounds apply only where the by-forge layout put a host or by-owner a
+// collection, so a root pointed at a home directory still costs what it did.
+func depthLimit(rel string) int {
+	parts := strings.SplitN(filepath.ToSlash(rel), "/", maxIndexDepth+1)
+	if len(parts) < 3 {
+		return maxIndexDepth
+	}
+	if workspace.Collection(parts[0]) != "" {
+		if strings.Contains(strings.TrimPrefix(parts[2], "."), ".") {
+			return maxForgeDepth
+		}
+		return maxIndexDepth
+	}
+	// The by-owner layout with an owner in nested groups: the collection is
+	// lower down, and a language and a repository follow it.
+	for i := 2; i < len(parts) && i < maxIndexDepth; i++ {
+		if workspace.Collection(parts[i]) != "" {
+			return i + 3
+		}
+	}
+	return maxIndexDepth
+}
 
 // maxIndexRepos bounds memory and response size for accidentally broad roots.
 var maxIndexRepos = 10_000
@@ -111,7 +141,7 @@ func (w *scanWalk) visit(path string, d fs.DirEntry, walkErr error) error {
 	if err != nil {
 		return fs.SkipDir
 	}
-	if scanDepth(rel) > maxIndexDepth {
+	if scanDepth(rel) > depthLimit(rel) {
 		return fs.SkipDir
 	}
 	if path == w.root || !git.IsRepository(path) {
@@ -252,13 +282,8 @@ func buildEntry(root, repoPath string) RepoEntry {
 		relPathLower: strings.ToLower(rel),
 	}
 
-	parts := strings.Split(rel, "/")
-	if len(parts) >= 3 {
-		entry.Visibility = parts[0]
-		entry.Language = parts[1]
-	} else if len(parts) == 2 {
-		entry.Language = parts[0]
-	}
+	place := workspace.Locate(rel)
+	entry.Visibility, entry.Language = place.Collection, place.Language
 
 	if url, err := git.RemoteOriginFromConfig(repoPath); err == nil {
 		entry.RemoteURL = url

@@ -103,9 +103,9 @@ func TestGitHooksAreDisarmedDuringOperations(t *testing.T) {
 	if err := os.WriteFile(newFile, []byte("data"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", workDir, "add", "new.txt")
-	run(t, "git", "-C", workDir, "commit", "-m", "update")
-	run(t, "git", "-C", workDir, "push", "origin", "main")
+	run(t, "-C", workDir, "add", "new.txt")
+	run(t, "-C", workDir, "commit", "-m", "update")
+	run(t, "-C", workDir, "push", "origin", "main")
 
 	if err := Pull(context.Background(), targetDir, PullOptions{}); err != nil {
 		t.Fatalf("Pull failed: %v", err)

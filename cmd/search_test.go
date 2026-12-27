@@ -412,7 +412,7 @@ func TestSearchCommandTruncationAndErrorSkip(t *testing.T) {
 
 	// 3. Truncated result from underlying searchRepoOp
 	resetSearchFlags()
-	searchRepoOp = func(ctx context.Context, path string, m *search.Matcher, allowed search.FileFilter) (*search.Result, error) {
+	searchRepoOp = func(_ context.Context, _ string, _ *search.Matcher, _ search.FileFilter) (*search.Result, error) {
 		return &search.Result{
 			Hits: []search.Hit{
 				{File: "a.go", Line: 1, Column: 1, Text: "sample"},
@@ -437,7 +437,7 @@ func TestSearchCommandTruncationAndErrorSkip(t *testing.T) {
 
 	// 4. searchRepoOp returns error (should skip repo and continue)
 	resetSearchFlags()
-	searchRepoOp = func(ctx context.Context, path string, m *search.Matcher, allowed search.FileFilter) (*search.Result, error) {
+	searchRepoOp = func(_ context.Context, path string, _ *search.Matcher, _ search.FileFilter) (*search.Result, error) {
 		if strings.Contains(path, "repo-a") {
 			return nil, errors.New("simulated repo unreadable")
 		}

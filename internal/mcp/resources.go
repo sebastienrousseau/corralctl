@@ -96,7 +96,7 @@ func (s *Server) registerResources() {
 // workspaceIndexResource is the only static resource. It mirrors the
 // corral_workspace_index tool, but exposed as a resource so clients
 // that prefer to subscribe (rather than call tools) get the same data.
-func (s *Server) handleWorkspaceIndexResource(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+func (s *Server) handleWorkspaceIndexResource(_ context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 	idx, err := s.scan()
 	if err != nil {
 		return nil, fmt.Errorf("scan workspace: %w", err)
@@ -111,18 +111,18 @@ func (s *Server) handleWorkspaceIndexResource(ctx context.Context, req *mcp.Read
 	return &mcp.ReadResourceResult{Contents: []*mcp.ResourceContents{{URI: req.Params.URI, MIMEType: mimeJSON, Text: string(b)}}}, nil
 }
 
-// repoStateResource exposes the on-disk .corral-state.json sidecar for
+// repoStateResource exposes the on-disk corral-state.json sidecar for
 // a single clone via a URI template. Returns 404-equivalent (error)
 // when the repo or sidecar isn't found, so clients can distinguish
 // "no such repo" from "no sync yet" by the error text.
-func (s *Server) handleRepoStateResource(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+func (s *Server) handleRepoStateResource(_ context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 	repo, err := s.resolveURIRepo(req.Params.URI)
 	if err != nil {
 		return nil, err
 	}
 	state, ok := readState(repo.Path)
 	if !ok {
-		return nil, fmt.Errorf("no .corral-state.json sidecar found in %s", repo.RelPath)
+		return nil, fmt.Errorf("no .git/corral-state.json sidecar found in %s", repo.RelPath)
 	}
 	b, err := marshalResource(state, "", "  ")
 	if err != nil {
@@ -220,7 +220,7 @@ func skipIfDir(d os.DirEntry) error {
 // an agent escape the workspace root. The handler validates the
 // resolved path is still under the configured Root via Index.SafePath
 // before opening the file, and bounds the read at maxFileBytes.
-func (s *Server) handleRepoFileResource(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+func (s *Server) handleRepoFileResource(_ context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 	repo, err := s.resolveURIRepo(req.Params.URI)
 	if err != nil {
 		return nil, err

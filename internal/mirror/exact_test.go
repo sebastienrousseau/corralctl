@@ -16,7 +16,7 @@ import (
 
 // runOne mirrors one repository into one destination with opts and
 // returns its result.
-func runOne(t *testing.T, tg interface{ calls() int }, opts Options) Result {
+func runOne(t *testing.T, opts Options) Result {
 	t.Helper()
 	report, results := collect()
 	opts.Repos = []Repo{{Name: "a", Path: "/a", Private: true, VisibilityKnown: true}}
@@ -47,7 +47,7 @@ func TestExactForcesReportsAndFollowsTheLocalDefault(t *testing.T) {
 		return []string{"refs/heads/main abc...def"}, nil
 	}
 	tg, d := exactDest("develop") // still exists locally, but is not the local default
-	r := runOne(t, tg, Options{Destinations: []Destination{d}, Exact: true, Verify: true})
+	r := runOne(t, Options{Destinations: []Destination{d}, Exact: true, Verify: true})
 
 	if mirrored {
 		t.Fatal("--exact used the non-forcing push")
@@ -64,7 +64,7 @@ func TestExactForcesReportsAndFollowsTheLocalDefault(t *testing.T) {
 func TestWithoutExactAKeptDefaultIsLeftAlone(t *testing.T) {
 	withSeams(t)
 	tg, d := exactDest("develop")
-	if r := runOne(t, tg, Options{Destinations: []Destination{d}}); r.Message != "mirrored" || len(tg.set) != 0 {
+	if r := runOne(t, Options{Destinations: []Destination{d}}); r.Message != "mirrored" || len(tg.set) != 0 {
 		t.Fatalf("result = %+v, set = %v", r, tg.set)
 	}
 }
@@ -72,7 +72,7 @@ func TestWithoutExactAKeptDefaultIsLeftAlone(t *testing.T) {
 func TestExactLeavesADefaultThatAlreadyMatches(t *testing.T) {
 	withSeams(t)
 	tg, d := exactDest("main")
-	if r := runOne(t, tg, Options{Destinations: []Destination{d}, Exact: true}); r.Message != "mirrored" || len(tg.set) != 0 {
+	if r := runOne(t, Options{Destinations: []Destination{d}, Exact: true}); r.Message != "mirrored" || len(tg.set) != 0 {
 		t.Fatalf("result = %+v, set = %v", r, tg.set)
 	}
 }
@@ -81,7 +81,7 @@ func TestExactWithNoLocalDefaultKeepsTheCurrentOne(t *testing.T) {
 	withSeams(t)
 	localDefault = func(context.Context, string) (string, error) { return "", errors.New("no HEAD") }
 	tg, d := exactDest("develop")
-	if r := runOne(t, tg, Options{Destinations: []Destination{d}, Exact: true}); r.Action != ActionMirror || len(tg.set) != 0 {
+	if r := runOne(t, Options{Destinations: []Destination{d}, Exact: true}); r.Action != ActionMirror || len(tg.set) != 0 {
 		t.Fatalf("result = %+v, set = %v", r, tg.set)
 	}
 }
@@ -90,7 +90,7 @@ func TestExactRefusesAStaleClone(t *testing.T) {
 	withSeams(t)
 	staleOf = func(context.Context, string) ([]string, error) { return []string{"main", "b", "c", "d", "e", "f"}, nil }
 	tg, d := exactDest("main")
-	r := runOne(t, tg, Options{Destinations: []Destination{d}, Exact: true})
+	r := runOne(t, Options{Destinations: []Destination{d}, Exact: true})
 	if r.Action != ActionError || !strings.Contains(r.Message, "6 branches are behind") || !strings.Contains(r.Message, "and 1 more") {
 		t.Fatalf("result = %+v", r)
 	}
@@ -98,23 +98,23 @@ func TestExactRefusesAStaleClone(t *testing.T) {
 		t.Fatal("a refused clone still created the destination repository")
 	}
 	staleOf = func(context.Context, string) ([]string, error) { return []string{"main"}, nil }
-	if r := runOne(t, tg, Options{Destinations: []Destination{d}, Exact: true}); !strings.Contains(r.Message, "1 branch is behind") {
+	if r := runOne(t, Options{Destinations: []Destination{d}, Exact: true}); !strings.Contains(r.Message, "1 branch is behind") {
 		t.Fatalf("result = %+v", r)
 	}
 	staleOf = func(context.Context, string) ([]string, error) { return nil, errors.New("boom") }
-	if r := runOne(t, tg, Options{Destinations: []Destination{d}, Exact: true}); !strings.Contains(r.Message, "cannot check for stale branches") {
+	if r := runOne(t, Options{Destinations: []Destination{d}, Exact: true}); !strings.Contains(r.Message, "cannot check for stale branches") {
 		t.Fatalf("result = %+v", r)
 	}
 }
 
 func TestExactPushErrorAndVerifyFailures(t *testing.T) {
 	withSeams(t)
-	tg, d := exactDest("main")
+	_, d := exactDest("main")
 	opts := Options{Destinations: []Destination{d}, Exact: true, Verify: true}
 	pushExact = func(context.Context, string, string, string, *git.PushCredential) ([]string, error) {
 		return nil, errors.New("rejected")
 	}
-	if r := runOne(t, tg, opts); r.Message != "rejected" {
+	if r := runOne(t, opts); r.Message != "rejected" {
 		t.Fatalf("push error = %+v", r)
 	}
 	pushExact = func(context.Context, string, string, string, *git.PushCredential) ([]string, error) { return nil, nil }
@@ -122,7 +122,7 @@ func TestExactPushErrorAndVerifyFailures(t *testing.T) {
 	remoteRefs = func(context.Context, string, string, *git.PushCredential) (map[string]string, error) {
 		return map[string]string{"refs/heads/main": "z", "refs/heads/extra": "e"}, nil
 	}
-	r := runOne(t, tg, opts)
+	r := runOne(t, opts)
 	want := "pushed, but gitea differs from the local clone: 1 missing (refs/tags/v1); 1 different (refs/heads/main); 1 extra (refs/heads/extra)"
 	if r.Action != ActionError || r.Message != want {
 		t.Fatalf("parity = %q; want %q", r.Message, want)
@@ -131,26 +131,26 @@ func TestExactPushErrorAndVerifyFailures(t *testing.T) {
 	remoteRefs = func(context.Context, string, string, *git.PushCredential) (map[string]string, error) {
 		return nil, errors.New("down")
 	}
-	if r := runOne(t, tg, opts); !strings.HasPrefix(r.Message, "verify: cannot list gitea's refs") {
+	if r := runOne(t, opts); !strings.HasPrefix(r.Message, "verify: cannot list gitea's refs") {
 		t.Fatalf("remote list error = %+v", r)
 	}
 	localRefs = func(context.Context, string) (map[string]string, error) { return nil, errors.New("gone") }
-	if r := runOne(t, tg, opts); !strings.HasPrefix(r.Message, "verify: cannot list local refs") {
+	if r := runOne(t, opts); !strings.HasPrefix(r.Message, "verify: cannot list local refs") {
 		t.Fatalf("local list error = %+v", r)
 	}
 }
 
 func TestDryRunDescribesExactAndVerify(t *testing.T) {
 	withSeams(t)
-	tg, d := exactDest("main")
-	r := runOne(t, tg, Options{Destinations: []Destination{d}, DryRun: true, Exact: true, Verify: true})
+	_, d := exactDest("main")
+	r := runOne(t, Options{Destinations: []Destination{d}, DryRun: true, Exact: true, Verify: true})
 	if r.Message != "would force every local branch and tag, then verify every ref into the existing me/a (private)" {
 		t.Fatalf("dry run = %q", r.Message)
 	}
 }
 
 func TestCapNames(t *testing.T) {
-	if got := capNames([]string{"a"}, 5); !reflect.DeepEqual(got, []string{"a"}) {
+	if got := capNames([]string{"a"}); !reflect.DeepEqual(got, []string{"a"}) {
 		t.Fatalf("capNames short = %v", got)
 	}
 }

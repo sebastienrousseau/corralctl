@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-only
+
+name: Benchmarks
+
+# Times the last release and main on one runner and fails when an operation
+# is more than 25% slower. Both on one runner, because a figure from any
+# other machine says nothing here. Weekly and never required: a shared
+# runner is still noisy enough to be wrong now and then.
+on:
+  schedule:
+    - cron: '0 4 * * 1' # Mondays
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  compare:
+    name: Compare with the last release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Measure and compare
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          set -euo pipefail
+          tag="$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
+          base="${RUNNER_TEMP}/base"
+          git worktree add --detach "${base}" "${tag}"
+          go run scripts/bench_table.go -dir "${base}" -json "${RUNNER_TEMP}/base.json"
+          go run scripts/bench_table.go -json "${RUNNER_TEMP}/head.json"
+          echo "### ${tag} against ${GITHUB_SHA}" >> "${GITHUB_STEP_SUMMARY}"
+          go run scripts/bench_table.go -compare "${RUNNER_TEMP}/base.json,${RUNNER_TEMP}/head.json" \
+            | tee -a "${GITHUB_STEP_SUMMARY}"

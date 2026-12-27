@@ -115,6 +115,19 @@ def checksums(assets: Path) -> list[str]:
     return [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}" for p in files]
 
 
+def evaluation(assets: Path, tag: str) -> list[str]:
+    """The line that links this release's MCP evaluation and states its scores."""
+    report = assets / "eval-report.json"
+    if not report.is_file():
+        raise NotesError(f"{report} is missing; every release publishes its evaluation")
+    scores = json.loads(report.read_text(encoding="utf-8"))
+    url = f"https://github.com/{REPO}/releases/download/{tag}/eval-report.json"
+    return [
+        f"MCP lookup evaluation: precision {scores['precision']:.3f}, "
+        f"recall {scores['recall']:.3f} on the fixture workspace ([report]({url}))."
+    ]
+
+
 def compose(tag: str, prev: str | None, parts: dict[str, list]) -> str:
     """The notes, in the section order of AGENTS.md section 3."""
     lines = ["## Highlights ⭐️", "", *parts["highlights"], "", "## What's Changed", ""]
@@ -122,7 +135,7 @@ def compose(tag: str, prev: str | None, parts: dict[str, list]) -> str:
     if parts["newcomers"]:
         lines += ["", "## New Contributors", ""]
         lines += [f"* @{e['author']} made their first contribution in {e['url']}" for e in parts["newcomers"]]
-    lines += ["", "## Checksums", "", "SHA-256 of every asset attached to this release:", ""]
+    lines += ["", *parts["evaluation"], "", "## Checksums", "", "SHA-256 of every asset attached to this release:", ""]
     lines += ["```text", *parts["sums"], "```", ""]
     full = f"compare/{prev}...{tag}" if prev else f"commits/{tag}"
     lines += [f"**Full Changelog**: https://github.com/{REPO}/{full}", ""]
@@ -151,6 +164,7 @@ def main(argv: list[str] | None = None) -> int:
             "entries": entries,
             "newcomers": new_contributors(entries),
             "sums": checksums(args.assets),
+            "evaluation": evaluation(args.assets, args.tag),
         }
         print(compose(args.tag, prev, parts), end="")
     except NotesError as error:

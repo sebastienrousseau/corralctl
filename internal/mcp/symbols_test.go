@@ -551,7 +551,7 @@ func TestFindSymbolRanking(t *testing.T) {
 	s, _ := NewServer(ServerOptions{Root: symbolWorkspace(t)})
 
 	old := extractSymbols
-	extractSymbols = func(_ context.Context, path string, _ symbols.Cache) (*symbols.Result, error) {
+	extractSymbols = func(_ context.Context, _ string, _ symbols.Cache) (*symbols.Result, error) {
 		// Deliberately returned out of order, and identical across
 		// repositories, so only the sort can produce the expected result.
 		return &symbols.Result{Files: 1, Symbols: []symbols.Symbol{

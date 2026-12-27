@@ -22,19 +22,19 @@ func TestCorralDoctor(t *testing.T) {
 	h := newHarness(t, ServerOptions{Root: base})
 
 	// Case 1: Dirty and unpushed issues detected
-	stubSeam(t, &doctorHasLocalChanges, func(ctx context.Context, repoPath string) (bool, string) {
+	stubSeam(t, &doctorHasLocalChanges, func(_ context.Context, repoPath string) (bool, string) {
 		if filepath.Base(repoPath) == "alpha" {
 			return true, "modified files"
 		}
 		return false, ""
 	})
-	stubSeam(t, &doctorHasUnpublishedWork, func(ctx context.Context, repoPath string) (bool, string) {
+	stubSeam(t, &doctorHasUnpublishedWork, func(_ context.Context, repoPath string) (bool, string) {
 		if filepath.Base(repoPath) == "beta" {
 			return true, "unpushed commits"
 		}
 		return false, ""
 	})
-	stubSeam(t, &doctorListWorktrees, func(ctx context.Context, repoPath string) ([]git.WorktreeInfo, error) {
+	stubSeam(t, &doctorListWorktrees, func(_ context.Context, repoPath string) ([]git.WorktreeInfo, error) {
 		if filepath.Base(repoPath) == "alpha" {
 			return []git.WorktreeInfo{
 				{Path: repoPath, Branch: "main"},
@@ -68,10 +68,10 @@ func TestCorralDoctor(t *testing.T) {
 	}
 
 	// Case 2: Healthy workspace
-	stubSeam(t, &doctorHasLocalChanges, func(ctx context.Context, repoPath string) (bool, string) {
+	stubSeam(t, &doctorHasLocalChanges, func(_ context.Context, _ string) (bool, string) {
 		return false, ""
 	})
-	stubSeam(t, &doctorHasUnpublishedWork, func(ctx context.Context, repoPath string) (bool, string) {
+	stubSeam(t, &doctorHasUnpublishedWork, func(_ context.Context, _ string) (bool, string) {
 		return false, ""
 	})
 	var cleanOut DoctorOutput
@@ -109,7 +109,7 @@ func TestCorralPruneWorktrees(t *testing.T) {
 		return os.Stat(base)
 	})
 
-	stubSeam(t, &gitListWorktrees, func(ctx context.Context, repoPath string) ([]git.WorktreeInfo, error) {
+	stubSeam(t, &gitListWorktrees, func(_ context.Context, repoPath string) ([]git.WorktreeInfo, error) {
 		if strings.HasSuffix(filepath.ToSlash(repoPath), "Public/go/alpha") {
 			return []git.WorktreeInfo{
 				{Path: repoPath, Branch: "main"},
@@ -123,12 +123,12 @@ func TestCorralPruneWorktrees(t *testing.T) {
 	})
 
 	removed := []string{}
-	stubSeam(t, &gitRemoveWorktree, func(ctx context.Context, targetDir, worktreePath string, force bool) error {
+	stubSeam(t, &gitRemoveWorktree, func(_ context.Context, _, worktreePath string, _ bool) error {
 		removed = append(removed, worktreePath)
 		return nil
 	})
 	prunedCalls := 0
-	stubSeam(t, &gitPruneWorktrees, func(ctx context.Context, targetDir string) error {
+	stubSeam(t, &gitPruneWorktrees, func(_ context.Context, _ string) error {
 		prunedCalls++
 		return nil
 	})
@@ -180,7 +180,7 @@ func TestCorralPruneWorktrees(t *testing.T) {
 	}
 
 	// 4. Removal error branch
-	stubSeam(t, &gitRemoveWorktree, func(ctx context.Context, targetDir, worktreePath string, force bool) error {
+	stubSeam(t, &gitRemoveWorktree, func(_ context.Context, _, _ string, _ bool) error {
 		return errors.New("cannot remove worktree")
 	})
 	var errOut PruneWorktreesOutput

@@ -12,13 +12,15 @@ set -euo pipefail
 
 GREMLINS="github.com/go-gremlins/gremlins/cmd/gremlins@${GREMLINS_VERSION:-v0.8.0}"
 
+# The share of covered mutants the tests must kill; 0 only reports.
+THRESHOLD="${MUTATION_THRESHOLD:-0}"
 WORKERS="$("${BASH_SOURCE[0]%/*}/mutation_workers.sh")"
 
 # package, then the files in it to mutate.
 TARGETS=(
-  "internal/mcp mutations_delete.go mutations_worktree.go index_path.go"
-  "internal/engine migration.go"
-  "internal/git status.go git.go"
+  "internal/mcp mutations_delete.go delete_pin.go mutations_worktree.go index_path.go"
+  "internal/engine migration.go migrate_layout.go layout_forge.go layout_owner.go manifest.go"
+  "internal/git status.go git.go shared_clone.go worktree_work.go"
   "cmd worktree.go"
 )
 
@@ -33,7 +35,8 @@ run_one() { # pkg file...
     exclude+=(-E "${base//./\\.}\$")
   done
   echo "=== $pkg: $*"
-  go run "$GREMLINS" unleash --workers "$WORKERS" --test-selection "${exclude[@]}" "./$pkg"
+  go run "$GREMLINS" unleash --workers "$WORKERS" \
+    --threshold-efficacy "$THRESHOLD" --test-selection "${exclude[@]}" "./$pkg"
 }
 
 for target in "${TARGETS[@]}"; do

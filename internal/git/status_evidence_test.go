@@ -19,7 +19,7 @@ func addCommit(t *testing.T, dir, name string, at time.Time) {
 	if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run(t, "git", "-C", dir, "add", name)
+	run(t, "-C", dir, "add", name)
 	date := at.UTC().Format(time.RFC3339)
 	cmd := exec.Command("git", "-C", dir, "commit", "-q", "-m", name, "--date", date) // #nosec G204 -- test repository directory
 	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null", "GIT_COMMITTER_DATE="+date)
@@ -62,12 +62,12 @@ func TestInspectRepoStatusBehindOnlyIsNotDiverged(t *testing.T) {
 	defer cleanup(t, bare)
 	defer cleanup(t, work)
 	other := t.TempDir()
-	run(t, "git", "clone", "-q", bare, other)
-	run(t, "git", "-C", other, "config", "user.name", "Other")
-	run(t, "git", "-C", other, "config", "user.email", "other@test.com")
+	run(t, "clone", "-q", bare, other)
+	run(t, "-C", other, "config", "user.name", "Other")
+	run(t, "-C", other, "config", "user.email", "other@test.com")
 	addCommit(t, other, "upstream.txt", time.Now())
-	run(t, "git", "-C", other, "push", "-q", "origin", "main")
-	run(t, "git", "-C", work, "fetch", "-q", "origin")
+	run(t, "-C", other, "push", "-q", "origin", "main")
+	run(t, "-C", work, "fetch", "-q", "origin")
 
 	st := inspect(t, work)
 	if st.HasUnpushed || st.IsDiverged {
@@ -82,7 +82,7 @@ func TestInspectRepoStatusNoUpstreamAllPublished(t *testing.T) {
 	bare, work := setupTestRepo(t)
 	defer cleanup(t, bare)
 	defer cleanup(t, work)
-	run(t, "git", "-C", work, "branch", "--unset-upstream")
+	run(t, "-C", work, "branch", "--unset-upstream")
 
 	st := inspect(t, work)
 	if st.HasUnpushed || st.UnpushedCount != 0 {

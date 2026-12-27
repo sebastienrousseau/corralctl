@@ -11,7 +11,7 @@ import (
 
 // TestMain fails the package if any test leaves a goroutine running.
 //
-// SearchRepo starts a worker per file up to a cap and relies on three
+// InRepo starts a worker per file up to a cap and relies on three
 // separate conditions to stop them: the path list running out, the context
 // being cancelled, and another worker setting hitsCap. A worker that missed
 // one of those would sit in its loop forever, and the only visible symptom

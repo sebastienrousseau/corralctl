@@ -150,7 +150,7 @@ func TestRunBranchList(t *testing.T) {
 	}
 
 	// Success with JSON output
-	branchListOp = func(ctx context.Context, target string, all bool) ([]gitutil.BranchInfo, error) {
+	branchListOp = func(_ context.Context, _ string, _ bool) ([]gitutil.BranchInfo, error) {
 		return []gitutil.BranchInfo{
 			{Name: "main", Current: true, Commit: "1234567890abcdef", Remote: "origin/main"},
 			{Name: "feat", Current: false, Commit: "short", Remote: ""},
@@ -170,7 +170,7 @@ func TestRunBranchList(t *testing.T) {
 	}
 
 	// Success with branch having remote but no commit
-	branchListOp = func(ctx context.Context, target string, all bool) ([]gitutil.BranchInfo, error) {
+	branchListOp = func(_ context.Context, _ string, _ bool) ([]gitutil.BranchInfo, error) {
 		return []gitutil.BranchInfo{
 			{Name: "orphan", Current: false, Remote: "origin/orphan"},
 		}, nil
@@ -240,7 +240,7 @@ func TestRunBranchCreate(t *testing.T) {
 			},
 		}, nil
 	}
-	branchCreateOp = func(ctx context.Context, targetDir, branch, startPoint string) error {
+	branchCreateOp = func(_ context.Context, targetDir, _, _ string) error {
 		if targetDir == "/path/2" {
 			return errors.New("git branch failed")
 		}
@@ -312,7 +312,7 @@ func TestRunBranchSwitch(t *testing.T) {
 			},
 		}, nil
 	}
-	branchSwitchOp = func(ctx context.Context, targetDir, branch string) error {
+	branchSwitchOp = func(_ context.Context, targetDir, _ string) error {
 		if targetDir == "/path/2" {
 			return errors.New("git switch failed")
 		}

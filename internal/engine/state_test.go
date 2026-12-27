@@ -28,6 +28,7 @@ func newStateRepo(t *testing.T) string {
 		cmd := exec.Command("git", args...) // #nosec G204 -- args are literals from this test
 		cmd.Dir = dir
 		cmd.Env = append(os.Environ(),
+			"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null",
 			"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.com",
 			"GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.com",
 		)

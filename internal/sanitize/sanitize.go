@@ -46,10 +46,10 @@ const truncationMarker = "…[truncated]"
 // zero-width characters, and the BOM. Invalid UTF-8 is replaced rather
 // than passed through, so the result is always well-formed.
 //
-// max <= 0 means no length bound. A negative or zero max is a caller
+// limit <= 0 means no length bound. A negative or zero limit is a caller
 // choice, not an error: some fields (a file's contents) are bounded
 // elsewhere and only need de-fanging.
-func Untrusted(s string, max int) string {
+func Untrusted(s string, limit int) string {
 	if s == "" {
 		return ""
 	}
@@ -60,7 +60,7 @@ func Untrusted(s string, max int) string {
 	truncated := false
 
 	for _, r := range s {
-		if max > 0 && count >= max {
+		if limit > 0 && count >= limit {
 			truncated = true
 			break
 		}

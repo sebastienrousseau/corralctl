@@ -47,13 +47,14 @@ var (
 	gitRemoveWorktree  = git.RemoveWorktree
 	gitPruneWorktrees  = git.PruneWorktrees
 	gitListWorktrees   = git.ListWorktrees
+	gitCreateShared    = git.CreateSharedClone
+	gitRemoveShared    = git.RemoveSharedClone
 	hasLocalChanges    = git.HasLocalChanges
 	hasUnpushedCommits = git.HasUnpublishedWork
 	gitIsRepository    = git.IsRepository
 	statMutation       = os.Stat
 	statPath           = os.Stat
 	mkdirMutation      = os.MkdirAll
-	removeMutation     = os.RemoveAll
 	markSynced         = markStateSynced
 	adoptExecFunc      = adopt.Execute
 	adoptForgeResolve  = forge.Resolve
@@ -141,7 +142,7 @@ func (s *Server) registerWorktreeTools() {
 			IdempotentHint:  false,
 			OpenWorldHint:   &f,
 		},
-		Description: "Create an isolated Git worktree for an agent under .git/corral-worktrees/<branch> linked to a repository clone. Requires --enable-mutations. Protects the developer's working directory by keeping agent branching and edits isolated. Refuses when the target worktree already exists or would escape the repository.",
+		Description: "Create an isolated Git worktree for an agent under .git/corral-worktrees/<branch> linked to a repository clone, or with isolation=shared a clone under .git/corral-clones that borrows its objects and has its own hooks, config, branches and stash. Requires --enable-mutations. Protects the developer's working directory by keeping agent branching and edits isolated. Refuses when the target worktree already exists or would escape the repository.",
 	}, s.handleCreateWorktree)
 
 	addTool(s, &mcp.Tool{
@@ -153,7 +154,7 @@ func (s *Server) registerWorktreeTools() {
 			IdempotentHint:  false,
 			OpenWorldHint:   &f,
 		},
-		Description: "Remove a linked agent worktree created under .git/corral-worktrees. Requires --enable-mutations. Refuses when uncommitted or untracked changes exist in the worktree unless force=true is passed. Prunes stale worktree administrative metadata.",
+		Description: "Remove a linked agent worktree created under .git/corral-worktrees. Requires --enable-mutations. Also removes a shared clone under .git/corral-clones. Refuses when uncommitted or untracked changes exist, or a shared clone has unpublished commits, unless force=true is passed. Prunes stale worktree administrative metadata.",
 	}, s.handleReleaseWorktree)
 
 	addTool(s, &mcp.Tool{
@@ -234,15 +235,15 @@ func (s *Server) handleSyncRepo(ctx context.Context, _ *mcp.CallToolRequest, in 
 	query := in.Query
 	idx, err := s.scan()
 	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, MutationOutput{}, fmt.Errorf("scan workspace: %w", err)
 	}
 	repo, err := idx.Find(query)
 	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("%v", err)
+		return nil, MutationOutput{}, fmt.Errorf("%w", err)
 	}
 	safe, err := idx.SafeMutationPath(repo.Path)
 	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("%v", err)
+		return nil, MutationOutput{}, fmt.Errorf("%w", err)
 	}
 
 	// One mutation at a time per clone: the guards and the pull must see
@@ -270,13 +271,13 @@ func (s *Server) pullGuarded(ctx context.Context, repo RepoEntry, safe, query st
 	}
 	if reason, ok := syncGuards(ctx, repo, safe); !ok {
 		if auditErr := s.auditRefusal(rec, reason); auditErr != nil {
-			return fmt.Errorf("%s; audit failed: %v", reason, auditErr)
+			return fmt.Errorf("%s; audit failed: %w", reason, auditErr)
 		}
 		return fmt.Errorf("%s", reason)
 	}
 	rec, err := s.beginMutation(rec)
 	if err != nil {
-		return fmt.Errorf("audit intent failed: %v", err)
+		return fmt.Errorf("audit intent failed: %w", err)
 	}
 	if err := gitPull(ctx, safe, git.PullOptions{}); err != nil {
 		return s.failMutation(rec, "", err)
@@ -285,7 +286,7 @@ func (s *Server) pullGuarded(ctx context.Context, repo RepoEntry, safe, query st
 		return s.failMutation(rec, "state update failed: ", err)
 	}
 	if err := s.completeMutation(rec, "ok", ""); err != nil {
-		return fmt.Errorf("audit completion failed: %v", err)
+		return fmt.Errorf("audit completion failed: %w", err)
 	}
 	return nil
 }
@@ -295,9 +296,9 @@ func (s *Server) pullGuarded(ctx context.Context, repo RepoEntry, safe, query st
 // the audit failure too when the completion record could not be written.
 func (s *Server) failMutation(rec AuditRecord, prefix string, cause error) error {
 	if auditErr := s.completeMutation(rec, "error", cause.Error()); auditErr != nil {
-		return fmt.Errorf("%s%v; audit completion failed: %v", prefix, cause, auditErr)
+		return fmt.Errorf("%s%w; audit completion failed: %w", prefix, cause, auditErr)
 	}
-	return fmt.Errorf("%s%v", prefix, cause)
+	return fmt.Errorf("%s%w", prefix, cause)
 }
 
 // cloneRepoTool returns corral_clone_repo. Wraps git.Clone into the
@@ -311,13 +312,13 @@ func (s *Server) handleCloneRepo(ctx context.Context, _ *mcp.CallToolRequest, in
 	blobless := in.Blobless
 
 	if err := validateCloneURL(url); err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("%v", err)
+		return nil, MutationOutput{}, fmt.Errorf("%w", err)
 	}
 
 	idx := &Index{Root: s.opts.Root}
 	safeTarget, err := idx.SafeMutationPath(target)
 	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("%v", err)
+		return nil, MutationOutput{}, fmt.Errorf("%w", err)
 	}
 	if _, err := statMutation(safeTarget); err == nil {
 		return nil, MutationOutput{}, fmt.Errorf("target %s already exists", safeTarget)
@@ -330,13 +331,13 @@ func (s *Server) handleCloneRepo(ctx context.Context, _ *mcp.CallToolRequest, in
 	}
 	rec, err = s.beginMutation(rec)
 	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("audit intent failed: %v", err)
+		return nil, MutationOutput{}, fmt.Errorf("audit intent failed: %w", err)
 	}
 	if err := mkdirMutation(filepath.Dir(safeTarget), 0o750); err != nil {
 		if auditErr := s.completeMutation(rec, "error", err.Error()); auditErr != nil {
-			return nil, MutationOutput{}, fmt.Errorf("create target parent: %v; audit completion failed: %v", err, auditErr)
+			return nil, MutationOutput{}, fmt.Errorf("create target parent: %w; audit completion failed: %w", err, auditErr)
 		}
-		return nil, MutationOutput{}, fmt.Errorf("create target parent: %v", err)
+		return nil, MutationOutput{}, fmt.Errorf("create target parent: %w", err)
 	}
 	cloneErr := gitClone(ctx, url, safeTarget, git.CloneOptions{
 		Depth:    depth,
@@ -344,12 +345,12 @@ func (s *Server) handleCloneRepo(ctx context.Context, _ *mcp.CallToolRequest, in
 	})
 	if cloneErr != nil {
 		if auditErr := s.completeMutation(rec, "error", cloneErr.Error()); auditErr != nil {
-			return nil, MutationOutput{}, fmt.Errorf("%v; audit completion failed: %v", cloneErr, auditErr)
+			return nil, MutationOutput{}, fmt.Errorf("%w; audit completion failed: %w", cloneErr, auditErr)
 		}
-		return nil, MutationOutput{}, fmt.Errorf("%v", cloneErr)
+		return nil, MutationOutput{}, fmt.Errorf("%w", cloneErr)
 	}
 	if err := s.completeMutation(rec, "ok", ""); err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("audit completion failed: %v", err)
+		return nil, MutationOutput{}, fmt.Errorf("audit completion failed: %w", err)
 	}
 	s.invalidateScanCache()
 	out := MutationOutput{Tool: "corral_clone_repo", Target: safeTarget, Result: "cloned"}

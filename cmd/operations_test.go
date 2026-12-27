@@ -70,7 +70,7 @@ func TestPlanCommandUsesDryRun(t *testing.T) {
 	oldRun, oldOutput := engineRun, planOutput
 	t.Cleanup(func() { engineRun, planOutput = oldRun, oldOutput })
 	var got engine.RunOptions
-	engineRun = func(ctx context.Context, opts engine.RunOptions) { got = opts }
+	engineRun = func(_ context.Context, opts engine.RunOptions) { got = opts }
 	planOutput = "json"
 	planCmd.Run(planCmd, []string{"acme"})
 	if !got.DryRun || got.Owner != "acme" || got.Output != engine.OutputJSON {
@@ -96,10 +96,10 @@ func TestPruneRequiresConfirmationAndScopesOwner(t *testing.T) {
 	if err := pruneCmd.RunE(pruneCmd, []string{"acme"}); err == nil {
 		t.Fatal("expected confirmation refusal")
 	}
-	opsFetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions) ([]github.Repo, error) {
+	opsFetchRepos = func(_ context.Context, _ string, _ github.FetchOptions) ([]github.Repo, error) {
 		return nil, nil
 	}
-	localStateCheck = func(ctx context.Context, path string) (bool, string) { return false, "" }
+	localStateCheck = func(_ context.Context, _ string) (bool, string) { return false, "" }
 	var removed []string
 	removeAll = func(path string) error { removed = append(removed, path); return nil }
 	assumeYes = true
@@ -121,10 +121,10 @@ func TestPruneDryRunAndRefusalFailJSON(t *testing.T) {
 		opsFetchRepos, localStateCheck = oldFetch, oldCheck
 	})
 	baseDir, dryRun, assumeYes = root, true, false
-	opsFetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions) ([]github.Repo, error) {
+	opsFetchRepos = func(_ context.Context, _ string, _ github.FetchOptions) ([]github.Repo, error) {
 		return nil, nil
 	}
-	localStateCheck = func(ctx context.Context, path string) (bool, string) { return false, "" }
+	localStateCheck = func(_ context.Context, _ string) (bool, string) { return false, "" }
 	out := captureStdout(t, func() {
 		if err := pruneCmd.RunE(pruneCmd, []string{"acme"}); err != nil {
 			t.Fatal(err)
@@ -136,7 +136,7 @@ func TestPruneDryRunAndRefusalFailJSON(t *testing.T) {
 
 	dryRun, pruneOutput = false, "json"
 	assumeYes = true
-	localStateCheck = func(ctx context.Context, path string) (bool, string) { return true, "local work" }
+	localStateCheck = func(_ context.Context, _ string) (bool, string) { return true, "local work" }
 	out = captureStdout(t, func() {
 		if err := pruneCmd.RunE(pruneCmd, []string{"acme"}); err == nil {
 			t.Fatal("expected refused prune to fail")
@@ -157,11 +157,11 @@ func TestConfigAndProfile(t *testing.T) {
 	t.Cleanup(func() { configPath, engineRun, output = oldPath, oldRun, oldOutput })
 	configPath, output = path, "json"
 	var got []engine.RunOptions
-	engineRun = func(ctx context.Context, opts engine.RunOptions) { got = append(got, opts) }
+	engineRun = func(_ context.Context, opts engine.RunOptions) { got = append(got, opts) }
 	if err := profileCmd.RunE(profileCmd, []string{"team"}); err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 || got[1].Owner != "two" || got[0].Protocol != "ssh" || got[0].Fetch.Limit != 9 {
+	if len(got) != 2 || got[1].Owner != "two" || got[0].Protocol != "ssh" || got[0].Fetch.Limit != 9 || !got[0].ManyOwners {
 		t.Fatalf("unexpected profile runs: %+v", got)
 	}
 	out := captureStdout(t, func() {
@@ -233,7 +233,7 @@ func TestOperationalErrorBranches(t *testing.T) {
 	orphan := makeLocalRepo(t, root, "Public/go/orphan", "https://github.com/acme/orphan.git")
 	baseDir = root
 	localStateCheck = func(context.Context, string) (bool, string) { return false, "" }
-	removeAll = func(path string) error { return errors.New("remove failed") }
+	removeAll = func(_ string) error { return errors.New("remove failed") }
 	out := captureStdout(t, func() {
 		if err := pruneCmd.RunE(pruneCmd, []string{" ACME "}); err == nil {
 			t.Fatal("expected remove failure")
@@ -416,10 +416,10 @@ func TestPruneReportsWhenThereIsNothingToPrune(t *testing.T) {
 		opsFetchRepos, localStateCheck, removeAll = oldFetch, oldCheck, oldRemove
 	})
 	baseDir, dryRun, assumeYes, pruneOutput = root, true, false, "text"
-	opsFetchRepos = func(ctx context.Context, owner string, opts github.FetchOptions) ([]github.Repo, error) {
+	opsFetchRepos = func(_ context.Context, _ string, _ github.FetchOptions) ([]github.Repo, error) {
 		return []github.Repo{{Name: "kept", Owner: "acme", FullName: "acme/kept"}}, nil
 	}
-	localStateCheck = func(ctx context.Context, path string) (bool, string) { return false, "" }
+	localStateCheck = func(_ context.Context, _ string) (bool, string) { return false, "" }
 	removeAll = func(path string) error {
 		t.Errorf("nothing should be removed, but %s was", path)
 		return nil

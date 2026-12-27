@@ -105,6 +105,8 @@ type Server struct {
 	opts    ServerOptions
 	auditor *Auditor
 	tracer  *EventTracer
+	// tasks holds the long calls a client polls instead of waiting on.
+	tasks *taskStore
 
 	// toolNames records every tool registered on this server, so its own
 	// surface is knowable in code rather than only in prose.
@@ -229,12 +231,7 @@ func NewServer(opts ServerOptions) (*Server, error) {
 		},
 		&mcp.ServerOptions{
 			Instructions: serverInstructions(opts),
-			// A non-nil, empty value replaces the SDK's default, which
-			// advertises "logging". The server never emits
-			// notifications/message, and Logging is Deprecated in protocol
-			// 2026-07-28 (SEP-2577). Tools, resources and prompts are still
-			// inferred from what is registered.
-			Capabilities: &mcp.ServerCapabilities{},
+			Capabilities: serverCapabilities(opts),
 		},
 	)
 
@@ -250,6 +247,7 @@ func NewServer(opts ServerOptions) (*Server, error) {
 		confirmer:      elicitConfirmer{},
 		repoLocks:      newRepoLocks(),
 		metrics:        newMetrics(),
+		tasks:          newTaskStore(),
 	}
 	if opts.EnableMutations || opts.EnableDestructiveMutations {
 		s.auditor = NewAuditor(opts.AuditLogPath)
@@ -257,6 +255,16 @@ func NewServer(opts ServerOptions) (*Server, error) {
 	if opts.TraceLogPath != "" {
 		s.tracer = NewEventTracer(opts.TraceLogPath)
 	}
+	if err := s.registerAll(); err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+// registerAll attaches the tools, resources, prompts and middleware the
+// options allow. The order of the middleware matters: what is added later
+// wraps what was added before.
+func (s *Server) registerAll() error {
 	s.registerTools()
 	s.registerSymbolTools()
 	s.registerSearchTool()
@@ -267,16 +275,22 @@ func NewServer(opts ServerOptions) (*Server, error) {
 	s.registerPrompts()
 	if s.opts.EnableMutations {
 		s.registerMutationTools()
+		if err := registerTasks(s); err != nil {
+			return err
+		}
 	}
 	if s.opts.EnableDestructiveMutations && s.opts.EnableMutations {
 		s.registerDestructiveTools()
 	}
 	s.mcp.AddReceivingMiddleware(s.rootMiddleware())
 	s.mcp.AddReceivingMiddleware(s.unknownToolMiddleware())
+	if s.opts.EnableMutations {
+		s.mcp.AddReceivingMiddleware(s.taskMiddleware())
+	}
 	// Added last so it wraps every middleware above: instrumentation has
 	// to see the trace a request names.
 	s.mcp.AddReceivingMiddleware(metaTraceMiddleware())
-	return s, nil
+	return nil
 }
 
 // unknownToolMiddleware answers a call to a tool this server does not have

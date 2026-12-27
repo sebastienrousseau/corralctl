@@ -92,7 +92,7 @@ func TestIndexedSearchMatchesExhaustive(t *testing.T) {
 				t.Fatalf("compile: %v", err)
 			}
 
-			want, err := SearchRepo(context.Background(), root, m, allowed)
+			want, err := InRepo(context.Background(), root, m, allowed)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -105,7 +105,7 @@ func TestIndexedSearchMatchesExhaustive(t *testing.T) {
 				got = want
 			} else {
 				cands = FilterCandidates(cands, m)
-				got, err = SearchRepoPaths(context.Background(), root, m, cands, ix.Truncated())
+				got, err = InPaths(context.Background(), root, m, cands, ix.Truncated())
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -306,11 +306,11 @@ func TestOneLargeFileDoesNotDisableTheIndex(t *testing.T) {
 	}
 
 	// And the results must still match an exhaustive search.
-	want, err := SearchRepo(context.Background(), root, m, func(string) bool { return true })
+	want, err := InRepo(context.Background(), root, m, func(string) bool { return true })
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := SearchRepoPaths(context.Background(), root, m, FilterCandidates(cands, m), ix.Truncated())
+	got, err := InPaths(context.Background(), root, m, FilterCandidates(cands, m), ix.Truncated())
 	if err != nil {
 		t.Fatal(err)
 	}

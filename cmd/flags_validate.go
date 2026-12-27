@@ -132,7 +132,23 @@ func validateCommonFlags(cmd *cobra.Command) error {
 	if err := validateRepoFilterFlags(); err != nil {
 		return err
 	}
+	if err := resolveFullClone(cmd); err != nil {
+		return err
+	}
 	return validateLayoutFlag()
+}
+
+// resolveFullClone applies --full-clone over a "blobless" from the config
+// file, and refuses it next to a --blobless on the same command line.
+func resolveFullClone(cmd *cobra.Command) error {
+	if !fullClone {
+		return nil
+	}
+	if cmd != nil && (cmd.Flags().Changed("blobless") || cmd.Flags().Changed("clone-blobless")) && cloneBlobless {
+		return fmt.Errorf("--full-clone and --blobless ask for opposite things: pass one")
+	}
+	cloneBlobless = false
+	return nil
 }
 
 // normalizeFlagValue trims and lower-cases an enumerated flag value.

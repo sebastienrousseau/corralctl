@@ -306,7 +306,7 @@ func redact(raw string) string {
 // The body is written by whoever runs the instance, and it ends up in a
 // terminal and in an agent's context.
 func snippet(b []byte) string {
-	const max = 200
+	const limit = 200
 	s := strings.TrimSpace(string(b))
 	s = strings.Map(func(r rune) rune {
 		if r < 0x20 || r == 0x7f {
@@ -314,8 +314,8 @@ func snippet(b []byte) string {
 		}
 		return r
 	}, s)
-	if len(s) > max {
-		return s[:max] + "…"
+	if len(s) > limit {
+		return s[:limit] + "…"
 	}
 	if s == "" {
 		return "(no message)"

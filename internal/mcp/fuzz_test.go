@@ -21,7 +21,7 @@ func FuzzParseOwnerFromURL(f *testing.F) {
 		f.Add(seed)
 	}
 
-	f.Fuzz(func(t *testing.T, url string) {
+	f.Fuzz(func(_ *testing.T, url string) {
 		_ = parseOwnerFromURL(url)
 	})
 }

@@ -34,7 +34,7 @@ func TestDiscoverValidationErrors(t *testing.T) {
 	// Stat failure on base dir
 	origStat := statPath
 	defer func() { statPath = origStat }()
-	statPath = func(name string) (os.FileInfo, error) {
+	statPath = func(_ string) (os.FileInfo, error) {
 		return nil, errors.New("disk failure")
 	}
 	if _, err := Discover(ctx, Options{BaseDir: "/mock"}); err == nil {
@@ -100,13 +100,13 @@ func TestDiscoverWalkAndPrune(t *testing.T) {
 		}
 		return "", errors.New("no remote")
 	}
-	currentBranch = func(ctx context.Context, dir string) (string, error) {
+	currentBranch = func(_ context.Context, dir string) (string, error) {
 		if strings.Contains(dir, "repo1") {
 			return "feature", nil
 		}
 		return "", errors.New("detached")
 	}
-	isEmpty = func(ctx context.Context, dir string) bool {
+	isEmpty = func(_ context.Context, dir string) bool {
 		return strings.Contains(dir, "repo1")
 	}
 

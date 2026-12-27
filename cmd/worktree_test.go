@@ -20,6 +20,7 @@ import (
 func resetWorktreeFlags() {
 	worktreeRepoFilter = ""
 	worktreePathFlag = ""
+	worktreeIsolation = "worktree"
 	worktreeForce = false
 	worktreeOutput = "text"
 	worktreeJSON = false
@@ -108,7 +109,7 @@ func TestWorktreeListCommand(t *testing.T) {
 		},
 	}
 	worktreeScan = func(string) (*corralmcp.Index, error) { return idx, nil }
-	worktreeListOp = func(ctx context.Context, dir string) ([]git.WorktreeInfo, error) {
+	worktreeListOp = func(_ context.Context, _ string) ([]git.WorktreeInfo, error) {
 		return nil, errors.New("git error")
 	}
 	out = captureStdout(t, func() {
@@ -123,7 +124,7 @@ func TestWorktreeListCommand(t *testing.T) {
 
 	// 4. Populated worktrees in text and JSON mode
 	resetWorktreeFlags()
-	worktreeListOp = func(ctx context.Context, dir string) ([]git.WorktreeInfo, error) {
+	worktreeListOp = func(_ context.Context, _ string) ([]git.WorktreeInfo, error) {
 		return []git.WorktreeInfo{
 			{Path: repoADir, Branch: "main", Commit: "1234567890abcdef"},
 			{Path: "/path/to/bare", Bare: true},
@@ -208,7 +209,7 @@ func TestWorktreeCreateCommand(t *testing.T) {
 
 	// 3. Successful create with branch (default path)
 	var capturedDir, capturedPath, capturedBranch string
-	worktreeCreateOp = func(ctx context.Context, dir, path, branch string) error {
+	worktreeCreateOp = func(_ context.Context, dir, path, branch string) error {
 		capturedDir, capturedPath, capturedBranch = dir, path, branch
 		return nil
 	}
@@ -249,7 +250,7 @@ func TestWorktreeCreateCommand(t *testing.T) {
 
 	// 5. Create error from git
 	resetWorktreeFlags()
-	worktreeCreateOp = func(ctx context.Context, dir, path, branch string) error {
+	worktreeCreateOp = func(_ context.Context, _, _, _ string) error {
 		return errors.New("git branch already exists")
 	}
 	if err := worktreeCreateCmd.RunE(worktreeCreateCmd, []string{"repo-a", "existing"}); err == nil {
@@ -257,7 +258,7 @@ func TestWorktreeCreateCommand(t *testing.T) {
 	}
 
 	// 6. Successful create with empty branch (exercises branchSuffix == "")
-	worktreeCreateOp = func(ctx context.Context, dir, path, branch string) error {
+	worktreeCreateOp = func(_ context.Context, dir, path, branch string) error {
 		capturedDir, capturedPath, capturedBranch = dir, path, branch
 		return nil
 	}
@@ -326,7 +327,7 @@ func TestWorktreeRemoveCommand(t *testing.T) {
 	}
 
 	// 3. Remove error (e.g. uncommitted changes without force)
-	worktreeRemoveOp = func(ctx context.Context, dir, path string, force bool) error {
+	worktreeRemoveOp = func(_ context.Context, _, _ string, force bool) error {
 		if !force {
 			return errors.New("refusing to remove worktree: uncommitted changes")
 		}
@@ -339,11 +340,11 @@ func TestWorktreeRemoveCommand(t *testing.T) {
 
 	// 4. Successful remove with force in text mode
 	var pruned bool
-	worktreePruneOp = func(ctx context.Context, dir string) error {
+	worktreePruneOp = func(_ context.Context, _ string) error {
 		pruned = true
 		return nil
 	}
-	worktreeRemoveOp = func(ctx context.Context, dir, path string, force bool) error {
+	worktreeRemoveOp = func(_ context.Context, _, _ string, _ bool) error {
 		return nil
 	}
 	resetWorktreeFlags()
@@ -459,7 +460,7 @@ func TestWorktreePruneCommand(t *testing.T) {
 			{Name: "alpha", Path: "/path/alpha"},
 		}}, nil
 	}
-	worktreeListOp = func(ctx context.Context, dir string) ([]git.WorktreeInfo, error) {
+	worktreeListOp = func(_ context.Context, _ string) ([]git.WorktreeInfo, error) {
 		return []git.WorktreeInfo{
 			{Path: "/path/alpha", Bare: false}, // main worktree, skipped
 			{Path: "/path/alpha-wt", Bare: false},
@@ -477,7 +478,7 @@ func TestWorktreePruneCommand(t *testing.T) {
 	}
 
 	// 5. Repositories with list error
-	worktreeListOp = func(ctx context.Context, dir string) ([]git.WorktreeInfo, error) {
+	worktreeListOp = func(_ context.Context, _ string) ([]git.WorktreeInfo, error) {
 		return nil, errors.New("list error")
 	}
 	out = captureStdout(t, func() {
@@ -495,7 +496,7 @@ func TestWorktreePruneCommand(t *testing.T) {
 			{Name: "alpha", Path: "/path/alpha"},
 		}}, nil
 	}
-	worktreeListOp = func(ctx context.Context, dir string) ([]git.WorktreeInfo, error) {
+	worktreeListOp = func(_ context.Context, _ string) ([]git.WorktreeInfo, error) {
 		return []git.WorktreeInfo{
 			{Path: "/path/missing-wt", Branch: "feat/missing"},
 			{Path: "/tmp/scratchpad/temp-wt", Branch: "feat/temp"},
@@ -518,15 +519,15 @@ func TestWorktreePruneCommand(t *testing.T) {
 	resetWorktreeFlags()
 	var removedPaths []string
 	var prunedRepos []string
-	worktreeRemoveOp = func(ctx context.Context, dir, path string, force bool) error {
+	worktreeRemoveOp = func(_ context.Context, _, path string, _ bool) error {
 		removedPaths = append(removedPaths, path)
 		return nil
 	}
-	worktreePruneOp = func(ctx context.Context, dir string) error {
+	worktreePruneOp = func(_ context.Context, dir string) error {
 		prunedRepos = append(prunedRepos, dir)
 		return nil
 	}
-	worktreeListOp = func(ctx context.Context, dir string) ([]git.WorktreeInfo, error) {
+	worktreeListOp = func(_ context.Context, _ string) ([]git.WorktreeInfo, error) {
 		return []git.WorktreeInfo{
 			{Path: "/path/missing-wt", Branch: "feat/missing"},
 			{Path: "/tmp/scratchpad/temp-wt", Branch: "feat/temp"},

@@ -45,10 +45,10 @@ func TestOpenRegularReadsARegularFile(t *testing.T) {
 // The root itself may be reached through a link; only what is below it is
 // checked.
 func TestOpenRegularAllowsALinkedRoot(t *testing.T) {
-	real := t.TempDir()
-	writeFile(t, filepath.Join(real, "a.md"), "hello")
+	actual := t.TempDir()
+	writeFile(t, filepath.Join(actual, "a.md"), "hello")
 	linked := filepath.Join(t.TempDir(), "root")
-	symlink(t, real, linked)
+	symlink(t, actual, linked)
 	f, _, err := OpenRegular(linked, "a.md")
 	if err != nil {
 		t.Fatal(err)
@@ -131,5 +131,63 @@ func TestReadFile(t *testing.T) {
 	}
 	if _, err := ReadFile(root, "missing.md", 64); err == nil {
 		t.Fatal("missing file was read")
+	}
+}
+
+func TestOpenDirOpensRootAndNestedDirectories(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "a", "b", "f"), "x")
+	for rel, want := range map[string]string{".": "a", "a": "b", "a/b": "f"} {
+		dir, err := OpenDir(root, rel)
+		if err != nil {
+			t.Fatalf("%s: %v", rel, err)
+		}
+		if _, err := dir.Lstat(want); err != nil {
+			t.Errorf("%s: %v", rel, err)
+		}
+		_ = dir.Close()
+	}
+}
+
+func TestOpenDirRefuses(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "real", "f"), "x")
+	symlink(t, "real", filepath.Join(root, "link"))
+	for rel, want := range map[string]error{
+		"..":        ErrOutsideRoot,
+		"../other":  ErrOutsideRoot,
+		"link":      ErrSymlink,
+		"absent":    fs.ErrNotExist,
+		"absent/in": fs.ErrNotExist,
+	} {
+		if _, err := OpenDir(root, rel); !errors.Is(err, want) {
+			t.Errorf("%s: err = %v, want %v", rel, err, want)
+		}
+	}
+	if _, err := OpenDir(root, "real/f"); err == nil {
+		t.Error("a regular file opened as a directory")
+	}
+	if _, err := OpenDir(filepath.Join(root, "absent"), "."); err == nil {
+		t.Error("a missing root opened")
+	}
+}
+
+// A directory replaced between the check and the open is refused, and so is
+// one that cannot be examined once open.
+func TestOpenDirRefusesAReplacedDirectory(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "want", "f"), "x")
+	writeFile(t, filepath.Join(root, "other", "f"), "x")
+	origOpen, origStat := openSub, statRoot
+	t.Cleanup(func() { openSub, statRoot = origOpen, origStat })
+
+	openSub = func(r *os.Root, _ string) (*os.Root, error) { return r.OpenRoot("other") }
+	if _, err := OpenDir(root, "want"); !errors.Is(err, ErrChanged) {
+		t.Errorf("replaced: err = %v, want ErrChanged", err)
+	}
+	openSub = origOpen
+	statRoot = func(*os.Root) (fs.FileInfo, error) { return nil, fs.ErrPermission }
+	if _, err := OpenDir(root, "want"); !errors.Is(err, fs.ErrPermission) {
+		t.Errorf("unreadable: err = %v, want ErrPermission", err)
 	}
 }

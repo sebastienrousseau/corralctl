@@ -95,7 +95,7 @@ func (s *Server) handleSearchCode(ctx context.Context, _ *mcp.CallToolRequest, i
 
 	idx, err := s.scan()
 	if err != nil {
-		return nil, SearchCodeOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, SearchCodeOutput{}, fmt.Errorf("scan workspace: %w", err)
 	}
 	targets, err := searchTargets(idx, in)
 	if err != nil {
@@ -329,4 +329,4 @@ func (run *searchRun) annotate(body *SearchCodeOutput) {
 
 // searchRepo is the seam tests replace to drive failure paths that a real
 // filesystem will not produce on demand.
-var searchRepo = search.SearchRepo
+var searchRepo = search.InRepo

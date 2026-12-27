@@ -218,7 +218,9 @@ func hostMatches(h, host, allowed string) bool {
 		return true
 	}
 	u, err := url.Parse(allowed)
-	return err == nil && (strings.EqualFold(h, u.Hostname()) || strings.EqualFold(host, u.Host))
+	// A bare host parses as a URL without one, which must not match a Host
+	// header that names only a port.
+	return err == nil && u.Host != "" && (strings.EqualFold(h, u.Hostname()) || strings.EqualFold(host, u.Host))
 }
 
 type statusRecorder struct {

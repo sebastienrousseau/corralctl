@@ -1,0 +1,81 @@
+					true
+	refs/tags/b=1			refs/tags/b	false
+	refs/tags/b=2			refs/tags/b	false
+	refs/heads/a=1			refs/heads/a	false
+	refs/heads/a=1,refs/tags/b=1			refs/heads/a,refs/tags/b	false
+	refs/heads/a=1,refs/tags/b=2			refs/heads/a,refs/tags/b	false
+	refs/heads/a=2			refs/heads/a	false
+	refs/heads/a=2,refs/tags/b=1			refs/heads/a,refs/tags/b	false
+	refs/heads/a=2,refs/tags/b=2			refs/heads/a,refs/tags/b	false
+refs/tags/b=1		refs/tags/b			false
+refs/tags/b=1	refs/tags/b=1				true
+refs/tags/b=1	refs/tags/b=2		refs/tags/b		false
+refs/tags/b=1	refs/heads/a=1	refs/tags/b		refs/heads/a	false
+refs/tags/b=1	refs/heads/a=1,refs/tags/b=1			refs/heads/a	false
+refs/tags/b=1	refs/heads/a=1,refs/tags/b=2		refs/tags/b	refs/heads/a	false
+refs/tags/b=1	refs/heads/a=2	refs/tags/b		refs/heads/a	false
+refs/tags/b=1	refs/heads/a=2,refs/tags/b=1			refs/heads/a	false
+refs/tags/b=1	refs/heads/a=2,refs/tags/b=2		refs/tags/b	refs/heads/a	false
+refs/tags/b=2		refs/tags/b			false
+refs/tags/b=2	refs/tags/b=1		refs/tags/b		false
+refs/tags/b=2	refs/tags/b=2				true
+refs/tags/b=2	refs/heads/a=1	refs/tags/b		refs/heads/a	false
+refs/tags/b=2	refs/heads/a=1,refs/tags/b=1		refs/tags/b	refs/heads/a	false
+refs/tags/b=2	refs/heads/a=1,refs/tags/b=2			refs/heads/a	false
+refs/tags/b=2	refs/heads/a=2	refs/tags/b		refs/heads/a	false
+refs/tags/b=2	refs/heads/a=2,refs/tags/b=1		refs/tags/b	refs/heads/a	false
+refs/tags/b=2	refs/heads/a=2,refs/tags/b=2			refs/heads/a	false
+refs/heads/a=1		refs/heads/a			false
+refs/heads/a=1	refs/tags/b=1	refs/heads/a		refs/tags/b	false
+refs/heads/a=1	refs/tags/b=2	refs/heads/a		refs/tags/b	false
+refs/heads/a=1	refs/heads/a=1				true
+refs/heads/a=1	refs/heads/a=1,refs/tags/b=1			refs/tags/b	false
+refs/heads/a=1	refs/heads/a=1,refs/tags/b=2			refs/tags/b	false
+refs/heads/a=1	refs/heads/a=2		refs/heads/a		false
+refs/heads/a=1	refs/heads/a=2,refs/tags/b=1		refs/heads/a	refs/tags/b	false
+refs/heads/a=1	refs/heads/a=2,refs/tags/b=2		refs/heads/a	refs/tags/b	false
+refs/heads/a=1,refs/tags/b=1		refs/heads/a,refs/tags/b			false
+refs/heads/a=1,refs/tags/b=1	refs/tags/b=1	refs/heads/a			false
+refs/heads/a=1,refs/tags/b=1	refs/tags/b=2	refs/heads/a	refs/tags/b		false
+refs/heads/a=1,refs/tags/b=1	refs/heads/a=1	refs/tags/b			false
+refs/heads/a=1,refs/tags/b=1	refs/heads/a=1,refs/tags/b=1				true
+refs/heads/a=1,refs/tags/b=1	refs/heads/a=1,refs/tags/b=2		refs/tags/b		false
+refs/heads/a=1,refs/tags/b=1	refs/heads/a=2	refs/tags/b	refs/heads/a		false
+refs/heads/a=1,refs/tags/b=1	refs/heads/a=2,refs/tags/b=1		refs/heads/a		false
+refs/heads/a=1,refs/tags/b=1	refs/heads/a=2,refs/tags/b=2		refs/heads/a,refs/tags/b		false
+refs/heads/a=1,refs/tags/b=2		refs/heads/a,refs/tags/b			false
+refs/heads/a=1,refs/tags/b=2	refs/tags/b=1	refs/heads/a	refs/tags/b		false
+refs/heads/a=1,refs/tags/b=2	refs/tags/b=2	refs/heads/a			false
+refs/heads/a=1,refs/tags/b=2	refs/heads/a=1	refs/tags/b			false
+refs/heads/a=1,refs/tags/b=2	refs/heads/a=1,refs/tags/b=1		refs/tags/b		false
+refs/heads/a=1,refs/tags/b=2	refs/heads/a=1,refs/tags/b=2				true
+refs/heads/a=1,refs/tags/b=2	refs/heads/a=2	refs/tags/b	refs/heads/a		false
+refs/heads/a=1,refs/tags/b=2	refs/heads/a=2,refs/tags/b=1		refs/heads/a,refs/tags/b		false
+refs/heads/a=1,refs/tags/b=2	refs/heads/a=2,refs/tags/b=2		refs/heads/a		false
+refs/heads/a=2		refs/heads/a			false
+refs/heads/a=2	refs/tags/b=1	refs/heads/a		refs/tags/b	false
+refs/heads/a=2	refs/tags/b=2	refs/heads/a		refs/tags/b	false
+refs/heads/a=2	refs/heads/a=1		refs/heads/a		false
+refs/heads/a=2	refs/heads/a=1,refs/tags/b=1		refs/heads/a	refs/tags/b	false
+refs/heads/a=2	refs/heads/a=1,refs/tags/b=2		refs/heads/a	refs/tags/b	false
+refs/heads/a=2	refs/heads/a=2				true
+refs/heads/a=2	refs/heads/a=2,refs/tags/b=1			refs/tags/b	false
+refs/heads/a=2	refs/heads/a=2,refs/tags/b=2			refs/tags/b	false
+refs/heads/a=2,refs/tags/b=1		refs/heads/a,refs/tags/b			false
+refs/heads/a=2,refs/tags/b=1	refs/tags/b=1	refs/heads/a			false
+refs/heads/a=2,refs/tags/b=1	refs/tags/b=2	refs/heads/a	refs/tags/b		false
+refs/heads/a=2,refs/tags/b=1	refs/heads/a=1	refs/tags/b	refs/heads/a		false
+refs/heads/a=2,refs/tags/b=1	refs/heads/a=1,refs/tags/b=1		refs/heads/a		false
+refs/heads/a=2,refs/tags/b=1	refs/heads/a=1,refs/tags/b=2		refs/heads/a,refs/tags/b		false
+refs/heads/a=2,refs/tags/b=1	refs/heads/a=2	refs/tags/b			false
+refs/heads/a=2,refs/tags/b=1	refs/heads/a=2,refs/tags/b=1				true
+refs/heads/a=2,refs/tags/b=1	refs/heads/a=2,refs/tags/b=2		refs/tags/b		false
+refs/heads/a=2,refs/tags/b=2		refs/heads/a,refs/tags/b			false
+refs/heads/a=2,refs/tags/b=2	refs/tags/b=1	refs/heads/a	refs/tags/b		false
+refs/heads/a=2,refs/tags/b=2	refs/tags/b=2	refs/heads/a			false
+refs/heads/a=2,refs/tags/b=2	refs/heads/a=1	refs/tags/b	refs/heads/a		false
+refs/heads/a=2,refs/tags/b=2	refs/heads/a=1,refs/tags/b=1		refs/heads/a,refs/tags/b		false
+refs/heads/a=2,refs/tags/b=2	refs/heads/a=1,refs/tags/b=2		refs/heads/a		false
+refs/heads/a=2,refs/tags/b=2	refs/heads/a=2	refs/tags/b			false
+refs/heads/a=2,refs/tags/b=2	refs/heads/a=2,refs/tags/b=1		refs/tags/b		false
+refs/heads/a=2,refs/tags/b=2	refs/heads/a=2,refs/tags/b=2				true

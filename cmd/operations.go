@@ -43,14 +43,23 @@ var (
 	pruneOutput     string
 	opsFetchRepos   = fetchReposForOps
 	removeAll       = os.RemoveAll
-	localStateCheck = gitutil.HasUnpublishedWork
+	localStateCheck = cloneHoldsWork
 )
+
+// cloneHoldsWork reports what only the clone at path has: unpublished Git
+// state, or files .gitignore hides from `git status`.
+func cloneHoldsWork(ctx context.Context, path string) (bool, string) {
+	if held, detail := gitutil.HasUnpublishedWork(ctx, path); held {
+		return true, detail
+	}
+	return gitutil.HasIgnoredContent(ctx, path)
+}
 
 var statusCmd = &cobra.Command{
 	Use:   "status [base_dir]",
 	Short: "Report the state of organised local repositories",
 	Args:  cobra.MaximumNArgs(1),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if statusOutput != "text" && statusOutput != "json" {
 			return errors.New("--output must be text or json")
 		}
@@ -89,7 +98,7 @@ var planCmd = &cobra.Command{
 	Use:   "plan <owner|topic:<topic>|language:<language>>",
 	Short: "Preview repository reconciliation without changing disk state",
 	Args:  cobra.ExactArgs(1),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(cmd *cobra.Command, _ []string) error {
 		if !validOperationalOutput(planOutput) {
 			return errors.New("--output must be text, json, or ndjson")
 		}
@@ -118,7 +127,7 @@ var pruneCmd = &cobra.Command{
 	Use:   "prune <owner>",
 	Short: "Remove safe local clones that no longer exist upstream",
 	Args:  cobra.ExactArgs(1),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(cmd *cobra.Command, _ []string) error {
 		if pruneOutput != "text" && pruneOutput != "json" {
 			return errors.New("--output must be text or json")
 		}
@@ -255,7 +264,7 @@ var profileCmd = &cobra.Command{
 	Use:   "profile <name>",
 	Short: "Reconcile every owner in a configured profile",
 	Args:  cobra.ExactArgs(1),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(cmd *cobra.Command, _ []string) error {
 		if !validOperationalOutput(output) {
 			return errors.New("--output must be text, json, or ndjson")
 		}
@@ -282,7 +291,9 @@ var profileCmd = &cobra.Command{
 			return err
 		}
 		for _, owner := range selected.Owners {
-			engineRun(cmdContext(cmd), operationalRunOptions(owner, dryRun, engine.OutputFormat(output)))
+			opts := operationalRunOptions(owner, dryRun, engine.OutputFormat(output))
+			opts.ManyOwners = len(selected.Owners) > 1
+			engineRun(cmdContext(cmd), opts)
 		}
 		return nil
 	},
@@ -291,7 +302,7 @@ var profileCmd = &cobra.Command{
 func operationalRunOptions(owner string, preview bool, format engine.OutputFormat) engine.RunOptions {
 	return engine.RunOptions{
 		Owner: owner, BaseDir: resolvedBaseDir(nil), Concurrency: concurrency,
-		DryRun: preview, Orphans: orphans, Protocol: protocol, DoSync: !noSync,
+		DryRun: preview, Orphans: orphans, Manifest: writeManifest, Protocol: protocol, DoSync: !noSync,
 		Output: format, Interactive: false, Layout: layout, FinderTags: finderTags, Version: Version,
 		Forge: forgeName, ForgeURL: forgeURL,
 		Fetch: github.FetchOptions{

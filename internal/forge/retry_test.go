@@ -40,7 +40,7 @@ func failThenServe(t *testing.T, status int, header map[string]string) *recordin
 			w.WriteHeader(status)
 			return
 		}
-		_, _ = w.Write([]byte(giteaPage(1, 1, false)))
+		_, _ = w.Write([]byte(giteaPage(1, 1)))
 	})
 }
 

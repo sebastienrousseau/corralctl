@@ -1,0 +1,4 @@
+# The largest the released linux/amd64 binary may be, in bytes. It was
+# 17,899,682 in 0.0.68, of which fang (styled --help) is about 700,000;
+# the rest is room for ordinary growth.
+19000000

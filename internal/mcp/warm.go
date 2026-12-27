@@ -153,7 +153,7 @@ func (s *Server) warmRepos(ctx context.Context, repos []RepoEntry) {
 				if _, ok := s.symbolCache.get(repos[i].Path); ok {
 					continue
 				}
-				//nolint:errcheck // speculative; a real error surfaces on the query path
+				// Speculative: a real error surfaces on the query path
 				_, _ = s.symbolsFor(ctx, &repos[i])
 			}
 		}()

@@ -162,7 +162,7 @@ func ctagsTagExtras(extras []string) (kindRaw, receiver string) {
 	return kindRaw, receiver
 }
 
-var execCtags = func(ctx context.Context, cmd string, path string, src []byte) ([]byte, error) {
+var execCtags = func(ctx context.Context, cmd string, _ string, src []byte) ([]byte, error) {
 	c := exec.CommandContext(ctx, cmd, "--output-format=json", "--fields=* -x", "-")
 	c.Stdin = bytes.NewReader(src)
 	return c.Output()

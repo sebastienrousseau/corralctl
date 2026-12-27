@@ -286,7 +286,7 @@ func TestEnvFloatFallsBackRatherThanFailing(t *testing.T) {
 	}
 }
 
-func TestSearchRepoPathsAcceptsNilContext(t *testing.T) {
+func TestInPathsAcceptsNilContext(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, root, "a.go", "package a\nfunc Findable() {}\n")
 	m, err := Compile(Query{Pattern: "Findable", MaxHits: 10})
@@ -295,7 +295,7 @@ func TestSearchRepoPathsAcceptsNilContext(t *testing.T) {
 	}
 	//lint:ignore SA1012 a nil context is part of the contract
 	//nolint:staticcheck // a nil context is part of the contract
-	res, err := SearchRepoPaths(nil, root, m, []string{"a.go"}, false)
+	res, err := InPaths(nil, root, m, []string{"a.go"}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -316,7 +316,7 @@ func TestSearchFileSurvivesAnUnreadableTarget(t *testing.T) {
 	// A candidate list can name something that opens but cannot be read — a
 	// directory is the reliable way to produce that. One bad entry must not
 	// fail the query.
-	res, err := SearchRepoPaths(context.Background(), root, m, []string{"adir"}, false)
+	res, err := InPaths(context.Background(), root, m, []string{"adir"}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -332,7 +332,7 @@ func TestSearchHandlesCRLFAndOversizedFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := SearchRepoPaths(context.Background(), root, m, []string{"crlf.go"}, false)
+	res, err := InPaths(context.Background(), root, m, []string{"crlf.go"}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -354,7 +354,7 @@ func TestSearchHandlesCRLFAndOversizedFiles(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "big.go"), big, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	res, err = SearchRepoPaths(context.Background(), root, m, []string{"big.go"}, false)
+	res, err = InPaths(context.Background(), root, m, []string{"big.go"}, false)
 	if err != nil {
 		t.Fatal(err)
 	}

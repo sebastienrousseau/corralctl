@@ -23,13 +23,14 @@ Nothing merges without these. All of them are reproducible locally.
 | Examples still compile | `make example-check` |
 | Install tree is correct | `make install-smoke` |
 | Complexity ceilings, baseline only shrinks | `make complexity-check` |
+| Proved models still match the code | `make proof-check` |
 
 Never edit `scripts/complexity_baseline.tsv` to make the complexity gate
 pass. It is regenerated only by `make complexity-update`, which records
 improvements and refuses while anything has got worse.
 
 Coverage is not negotiable downward. If a new branch is hard to reach, add
-a package-level seam (`var gitClone = git.Clone`) and stub it — that is the
+a package-level seam (`var gitClone = git.Clone`) and stub it: that is the
 established pattern throughout, not an exception made for the new code.
 
 ## Commits
@@ -51,7 +52,7 @@ established pattern throughout, not an exception made for the new code.
   without the others fails `make sbom-check`.
 - `cmd.Version` is injected at build time. Never hard-code a version there.
 - A CHANGELOG section that exists is not a release. Check `git tag` and the
-  GitHub releases before assuming a version is spent — 0.0.28 sat written
+  GitHub releases before assuming a version is spent: 0.0.28 sat written
   but untagged for days.
 
 ## Things that look like bugs and are not
@@ -80,7 +81,7 @@ established pattern throughout, not an exception made for the new code.
   `fmt.Println` on a diagnostic path is a bug, and on the MCP path it
   corrupts the JSON-RPC stream.
 - **Refusals are the product.** `prune`, `corral_delete_repo` and
-  `migrateLegacy` decline when evidence is missing — unpushed commits,
+  `migrateLegacy` decline when evidence is missing: unpushed commits,
   stashes, gitignored files, a mismatched origin, a truncated listing.
   Weakening a refusal to make a test pass is the most damaging change
   available in this codebase.

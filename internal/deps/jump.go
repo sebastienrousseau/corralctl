@@ -35,15 +35,17 @@ var digest = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
 
 // Classify returns how far the version moves from from to to.
 func Classify(from, to string) Jump {
-	if digest.MatchString(from) && digest.MatchString(to) {
-		return JumpDigest
-	}
+	// Versions come first: a date such as 20250101 is also hexadecimal, and
+	// taking it for a commit would call a major move low risk.
 	a, okA := numbers(from)
 	b, okB := numbers(to)
-	if !okA || !okB {
-		return JumpUnknown
+	switch {
+	case okA && okB:
+		return compare(a, b)
+	case digest.MatchString(from) && digest.MatchString(to):
+		return JumpDigest
 	}
-	return compare(a, b)
+	return JumpUnknown
 }
 
 // compare classifies the first component that differs. A version that

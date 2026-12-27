@@ -66,7 +66,7 @@ func BenchmarkPrefilter(b *testing.B) {
 			b.Cleanup(func() { prefilterEnabled = true })
 			b.ReportAllocs()
 			for b.Loop() {
-				if _, err := SearchRepo(context.Background(), root, m, allowed); err != nil {
+				if _, err := InRepo(context.Background(), root, m, allowed); err != nil {
 					b.Fatal(err)
 				}
 			}
@@ -102,12 +102,12 @@ func TestPrefilterDoesNotChangeResults(t *testing.T) {
 		}
 
 		prefilterEnabled = true
-		with, err := SearchRepo(context.Background(), root, m, allowed)
+		with, err := InRepo(context.Background(), root, m, allowed)
 		if err != nil {
 			t.Fatal(err)
 		}
 		prefilterEnabled = false
-		without, err := SearchRepo(context.Background(), root, m, allowed)
+		without, err := InRepo(context.Background(), root, m, allowed)
 		prefilterEnabled = true
 		if err != nil {
 			t.Fatal(err)

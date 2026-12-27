@@ -6,11 +6,115 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.68] - 2026-12-27
+
+### Added
+
+- `corralctl init [owner]` checks which forges have a credential, proposes a
+  workspace, previews the owner's first sync, and prints how to connect an
+  agent to it. Without `--yes` it creates and clones nothing.
+- `corralctl migrate` moves the clones in a workspace to another layout. It
+  contacts no forge, checks every move before the first, and needs `--yes`.
+  Linked worktrees filed among the clones move with their clone, and those
+  elsewhere keep working.
+- `--layout by-owner` gives each user or organisation a directory with the
+  default layout inside, such as `acme/Public/Go/tool`. `corralctl migrate
+  --layout by-owner` moves existing clones there. Runs without `--layout`
+  then follow it, and a profile with several owners starts with it.
+- `--layout by-forge` files clones as `Collection/Language/Host/Path`, so
+  repositories of one name on two forges stay apart. Layout templates gain
+  `{{.Host}}`, `{{.Namespace}}` and `{{.Path}}`.
+- `corralctl worktree create --isolation shared`, and `isolation` on the MCP
+  tool `corral_create_worktree`, make a checkout with its own hooks,
+  configuration, branches and stash. Linked worktrees remain the default.
+- `--workspace-manifest` writes `CORRAL.md`, a list of the workspace's
+  repositories for agents, and an `AGENTS.md` that points to it if there is
+  none. Later runs keep the list current.
+- `--full-clone` downloads every file of every commit, as happens today. It is
+  here ahead of the change announced below.
+- Each release publishes `eval-report.json`, which says how often symbol
+  lookup and search found the right thing on a fixed set of questions, and
+  `docs/performance.md` records what the common operations cost.
+
+- `proofs/` holds Lean 4 proofs about the decisions that protect a user's work:
+  what may be deleted, pulled, published or shown to an agent, and where a
+  clone may go. Go tests replay what the proved models answer against the real
+  functions. `proofs/README.md` says what this covers and what it does not.
+- `corralctl mcp` supports MCP Tasks (protocol 2026-07-28, extension
+  `io.modelcontextprotocol/tasks`). A client that declares it gets a task from
+  `corral_clone_repo` and `corral_sync_repo` at once, to poll and to cancel,
+  instead of waiting for git. Other clients see no change.
+
 ### Changed
 
+- A run that would bring a second forge into a workspace with the default
+  layout is refused before it clones anything, and names `corralctl migrate`.
+  It used to fail one repository at a time as a target collision.
+- A run that would bring a second owner into a workspace with the default
+  layout is refused, and names `corralctl migrate --layout by-owner`. A
+  workspace that already mixes owners keeps working. Pass
+  `--layout '{{.Collection}}/{{.Bucket}}/{{.Name}}'` to mix them on purpose.
+- `--help` is styled, with examples and flags grouped. Errors keep their plain
+  text.
+- The README leads with the cross-repository index and is under 300 lines. The
+  detail moved to <https://docs.corrallib.com>.
+- The security model was reviewed in full. It gains claims for `deps apply`
+  and shared clones, and states their limits.
 - `make mutation` and `make mutation-refusals` use two workers instead of
   four, to spare a developer's machine; four where `CI=true`. Set
   `MUTATION_WORKERS` to choose another number.
+
+### Deprecated
+
+- Downloading every file by default. A later release makes `--blobless` the
+  default for new clones. Pass `--full-clone`, or set `"full-clone": true`
+  under `"defaults"` in the configuration, to keep every file local.
+
+### Fixed
+
+- Cancelling a clone or a sync could wait for as long as the server stayed
+  silent, and left a half-made clone that the next attempt refused to
+  overwrite. git is now asked to stop, removes what it made, and is given five
+  seconds. On Windows the partial clone still has to be removed by hand.
+- `deps` called a date version, such as 20240101 to 20250101, a commit digest
+  and so low risk. It is a major move. A group whose name also says "major" is
+  no longer low risk because it says "minor".
+- In a layout that starts with the owner, the index, `exec`, `doctor` and the
+  workspace manifest took the owner for the visibility and the visibility for
+  the language, so `exec --visibility` and `--language` matched nothing.
+- `prune` and `corral_delete_repo` see uncommitted work in a clone's linked
+  worktrees. They looked only at the main checkout, so a clone could be
+  removed together with an agent's unsaved work in `.git/corral-worktrees`.
+- `prune` refuses a clone that holds gitignored files, such as a `.env`, as
+  its documentation said it did. It never looked for them.
+- Both also find that work after the clone has been renamed or moved, which
+  leaves Git's record of each worktree pointing at the old path, and count
+  gitignored files in the worktrees inside the clone.
+- `corral_delete_repo` cannot be sent to another directory by swapping a
+  parent for a symbolic link after its checks. It works through a handle on
+  the parent, opened before the first check.
+- `--orphans` and `prune` no longer overlook a deleted repository in a nested
+  group because another group has one of the same name.
+- The MCP index finds repositories in nested groups under a host directory.
+- The documentation names the sync sidecar where it is,
+  `.git/corral-state.json`, and no longer says that symbol lookup uses
+  Universal Ctags.
+- The tests pass on a machine whose global Git configuration signs commits or
+  sets a hooks path.
+
+### Security
+
+- The check that stops a program named in a clone's own git config could be
+  got past. It read the file line by line, and git does not: a comment or a
+  value ending in a backslash, a byte-order mark, or a second section header
+  on one line hid the entry after it, so git would have run it. It now follows
+  git's rules, and a test compares the two on generated configs. A plain
+  `git clone` never copies that file, so an attacker needed another way to
+  write it, such as an archive or a shared directory. Versions 0.0.61 to
+  0.0.67 are affected.
+- `corralctl mcp` over HTTP refused every foreign `Host` header except one with a
+  port and no name, when `--allowed-origins` listed a bare host. That one is
+  refused too.
 
 ## [0.0.67] - 2026-12-20
 
@@ -3590,7 +3694,8 @@ cron-safety overhaul.
   100 % doc coverage.
 - All tests green under `-race -count=1`.
 
-[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.67...HEAD
+[Unreleased]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.68...HEAD
+[0.0.68]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.67...v0.0.68
 [0.0.67]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.66...v0.0.67
 [0.0.66]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.65...v0.0.66
 [0.0.65]: https://github.com/sebastienrousseau/corralctl/compare/v0.0.64...v0.0.65

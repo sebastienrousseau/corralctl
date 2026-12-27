@@ -15,7 +15,8 @@ import (
 	"github.com/sebastienrousseau/corralctl/internal/sanitize"
 )
 
-// handleCreateWorktree creates an isolated worktree under .git/corral-worktrees/<branch>.
+// handleCreateWorktree creates an isolated checkout: a linked worktree under
+// .git/corral-worktrees/<branch>, or a shared clone under .git/corral-clones.
 func (s *Server) handleCreateWorktree(ctx context.Context, _ *mcp.CallToolRequest, in createWorktreeInput) (*mcp.CallToolResult, MutationOutput, error) {
 	if in.Repo == "" {
 		return nil, MutationOutput{}, fmt.Errorf("repo is required")
@@ -24,11 +25,27 @@ func (s *Server) handleCreateWorktree(ctx context.Context, _ *mcp.CallToolReques
 	if err != nil {
 		return nil, MutationOutput{}, err
 	}
-	_, repo, safeRepo, err := s.resolveMutationRepo(in.Repo)
+	isolation, err := git.ParseIsolation(in.Isolation)
 	if err != nil {
 		return nil, MutationOutput{}, err
 	}
+	repo, safeRepo, err := s.resolveMutationRepo(in.Repo)
+	if err != nil {
+		return nil, MutationOutput{}, err
+	}
+	if isolation == git.IsolationShared {
+		return s.sharedMutation("corral_create_worktree", "created", repo, git.SharedClonePath(safeRepo, branch),
+			map[string]any{"repo": in.Repo, "branch": branch, "isolation": in.Isolation},
+			func() error {
+				_, err := gitCreateShared(ctx, safeRepo, branch)
+				return err
+			})
+	}
+	return s.createLinkedWorktree(ctx, repo, safeRepo, branch, in)
+}
 
+// createLinkedWorktree is corral_create_worktree with the default isolation.
+func (s *Server) createLinkedWorktree(ctx context.Context, repo *RepoEntry, safeRepo, branch string, in createWorktreeInput) (*mcp.CallToolResult, MutationOutput, error) {
 	worktreeDir := filepath.Join(safeRepo, ".git", "corral-worktrees", filepath.FromSlash(filepath.Clean(branch)))
 	if _, err := statMutation(worktreeDir); err == nil {
 		return nil, MutationOutput{}, fmt.Errorf("worktree already exists at %s", worktreeDir)
@@ -39,9 +56,9 @@ func (s *Server) handleCreateWorktree(ctx context.Context, _ *mcp.CallToolReques
 		Target: worktreeDir,
 		Args:   map[string]any{"repo": in.Repo, "branch": branch},
 	}
-	rec, err = s.beginMutation(rec)
+	rec, err := s.beginMutation(rec)
 	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("audit intent failed: %v", err)
+		return nil, MutationOutput{}, fmt.Errorf("audit intent failed: %w", err)
 	}
 
 	if err := mkdirMutation(filepath.Dir(worktreeDir), 0o750); err != nil {
@@ -52,7 +69,7 @@ func (s *Server) handleCreateWorktree(ctx context.Context, _ *mcp.CallToolReques
 	}
 
 	if err := s.completeMutation(rec, "ok", ""); err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("audit completion failed: %v", err)
+		return nil, MutationOutput{}, fmt.Errorf("audit completion failed: %w", err)
 	}
 	out := MutationOutput{
 		Tool:   "corral_create_worktree",
@@ -61,6 +78,42 @@ func (s *Server) handleCreateWorktree(ctx context.Context, _ *mcp.CallToolReques
 		Result: "created",
 	}
 	return jsonResult(out), out, nil
+}
+
+// sharedMutation audits and runs one operation on the shared clone at
+// target.
+func (s *Server) sharedMutation(tool, done string, repo *RepoEntry, target string, args map[string]any, run func() error) (*mcp.CallToolResult, MutationOutput, error) {
+	rec, err := s.beginMutation(AuditRecord{Tool: tool, Target: target, Args: args})
+	if err != nil {
+		return nil, MutationOutput{}, fmt.Errorf("audit intent failed: %w", err)
+	}
+	if err := run(); err != nil {
+		return nil, MutationOutput{}, s.failMutation(rec, "", err)
+	}
+	if err := s.completeMutation(rec, "ok", ""); err != nil {
+		return nil, MutationOutput{}, fmt.Errorf("audit completion failed: %w", err)
+	}
+	out := MutationOutput{Tool: tool, Repo: repo.RelPath, Target: target, Result: done}
+	return jsonResult(out), out, nil
+}
+
+// sharedReleaseTarget returns the shared clone a release request names, if
+// it names one. A branch that has both is the worktree, which is what the
+// request meant before shared clones existed; the clone's path selects it.
+func sharedReleaseTarget(safeRepo string, in releaseWorktreeInput) (string, bool) {
+	path := in.Path
+	if in.Branch != "" {
+		branch, err := cleanBranch(in.Branch)
+		if err != nil {
+			return "", false
+		}
+		worktree := filepath.Join(safeRepo, ".git", "corral-worktrees", filepath.FromSlash(filepath.Clean(branch)))
+		if _, err := statMutation(worktree); err == nil {
+			return "", false
+		}
+		path = git.SharedClonePath(safeRepo, branch)
+	}
+	return path, git.IsSharedClone(safeRepo, path)
 }
 
 // cleanBranch trims a requested branch name and refuses one that is empty,
@@ -79,9 +132,14 @@ func (s *Server) handleReleaseWorktree(ctx context.Context, _ *mcp.CallToolReque
 	if in.Repo == "" {
 		return nil, MutationOutput{}, fmt.Errorf("repo is required")
 	}
-	_, repo, safeRepo, err := s.resolveMutationRepo(in.Repo)
+	repo, safeRepo, err := s.resolveMutationRepo(in.Repo)
 	if err != nil {
 		return nil, MutationOutput{}, err
+	}
+	if shared, ok := sharedReleaseTarget(safeRepo, in); ok {
+		return s.sharedMutation("corral_release_worktree", "released", repo, shared,
+			map[string]any{"repo": in.Repo, "branch": in.Branch, "force": in.Force},
+			func() error { return gitRemoveShared(ctx, safeRepo, shared, in.Force) })
 	}
 	targetWorktree, err := releaseTarget(safeRepo, in)
 	if err != nil {
@@ -95,7 +153,7 @@ func (s *Server) handleReleaseWorktree(ctx context.Context, _ *mcp.CallToolReque
 	}
 	rec, err = s.beginMutation(rec)
 	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("audit intent failed: %v", err)
+		return nil, MutationOutput{}, fmt.Errorf("audit intent failed: %w", err)
 	}
 
 	if !in.Force {
@@ -110,7 +168,7 @@ func (s *Server) handleReleaseWorktree(ctx context.Context, _ *mcp.CallToolReque
 	_ = gitPruneWorktrees(ctx, safeRepo)
 
 	if err := s.completeMutation(rec, "ok", ""); err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("audit completion failed: %v", err)
+		return nil, MutationOutput{}, fmt.Errorf("audit completion failed: %w", err)
 	}
 	out := MutationOutput{
 		Tool:   "corral_release_worktree",
@@ -162,7 +220,7 @@ func (s *Server) refuseDirtyWorktree(ctx context.Context, rec AuditRecord, path 
 	}
 	msg := fmt.Sprintf("refusing to release dirty worktree: %s (pass force=true to override)", reason)
 	if auditErr := s.auditRefusal(rec, msg); auditErr != nil {
-		return fmt.Errorf("%s; audit refusal failed: %v", msg, auditErr)
+		return fmt.Errorf("%s; audit refusal failed: %w", msg, auditErr)
 	}
 	return fmt.Errorf("%s", msg)
 }
@@ -206,14 +264,14 @@ func isTempWorktreePath(p string) bool {
 func (s *Server) handlePruneWorktrees(ctx context.Context, _ *mcp.CallToolRequest, in pruneWorktreesInput) (*mcp.CallToolResult, PruneWorktreesOutput, error) {
 	idx, err := s.scan()
 	if err != nil {
-		return nil, PruneWorktreesOutput{}, fmt.Errorf("scan workspace: %v", err)
+		return nil, PruneWorktreesOutput{}, fmt.Errorf("scan workspace: %w", err)
 	}
 
 	targets := idx.Repos
 	if in.Repo != "" {
 		match, findErr := idx.Find(in.Repo)
 		if findErr != nil {
-			return nil, PruneWorktreesOutput{}, fmt.Errorf("%v", findErr)
+			return nil, PruneWorktreesOutput{}, fmt.Errorf("%w", findErr)
 		}
 		targets = []RepoEntry{*match}
 	}
@@ -225,7 +283,7 @@ func (s *Server) handlePruneWorktrees(ctx context.Context, _ *mcp.CallToolReques
 	}
 	rec, err = s.beginMutation(rec)
 	if err != nil {
-		return nil, PruneWorktreesOutput{}, fmt.Errorf("audit intent failed: %v", err)
+		return nil, PruneWorktreesOutput{}, fmt.Errorf("audit intent failed: %w", err)
 	}
 
 	output := PruneWorktreesOutput{
@@ -237,7 +295,7 @@ func (s *Server) handlePruneWorktrees(ctx context.Context, _ *mcp.CallToolReques
 	}
 
 	if err := s.completeMutation(rec, "ok", ""); err != nil {
-		return nil, PruneWorktreesOutput{}, fmt.Errorf("audit completion failed: %v", err)
+		return nil, PruneWorktreesOutput{}, fmt.Errorf("audit completion failed: %w", err)
 	}
 	return jsonResult(output), output, nil
 }

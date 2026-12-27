@@ -124,7 +124,7 @@ func TestJSONResult(t *testing.T) {
 func TestJSONResultErrorOnMarshalFailure(t *testing.T) {
 	oldMarshal := jsonMarshalIndent
 	defer func() { jsonMarshalIndent = oldMarshal }()
-	jsonMarshalIndent = func(v any) ([]byte, error) {
+	jsonMarshalIndent = func(_ any) ([]byte, error) {
 		return nil, errMarshal
 	}
 	res := jsonResult(map[string]any{"a": 1})

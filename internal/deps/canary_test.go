@@ -56,7 +56,7 @@ func TestStageFoldsTheCanaryFirstAndHoldsTheSiblings(t *testing.T) {
 	if len(gates) != 1 || gates[0].Canary != "o/a" || gates[0].Fleet.Package != "kit" {
 		t.Fatalf("gates = %+v", gates)
 	}
-	var gotSiblings []string
+	gotSiblings := make([]string, 0, len(gates[0].Siblings))
 	for _, s := range gates[0].Siblings {
 		gotSiblings = append(gotSiblings, s.Repo+" "+summarise(s))
 	}
@@ -123,7 +123,7 @@ func TestStagePrefersACanaryWithAFreshReleaseBranch(t *testing.T) {
 	if len(first) != 1 || first[0].Repo != "o/b" {
 		t.Errorf("only the canary folds first: %v", first)
 	}
-	var sib []string
+	sib := make([]string, 0, len(gates[0].Siblings))
 	for _, s := range gates[0].Siblings {
 		sib = append(sib, s.Repo)
 	}

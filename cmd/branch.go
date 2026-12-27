@@ -66,7 +66,7 @@ var branchListCmd = &cobra.Command{
 	Short: "List branches across workspace repositories",
 	Long:  "List local and remote Git branches across workspace repositories matching criteria.",
 	Args:  cobra.MaximumNArgs(1),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if branchOutput != "" && branchOutput != "text" && branchOutput != "json" {
 			return errors.New("--output must be text or json")
 		}
@@ -83,7 +83,7 @@ var branchCreateCmd = &cobra.Command{
 	Short: "Create a new branch across workspace repositories",
 	Long:  "Create a new Git branch across workspace repositories matching criteria.",
 	Args:  cobra.RangeArgs(1, 2),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if branchOutput != "" && branchOutput != "text" && branchOutput != "json" {
 			return errors.New("--output must be text or json")
 		}
@@ -106,7 +106,7 @@ var branchSwitchCmd = &cobra.Command{
 	Short:   "Switch to a branch across workspace repositories",
 	Long:    "Switch HEAD to an existing Git branch across workspace repositories matching criteria.",
 	Args:    cobra.RangeArgs(1, 2),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if branchOutput != "" && branchOutput != "text" && branchOutput != "json" {
 			return errors.New("--output must be text or json")
 		}

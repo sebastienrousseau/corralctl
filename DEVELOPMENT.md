@@ -111,6 +111,13 @@ is the cross-platform matrix.
 | Docs Lint (markdown, spelling, links) | `make docs-lint` |
 | Lint | `make lint` |
 | Complexity ceilings (in Lint) | `make complexity-check` |
+| Proofs tied to the code | `make proof-check` |
+| Lean proofs | `make proofs` (needs elan) |
+| JSON v2 Experiment (not required) | `GOEXPERIMENT=jsonv2 go test ./...` |
+| Workflow Audit | `zizmor --offline .github/workflows` (zizmor 1.33.1) |
+| Binary size (in Release Snapshot) | `make size-check` |
+| Benchmarks (weekly) | `make bench-table`, or `go run scripts/bench_table.go -compare BASE,HEAD` |
+| Mutation Testing (weekly) | `make mutation-refusals`, `make mutation PKG=./internal/mcp` |
 
 Coverage is not a separate job — the suite reports it. The project runs at
 100% statement coverage across every package, and the rationale is in
@@ -148,14 +155,17 @@ direct calls.
 Coverage shows that a line ran, not that a test would notice it change.
 `make mutation PKG=./internal/<pkg>` runs gremlins over one package and
 lists each surviving mutant (`LIVED`): a missing boundary test, or an
-equivalent change no input can observe. It is run by hand, not in CI.
+equivalent change no input can observe. The weekly Mutation Testing
+workflow runs it for `internal/mcp`, `internal/mirror` and the refusal
+files, and fails under the threshold recorded there; it is not a required
+check. `MUTATION_THRESHOLD=95` applies one locally.
 `internal/mirror` kills 87 of 91 viable mutants, and the four that live are
 equivalent.
 
 `make mutation-refusals` runs it over only the files behind the refusals:
 prune (`cmd/worktree.go`, `internal/mcp/mutations_worktree.go`),
 `corral_delete_repo` (`internal/mcp/mutations_delete.go`,
-`internal/mcp/index_path.go`), `migrateLegacy`
+`internal/mcp/delete_pin.go`, `internal/mcp/index_path.go`), `migrateLegacy`
 (`internal/engine/migration.go`) and the git evidence they decide on
 (`internal/git/status.go`, `internal/git/git.go`). Four mutants live, all
 equivalent: two `>` to `>=` on a truncation that yields the same slice

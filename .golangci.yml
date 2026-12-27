@@ -7,9 +7,25 @@ run:
   timeout: 5m
 
 linters:
+  # wrapcheck is the one linter considered and left out. Nearly every error
+  # it asks to wrap crosses a package boundary inside this module and
+  # already names the operation, so wrapping would repeat it.
   enable:
+    - bodyclose
     - errcheck
+    - errorlint
+    - gocritic
     - gosec
     - govet
+    - misspell
     - nilerr
+    - nolintlint
+    - prealloc
+    - revive
     - staticcheck
+    - unconvert
+    - unparam
+  settings:
+    nolintlint:
+      require-explanation: true
+      require-specific: true

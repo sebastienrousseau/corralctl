@@ -478,6 +478,7 @@ func TestHostValidation(t *testing.T) {
 		{"allowed.local:8080", true},
 		{"direct.host.internal", true},
 		{"rebind.attacker.com", false},
+		{":8080", false}, // no name at all, beside a bare allowed host
 		{"192.168.1.50:8080", false},
 	}
 	for _, tc := range tests {

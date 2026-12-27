@@ -45,7 +45,7 @@ func run(t *testing.T, root string, q Query, allowed FileFilter) *Result {
 	if err != nil {
 		t.Fatalf("compile %+v: %v", q, err)
 	}
-	res, err := SearchRepo(context.Background(), root, m, allowed)
+	res, err := InRepo(context.Background(), root, m, allowed)
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}
@@ -415,7 +415,7 @@ func TestSearchHonoursCancellation(t *testing.T) {
 	}
 	// A cancelled walk returns the error rather than silently reporting an
 	// empty workspace, which would read as "no matches".
-	if _, err := SearchRepo(ctx, root, m, nil); err == nil {
+	if _, err := InRepo(ctx, root, m, nil); err == nil {
 		t.Error("a cancelled search should report cancellation")
 	}
 }
@@ -537,7 +537,7 @@ func TestSearchAcceptsANilContext(t *testing.T) {
 	// staticcheck runs standalone in CI, where //nolint has no effect —
 	// only //lint:ignore does. Passing nil is the case under test.
 	//lint:ignore SA1012 a nil context is exactly what this asserts is handled
-	res, err := SearchRepo(nil, root, m, nil) //nolint:staticcheck // see above
+	res, err := InRepo(nil, root, m, nil) //nolint:staticcheck // see above
 	if err != nil {
 		t.Fatalf("a nil context should be treated as Background: %v", err)
 	}
@@ -677,7 +677,7 @@ func TestCaseInsensitiveLiteralIsNotARegex(t *testing.T) {
 }
 
 // TestSearchRepoTruncatesAggregateAcrossWorkers pins the one branch in
-// SearchRepo whose execution depended on how the scheduler happened to
+// InRepo whose execution depended on how the scheduler happened to
 // interleave the workers.
 //
 // Each worker stops once its own slice reaches MaxHits, so the aggregate can

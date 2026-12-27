@@ -49,7 +49,7 @@ func forgeSecrets(t *testing.T) []string {
 		"CORRAL_FORGE_TOKEN":     "secret-gitea",
 		"CORRAL_BITBUCKET_TOKEN": "secret-bitbucket",
 	}
-	var out []string
+	out := make([]string, 0, len(env))
 	for k, v := range env {
 		t.Setenv(k, v)
 		out = append(out, v)

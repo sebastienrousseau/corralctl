@@ -30,7 +30,7 @@ Settings are named after flags, so "concurrency": 8 in the file is the same as
 passing --concurrency 8. Precedence, highest first: an explicitly-passed flag,
 then the selected profile, then the defaults block, then the flag's own default.`,
 	Args: cobra.NoArgs,
-	RunE: func(cmd *cobra.Command, args []string) error {
+	RunE: func(_ *cobra.Command, _ []string) error {
 		if configInit {
 			return writeConfigTemplate(configPath, defaultConfigTemplate(rootCmd))
 		}

@@ -47,8 +47,8 @@ func TestRunSelectorOutcomes(t *testing.T) {
 		t.Fatalf("runner error = %v", err)
 	}
 
-	runSelectorProgram = func(ctx context.Context, model tea.Model) (tea.Model, error) {
-		selected := model.(*selectorModel)
+	runSelectorProgram = func(_ context.Context, model tea.Model) (tea.Model, error) {
+		selected := model.(*SelectorModel)
 		selected.loadingErr = errors.New("fetch failed")
 		return selected, nil
 	}
@@ -56,12 +56,12 @@ func TestRunSelectorOutcomes(t *testing.T) {
 		t.Fatal("expected loading error")
 	}
 
-	for _, configure := range []func(*selectorModel){
-		func(m *selectorModel) { m.quitting = true },
-		func(m *selectorModel) { m.confirmed = false },
+	for _, configure := range []func(*SelectorModel){
+		func(m *SelectorModel) { m.quitting = true },
+		func(m *SelectorModel) { m.confirmed = false },
 	} {
-		runSelectorProgram = func(ctx context.Context, model tea.Model) (tea.Model, error) {
-			selected := model.(*selectorModel)
+		runSelectorProgram = func(_ context.Context, model tea.Model) (tea.Model, error) {
+			selected := model.(*SelectorModel)
 			configure(selected)
 			return selected, nil
 		}
@@ -72,8 +72,8 @@ func TestRunSelectorOutcomes(t *testing.T) {
 
 	first := github.Repo{Name: "a", Owner: "one", FullName: "one/a"}
 	second := github.Repo{Name: "b", Owner: "two", FullName: "two/b"}
-	runSelectorProgram = func(ctx context.Context, model tea.Model) (tea.Model, error) {
-		selected := model.(*selectorModel)
+	runSelectorProgram = func(_ context.Context, model tea.Model) (tea.Model, error) {
+		selected := model.(*SelectorModel)
 		selected.confirmed = true
 		selected.repos = []github.Repo{first, second}
 		selected.selected[repoSelectionKey(second)] = true
@@ -242,7 +242,7 @@ func TestSelectorModel(t *testing.T) {
 	}
 	m := NewSelectorModel(fetchFn)
 	newM, _ := m.Update(fetchedReposMsg{repos: repos})
-	m = newM.(*selectorModel)
+	m = newM.(*SelectorModel)
 
 	if m.Init() == nil {
 		t.Errorf("Expected selector Init to return non-nil loading commands")
@@ -255,7 +255,7 @@ func TestSelectorModel(t *testing.T) {
 
 	// Test typing/filtering
 	newM, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'g'}})
-	m2 := newM.(*selectorModel)
+	m2 := newM.(*SelectorModel)
 	if m2.filter != "g" {
 		t.Errorf("Expected filter to be 'g', got %q", m2.filter)
 	}
@@ -265,55 +265,55 @@ func TestSelectorModel(t *testing.T) {
 
 	// Test backspace
 	newM, _ = m2.Update(tea.KeyMsg{Type: tea.KeyBackspace})
-	m3 := newM.(*selectorModel)
+	m3 := newM.(*SelectorModel)
 	if m3.filter != "" {
 		t.Errorf("Expected empty filter, got %q", m3.filter)
 	}
 
 	// Test navigation (down/up)
 	newM, _ = m3.Update(tea.KeyMsg{Type: tea.KeyDown})
-	m4 := newM.(*selectorModel)
+	m4 := newM.(*SelectorModel)
 	if m4.table.Cursor() != 1 {
 		t.Errorf("Expected cursor at 1 after down key, got %d", m4.table.Cursor())
 	}
 
 	newM, _ = m4.Update(tea.KeyMsg{Type: tea.KeyUp})
-	m5 := newM.(*selectorModel)
+	m5 := newM.(*SelectorModel)
 	if m5.table.Cursor() != 0 {
 		t.Errorf("Expected cursor at 0 after up key, got %d", m5.table.Cursor())
 	}
 
 	// Test toggle selection (initially true, toggled to false)
 	newM, _ = m5.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{' '}})
-	m6 := newM.(*selectorModel)
+	m6 := newM.(*SelectorModel)
 	if m6.selected["repo1"] != false {
 		t.Errorf("Expected repo1 selected to toggle to false")
 	}
 
 	// Test select none ('ctrl+n')
 	newM, _ = m6.Update(tea.KeyMsg{Type: tea.KeyCtrlN})
-	m7 := newM.(*selectorModel)
+	m7 := newM.(*SelectorModel)
 	if m7.selected["repo1"] != false {
 		t.Errorf("Expected repo1 selected to toggle to false after 'ctrl+n'")
 	}
 
 	// Test select all ('ctrl+a')
 	newM, _ = m7.Update(tea.KeyMsg{Type: tea.KeyCtrlA})
-	m8 := newM.(*selectorModel)
+	m8 := newM.(*SelectorModel)
 	if m8.selected["repo1"] != true || m8.selected["repo2"] != true {
 		t.Errorf("Expected both to be selected after 'ctrl+a'")
 	}
 
 	// Test cancel
 	newM, _ = m8.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	m9 := newM.(*selectorModel)
+	m9 := newM.(*SelectorModel)
 	if !m9.quitting {
 		t.Errorf("Expected quitting to be true after Esc")
 	}
 
 	// Test confirm
 	newM, _ = m8.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	m10 := newM.(*selectorModel)
+	m10 := newM.(*SelectorModel)
 	if !m10.confirmed {
 		t.Errorf("Expected confirmed to be true after Enter")
 	}
@@ -336,7 +336,7 @@ func TestSlashCommands(t *testing.T) {
 	})
 
 	newM, _ := m.Update(fetchedReposMsg{repos: repos, err: nil})
-	model := newM.(*selectorModel)
+	model := newM.(*SelectorModel)
 
 	// Test /all
 	model.executeSlashCommand("/all")
@@ -453,7 +453,7 @@ func TestSelectorModelCoverage(t *testing.T) {
 	// 3. Test Sorting Variants
 	mSort := NewSelectorModel(func() ([]github.Repo, error) { return repos, nil })
 	newM, _ := mSort.Update(fetchedReposMsg{repos: repos, err: nil})
-	model := newM.(*selectorModel)
+	model := newM.(*SelectorModel)
 
 	// Sort private
 	model.executeSlashCommand("/sort private")
@@ -494,36 +494,36 @@ func TestSelectorModelCoverage(t *testing.T) {
 	// 4. Test Key Handlers Edge Cases
 	mKeys := NewSelectorModel(func() ([]github.Repo, error) { return repos, nil })
 	newM, _ = mKeys.Update(fetchedReposMsg{repos: repos, err: nil})
-	modelKeys := newM.(*selectorModel)
+	modelKeys := newM.(*SelectorModel)
 
 	// Test Esc to clear help overlay
 	modelKeys.showHelp = true
 	newM, _ = modelKeys.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if newM.(*selectorModel).showHelp {
+	if newM.(*SelectorModel).showHelp {
 		t.Errorf("Expected Esc to dismiss help menu")
 	}
 
 	// Test '?' to toggle help overlay
 	newM, _ = modelKeys.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
-	if !newM.(*selectorModel).showHelp {
+	if !newM.(*SelectorModel).showHelp {
 		t.Errorf("Expected '?' key to show help menu")
 	}
-	newM, _ = newM.(*selectorModel).Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
-	if newM.(*selectorModel).showHelp {
+	newM, _ = newM.(*SelectorModel).Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
+	if newM.(*SelectorModel).showHelp {
 		t.Errorf("Expected '?' key to dismiss help menu when active")
 	}
 
 	// Test typing space into command filter
 	modelKeys.filter = "/sort"
 	newM, _ = modelKeys.Update(tea.KeyMsg{Type: tea.KeySpace})
-	if newM.(*selectorModel).filter != "/sort " {
-		t.Errorf("Expected Space key to append space inside slash command mode, got %q", newM.(*selectorModel).filter)
+	if newM.(*SelectorModel).filter != "/sort " {
+		t.Errorf("Expected Space key to append space inside slash command mode, got %q", newM.(*SelectorModel).filter)
 	}
 
 	// Test backspace when filter is empty
 	modelKeys.filter = ""
 	newM, _ = modelKeys.Update(tea.KeyMsg{Type: tea.KeyBackspace})
-	if newM.(*selectorModel).filter != "" {
+	if newM.(*SelectorModel).filter != "" {
 		t.Errorf("Expected empty filter to remain empty after Backspace")
 	}
 
@@ -531,7 +531,7 @@ func TestSelectorModelCoverage(t *testing.T) {
 	mLoadKeys := NewSelectorModel(func() ([]github.Repo, error) { return repos, nil })
 	mLoadKeys.loading = true
 	newM, _ = mLoadKeys.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'a'}})
-	if newM.(*selectorModel).filter != "" {
+	if newM.(*SelectorModel).filter != "" {
 		t.Errorf("Expected runes to be ignored when loading is active")
 	}
 
@@ -651,7 +651,7 @@ func TestRunSelectorRendersTheCallersVersion(t *testing.T) {
 	Version = "build"
 	var footer string
 	runSelectorProgram = func(_ context.Context, model tea.Model) (tea.Model, error) {
-		footer = model.(*selectorModel).renderFooter()
+		footer = model.(*SelectorModel).renderFooter()
 		return model, nil
 	}
 	for given, want := range map[string]string{"1.2.3": "1.2.3", "": "build"} {

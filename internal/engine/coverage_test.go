@@ -25,7 +25,7 @@ import (
 func TestRunInteractiveOutcomes(t *testing.T) {
 	oldSelector, oldExit, oldTTY := runSelector, osExit, isTerminal
 	t.Cleanup(func() { runSelector, osExit, isTerminal = oldSelector, oldExit, oldTTY })
-	isTerminal = func(fd uintptr) bool { return false }
+	isTerminal = func(_ uintptr) bool { return false }
 	exitCode := 0
 	osExit = func(code int) { exitCode = code }
 	opts := defaultRunOptions(t.TempDir())
@@ -72,7 +72,7 @@ func TestSummaryAndLayoutBranches(t *testing.T) {
 		t.Fatalf("unexpected summary: %+v", summary)
 	}
 	custom := RunOptions{Layout: "{{.Name}}"}
-	if effectiveLayout(custom, github.Repo{}) != "{{.Name}}" {
+	if effectiveLayout(custom) != "{{.Name}}" {
 		t.Fatal("custom layout ignored")
 	}
 	if repoRemoteIdentity(github.Repo{Owner: "Acme", Name: "Repo"}) != "github.com/acme/repo" {
@@ -220,7 +220,7 @@ func TestRunInteractiveFetchClosureAndTTY(t *testing.T) {
 	fetchRepos = func(context.Context, string, github.FetchOptions, string, string) ([]github.Repo, error) {
 		return []github.Repo{{Name: "repo", Visibility: "Public", Language: "Go"}}, nil
 	}
-	runSelector = func(ctx context.Context, owner, _ string, opts github.FetchOptions, fetch tui.FetchFunc) ([]github.Repo, bool, error) {
+	runSelector = func(_ context.Context, _, _ string, _ github.FetchOptions, fetch tui.FetchFunc) ([]github.Repo, bool, error) {
 		repos, err := fetch()
 		return repos, true, err
 	}
@@ -301,7 +301,7 @@ func TestInjectedFilesystemFailures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	walkDir = func(root string, fn fs.WalkDirFunc) error {
+	walkDir = func(_ string, fn fs.WalkDirFunc) error {
 		_ = fn(child, entries[0], errors.New("walk failed"))
 		_ = fn(filepath.Join(child, "file"), nil, errors.New("file failed"))
 		return nil

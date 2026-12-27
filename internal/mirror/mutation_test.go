@@ -39,7 +39,7 @@ func TestParityBoundaries(t *testing.T) {
 		t.Fatalf("String names only the kinds present, got %q", s)
 	}
 	five := []string{"a", "b", "c", "d", "e"}
-	if got := capNames(five, 5); strings.Join(got, ",") != "a,b,c,d,e" {
+	if got := capNames(five); strings.Join(got, ",") != "a,b,c,d,e" {
 		t.Fatalf("exactly n names are kept without a count, got %v", got)
 	}
 }

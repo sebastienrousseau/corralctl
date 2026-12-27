@@ -12,6 +12,8 @@ release:
   # the bare tag; ~/Code/AGENTS.md §3 makes that a release gate.
   name_template: "{{ .ProjectName }} {{ .Version }}"
   mode: replace
+  extra_files:
+    - glob: ./build/eval-report.json
   # The grouped commit log below answers "what changed"; this answers "how do
   # I trust it", which is the question a release page should not make someone
   # go looking for.
@@ -35,6 +37,10 @@ release:
 before:
   hooks:
     - go run scripts/gen_docs.go build
+    # The MCP evaluation, published with each release: precision and recall
+    # of the lookup tools, and whether each scenario was answered. Below the
+    # threshold in internal/mcp/eval_retrieval_test.go the release stops.
+    - make eval
 
 builds:
   - env:
@@ -251,6 +257,10 @@ aurs:
 
 checksum:
   name_template: 'checksums.txt'
+  # Signed with the rest. A missing report fails the release, dry run
+  # included.
+  extra_files:
+    - glob: ./build/eval-report.json
 
 # A machine-readable SBOM per archive. SBOM.md was a hand-maintained markdown
 # table and had already drifted — it omitted the MCP SDK powering the whole

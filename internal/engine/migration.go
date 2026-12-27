@@ -16,6 +16,7 @@ import (
 	"github.com/sebastienrousseau/corralctl/internal/git"
 	"github.com/sebastienrousseau/corralctl/internal/github"
 	"github.com/sebastienrousseau/corralctl/internal/syncguard"
+	"github.com/sebastienrousseau/corralctl/internal/workspace"
 )
 
 // prepareWorkspace performs the one-off layout work a classic-layout run
@@ -34,7 +35,7 @@ func prepareWorkspace(opts RunOptions, repos []github.Repo) error {
 }
 
 func ensureAppleCollections(baseDir string) error {
-	for _, collection := range collections {
+	for _, collection := range workspace.Collections() {
 		if err := mkdirAll(filepath.Join(baseDir, collection), 0o750); err != nil {
 			return err
 		}
@@ -190,7 +191,7 @@ func normalizeCollectionDir(baseDir string, ve os.DirEntry) (string, bool) {
 	if !ve.IsDir() {
 		return "", false
 	}
-	collection := canonicalCollectionName(ve.Name())
+	collection := workspace.Collection(ve.Name())
 	if collection == "" {
 		return "", false
 	}
@@ -345,7 +346,13 @@ func (s *orphanScan) check(repoDir string) {
 	if !forge.MatchesOwner(identity, s.prefixes) {
 		return
 	}
-	if !s.identities[identity] && !s.repoMap[filepath.Base(repoDir)] && !s.repoMap[repoNameFromURL(url)] {
+	if s.identities[identity] {
+		return
+	}
+	// host/group/subgroup/name: groups repeat names, so a listed repository
+	// of this name says nothing about this one.
+	nested := strings.Count(identity, "/") > 2
+	if nested || !s.repoMap[filepath.Base(repoDir)] && !s.repoMap[repoNameFromURL(url)] {
 		s.orphans = append(s.orphans, repoDir)
 	}
 }

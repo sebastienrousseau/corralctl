@@ -90,7 +90,7 @@ func TestFoldsSkipsARepositoryItCannotTarget(t *testing.T) {
 // summarise renders a RepoFold compactly for comparison.
 func summarise(f RepoFold) string {
 	nums := func(ds []Decision) []int {
-		out := []int{}
+		out := make([]int, 0, len(ds))
 		for _, d := range ds {
 			out = append(out, d.PR.Number)
 		}

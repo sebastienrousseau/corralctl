@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: GPL-3.0-only
+name = "corralctl_proofs"
+defaultTargets = ["Corralctl", "vectors"]
+
+[[lean_lib]]
+name = "Corralctl"
+
+[[lean_exe]]
+name = "vectors"
+root = "Vectors"

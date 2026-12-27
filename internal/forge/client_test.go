@@ -60,7 +60,7 @@ func newRecordingServer(t *testing.T, handler http.HandlerFunc) *recordingServer
 
 // giteaPage renders one page of n repositories, named from the given
 // offset, so a test can build a multi-page response without a fixture.
-func giteaPage(from, n int, private bool) string {
+func giteaPage(from, n int) string {
 	var b strings.Builder
 	b.WriteString("[")
 	for i := 0; i < n; i++ {
@@ -71,13 +71,13 @@ func giteaPage(from, n int, private bool) string {
 		fmt.Fprintf(&b, `{
 			"id": %d, "name": %q, "full_name": %q,
 			"owner": {"login": "acme"},
-			"language": "Go", "private": %t, "default_branch": "main",
+			"language": "Go", "private": false, "default_branch": "main",
 			"clone_url": "https://git.example.com/acme/%s.git",
 			"ssh_url": "git@git.example.com:acme/%s.git",
 			"fork": false, "archived": false,
 			"updated_at": "2026-01-02T03:04:05Z",
 			"stars_count": 7, "template": false, "mirror": false
-		}`, from+i, name, "acme/"+name, private, name, name)
+		}`, from+i, name, "acme/"+name, name, name)
 	}
 	b.WriteString("]")
 	return b.String()
@@ -89,7 +89,7 @@ func TestGiteaListsAndMaps(t *testing.T) {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		_, _ = w.Write([]byte(giteaPage(1, 2, false)))
+		_, _ = w.Write([]byte(giteaPage(1, 2)))
 	})
 
 	g, err := Get("gitea")
@@ -129,7 +129,7 @@ func TestGiteaFallsBackToTheOrgEndpoint(t *testing.T) {
 			w.WriteHeader(http.StatusNotFound)
 		case "/api/v1/orgs/acme/repos":
 			orgTried = true
-			_, _ = w.Write([]byte(giteaPage(1, 1, false)))
+			_, _ = w.Write([]byte(giteaPage(1, 1)))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -174,10 +174,10 @@ func TestGiteaPaginates(t *testing.T) {
 		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 		switch page {
 		case 1:
-			_, _ = w.Write([]byte(giteaPage(1, perPage, false)))
+			_, _ = w.Write([]byte(giteaPage(1, perPage)))
 		case 2:
 			// A short page is the last page.
-			_, _ = w.Write([]byte(giteaPage(perPage+1, 3, false)))
+			_, _ = w.Write([]byte(giteaPage(perPage+1, 3)))
 		default:
 			_, _ = w.Write([]byte("[]"))
 		}
@@ -265,14 +265,14 @@ func TestGiteaMapsPrivateAndInternal(t *testing.T) {
 // GitLab
 // ---------------------------------------------------------------------------
 
-func gitlabPage(from, n int, visibility string) string {
+func gitlabPage(n int, visibility string) string {
 	var b strings.Builder
 	b.WriteString("[")
 	for i := 0; i < n; i++ {
 		if i > 0 {
 			b.WriteString(",")
 		}
-		name := "proj" + strconv.Itoa(from+i)
+		name := "proj" + strconv.Itoa(1+i)
 		fmt.Fprintf(&b, `{
 			"id": %d, "path": %q, "path_with_namespace": %q,
 			"namespace": {"full_path": "group/sub"},
@@ -281,7 +281,7 @@ func gitlabPage(from, n int, visibility string) string {
 			"ssh_url_to_repo": "git@gitlab.example.com:group/sub/%s.git",
 			"archived": false, "last_activity_at": "2026-02-03T04:05:06Z",
 			"star_count": 3
-		}`, from+i, name, "group/sub/"+name, visibility, name, name)
+		}`, 1+i, name, "group/sub/"+name, visibility, name, name)
 	}
 	b.WriteString("]")
 	return b.String()
@@ -293,7 +293,7 @@ func TestGitLabListsAndMaps(t *testing.T) {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		_, _ = w.Write([]byte(gitlabPage(1, 1, "public")))
+		_, _ = w.Write([]byte(gitlabPage(1, "public")))
 	})
 
 	g, _ := Get("gitlab")
@@ -328,7 +328,7 @@ func TestGitLabFallsBackToGroups(t *testing.T) {
 			w.WriteHeader(http.StatusNotFound)
 		case "/api/v4/groups/acme/projects":
 			groupTried = true
-			_, _ = w.Write([]byte(gitlabPage(1, 1, "public")))
+			_, _ = w.Write([]byte(gitlabPage(1, "public")))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -348,7 +348,7 @@ func TestGitLabFallsBackToGroups(t *testing.T) {
 
 func TestGitLabInternalIsPrivate(t *testing.T) {
 	srv := newRecordingServer(t, func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(gitlabPage(1, 1, "internal")))
+		_, _ = w.Write([]byte(gitlabPage(1, "internal")))
 	})
 	g, _ := Get("gitlab")
 	repos, err := g.List(context.Background(), "acme", Options{BaseURL: srv.URL, Visibility: "all"})
@@ -453,7 +453,7 @@ func TestRESTClientRetriesTransientFailures(t *testing.T) {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}
-		_, _ = w.Write([]byte(giteaPage(1, 1, false)))
+		_, _ = w.Write([]byte(giteaPage(1, 1)))
 	})
 
 	g, _ := Get("gitea")
@@ -541,7 +541,7 @@ func TestRESTClientReportsAnUnexpectedStatus(t *testing.T) {
 
 func TestRESTClientHonoursCancellation(t *testing.T) {
 	srv := newRecordingServer(t, func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(giteaPage(1, perPage, false)))
+		_, _ = w.Write([]byte(giteaPage(1, perPage)))
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -557,7 +557,7 @@ func TestRESTClientHonoursCancellation(t *testing.T) {
 // twenty-five minutes, whatever the per-request deadline says.
 func TestRESTClientHonoursTheTotalTimeout(t *testing.T) {
 	srv := newRecordingServer(t, func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(giteaPage(1, perPage, false)))
+		_, _ = w.Write([]byte(giteaPage(1, perPage)))
 	})
 	// Both, because a total below one request's budget is deliberately
 	// raised to it — see TestRESTClientTotalTimeoutIsAtLeastOneRequest.
@@ -596,7 +596,7 @@ func TestRESTClientTotalTimeoutIsAtLeastOneRequest(t *testing.T) {
 func TestRESTClientCapsPagination(t *testing.T) {
 	// An instance that never reports a last page must not loop forever.
 	srv := newRecordingServer(t, func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(giteaPage(1, perPage, false)))
+		_, _ = w.Write([]byte(giteaPage(1, perPage)))
 	})
 	g, _ := Get("gitea")
 	repos, err := g.List(context.Background(), "acme", Options{BaseURL: srv.URL, IncludeForks: true})
@@ -613,7 +613,7 @@ func TestRESTClientCapsPagination(t *testing.T) {
 
 func TestRESTClientStopsEarlyForASmallLimit(t *testing.T) {
 	srv := newRecordingServer(t, func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(giteaPage(1, perPage, false)))
+		_, _ = w.Write([]byte(giteaPage(1, perPage)))
 	})
 	g, _ := Get("gitea")
 	repos, err := g.List(context.Background(), "acme", Options{BaseURL: srv.URL, Limit: 5})
@@ -858,7 +858,7 @@ func TestGitLabExcludesArchivedAtTheAPI(t *testing.T) {
 
 func TestGitLabPaginatesAndCapsForALimit(t *testing.T) {
 	srv := newRecordingServer(t, func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(gitlabPage(1, perPage, "public")))
+		_, _ = w.Write([]byte(gitlabPage(perPage, "public")))
 	})
 	g, _ := Get("gitlab")
 	repos, err := g.List(context.Background(), "acme", Options{BaseURL: srv.URL, Limit: 5})
@@ -933,7 +933,7 @@ func TestRESTClientRetriesRateLimiting(t *testing.T) {
 			w.WriteHeader(http.StatusTooManyRequests)
 			return
 		}
-		_, _ = w.Write([]byte(giteaPage(1, 1, false)))
+		_, _ = w.Write([]byte(giteaPage(1, 1)))
 	})
 	g, _ := Get("gitea")
 	repos, err := g.List(context.Background(), "acme", Options{BaseURL: srv.URL})
@@ -950,7 +950,7 @@ func TestRESTClientRetriesRateLimiting(t *testing.T) {
 func TestRESTClientTreatsATruncatedBodyAsTransient(t *testing.T) {
 	noSleep(t)
 	var attempts atomic.Int64
-	srv := newRecordingServer(t, func(w http.ResponseWriter, r *http.Request) {
+	srv := newRecordingServer(t, func(w http.ResponseWriter, _ *http.Request) {
 		if attempts.Add(1) == 1 {
 			// Promise more than is sent, then hang up: the read fails.
 			w.Header().Set("Content-Length", "4096")
@@ -964,7 +964,7 @@ func TestRESTClientTreatsATruncatedBodyAsTransient(t *testing.T) {
 			}
 			return
 		}
-		_, _ = w.Write([]byte(giteaPage(1, 1, false)))
+		_, _ = w.Write([]byte(giteaPage(1, 1)))
 	})
 
 	g, _ := Get("gitea")

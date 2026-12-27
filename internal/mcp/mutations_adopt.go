@@ -63,7 +63,7 @@ func (s *Server) handleAdoptRepo(ctx context.Context, _ *mcp.CallToolRequest, in
 	}
 	rec, err = s.beginMutation(rec)
 	if err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("audit intent failed: %v", err)
+		return nil, MutationOutput{}, fmt.Errorf("audit intent failed: %w", err)
 	}
 
 	res, err := adoptExecFunc(ctx, opts)
@@ -73,7 +73,7 @@ func (s *Server) handleAdoptRepo(ctx context.Context, _ *mcp.CallToolRequest, in
 	}
 
 	if err := s.completeMutation(rec, "ok", ""); err != nil {
-		return nil, MutationOutput{}, fmt.Errorf("audit completion failed: %v", err)
+		return nil, MutationOutput{}, fmt.Errorf("audit completion failed: %w", err)
 	}
 	s.invalidateScanCache()
 	out := MutationOutput{
@@ -90,7 +90,7 @@ func (s *Server) handleAdoptRepo(ctx context.Context, _ *mcp.CallToolRequest, in
 func (s *Server) adoptPaths(input adoptRepoInput) (local, target string, err error) {
 	idx, err := s.scan()
 	if err != nil {
-		return "", "", fmt.Errorf("scan workspace: %v", err)
+		return "", "", fmt.Errorf("scan workspace: %w", err)
 	}
 	local, err = idx.SafeMutationPath(input.LocalPath)
 	if err != nil {
@@ -125,7 +125,7 @@ func (s *Server) adoptForge(ctx context.Context, input adoptRepoInput, target st
 			Args:   map[string]any{"repo_name": input.RepoName, "forge": input.Forge},
 		}
 		if auditErr := s.auditRefusal(rec, err.Error()); auditErr != nil {
-			return fmt.Errorf("audit refusal failed: %v", auditErr)
+			return fmt.Errorf("audit refusal failed: %w", auditErr)
 		}
 		return err
 	}

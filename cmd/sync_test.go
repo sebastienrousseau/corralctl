@@ -64,7 +64,7 @@ func withSyncSeams(t *testing.T) {
 func TestParseDestination(t *testing.T) {
 	ok := map[string][3]string{ // spec → name, owner, host
 		"gitlab":                          {"gitlab", "", "gitlab.com"},
-		" GitLab:my-group ":               {"gitlab", "my-group", "gitlab.com"},
+		"\tGitLab:my-group\n":             {"gitlab", "my-group", "gitlab.com"},
 		"github":                          {"github", "", "github.com"},
 		"github:org@https://ghe.corp":     {"github", "org", "ghe.corp"},
 		"codeberg":                        {"codeberg", "", "codeberg.org"},

@@ -57,7 +57,7 @@ func (p parity) String() string {
 		refs  []string
 	}{{"missing", p.missing}, {"different", p.differ}, {"extra", p.extra}} {
 		if len(kind.refs) > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s (%s)", len(kind.refs), kind.label, strings.Join(capNames(kind.refs, 5), ", ")))
+			parts = append(parts, fmt.Sprintf("%d %s (%s)", len(kind.refs), kind.label, strings.Join(capNames(kind.refs), ", ")))
 		}
 	}
 	return strings.Join(parts, "; ")
@@ -80,12 +80,15 @@ func verifyParity(ctx context.Context, r Repo, d resolved, pushURL string, cred 
 	return nil
 }
 
-// capNames returns at most n names, with a count of the rest.
-func capNames(names []string, n int) []string {
-	if len(names) <= n {
+// maxNames is how many ref names one message lists.
+const maxNames = 5
+
+// capNames returns at most maxNames names, with a count of the rest.
+func capNames(names []string) []string {
+	if len(names) <= maxNames {
 		return names
 	}
-	return append(slices.Clone(names[:n]), fmt.Sprintf("and %d more", len(names)-n))
+	return append(slices.Clone(names[:maxNames]), fmt.Sprintf("and %d more", len(names)-maxNames))
 }
 
 // plural picks the singular or plural phrase for n.

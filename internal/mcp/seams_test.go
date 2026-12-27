@@ -31,7 +31,6 @@ func TestMCPSeamsBindToRealImplementations(t *testing.T) {
 		{"hasIgnoredContent", hasIgnoredContent, git.HasIgnoredContent},
 		{"statMutation", statMutation, os.Stat},
 		{"mkdirMutation", mkdirMutation, os.MkdirAll},
-		{"removeMutation", removeMutation, os.RemoveAll},
 		{"markSynced", markSynced, markStateSynced},
 		{"openResource", openResource, openRegularResource},
 		{"readStateFile", readStateFile, readStateSidecar},

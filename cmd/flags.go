@@ -108,12 +108,16 @@ func newCloneFlags() *pflag.FlagSet {
 	fs.BoolVar(&recurseSubmodules, "recurse-submodules", false, "initialize submodules on clone and sync")
 	fs.BoolVar(&cloneBlobless, "clone-blobless", false, "use partial clone filter=blob:none")
 	fs.BoolVar(&cloneBlobless, "blobless", false, "alias for --clone-blobless (use partial clone filter=blob:none)")
+	fs.BoolVar(&fullClone, "full-clone", false,
+		"download every file of every commit: the default today, for when a later release makes blobless the default")
 	fs.BoolVar(&cloneSingleBranch, "clone-single-branch", false, "clone only the default branch")
 	fs.IntVar(&cloneDepth, "clone-depth", 0, "perform shallow clone with the given depth (0 disables)")
 	fs.BoolVar(&forceSync, "force-sync", false, "always run git pull, ignoring the cached pushed_at state")
 	fs.BoolVar(&ignoreSubmoduleErrs, "ignore-submodule-failures", false,
 		"with --recurse-submodules, swallow submodule update failures so the parent repo still syncs")
-	fs.StringVar(&layout, "layout", "", "templated path structure for repositories (e.g. {{.Visibility}}/{{.Language}}/{{.Name}})")
+	fs.StringVar(&layout, "layout", "", "path structure for repositories: by-owner, by-forge, or a template (e.g. {{.Visibility}}/{{.Language}}/{{.Name}})")
+	fs.BoolVar(&writeManifest, "workspace-manifest", false,
+		"write CORRAL.md, a list of the workspace's repositories, and an AGENTS.md pointing to it if there is none")
 	fs.BoolVar(&finderTags, "finder-tags", runtime.GOOS == "darwin", "apply managed macOS Finder Tags to repository folders")
 	return fs
 }

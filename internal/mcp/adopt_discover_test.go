@@ -59,7 +59,7 @@ func TestDiscoverReposTool(t *testing.T) {
 	}
 
 	// Discovery error
-	discoverReposFunc = func(ctx context.Context, opts discover.Options) ([]discover.Candidate, error) {
+	discoverReposFunc = func(_ context.Context, _ discover.Options) ([]discover.Candidate, error) {
 		return nil, errors.New("discovery failure")
 	}
 	_, isErr = h.callTool("corral_discover_repos", map[string]any{})
@@ -68,7 +68,7 @@ func TestDiscoverReposTool(t *testing.T) {
 	}
 
 	// Discovery success
-	discoverReposFunc = func(ctx context.Context, opts discover.Options) ([]discover.Candidate, error) {
+	discoverReposFunc = func(_ context.Context, opts discover.Options) ([]discover.Candidate, error) {
 		return []discover.Candidate{{Name: "repo1", Path: filepath.Join(opts.BaseDir, "repo1")}}, nil
 	}
 	res, isErr := h.callTool("corral_discover_repos", map[string]any{"base_dir": base})
@@ -127,7 +127,7 @@ func TestAdoptRepoTool(t *testing.T) {
 	}
 
 	// Forge resolve error
-	adoptForgeResolve = func(name, baseURL string) (forge.Forge, error) {
+	adoptForgeResolve = func(_, _ string) (forge.Forge, error) {
 		return nil, errors.New("forge error")
 	}
 	_, isErr = h.callTool("corral_adopt_repo", map[string]any{
@@ -140,10 +140,10 @@ func TestAdoptRepoTool(t *testing.T) {
 	}
 
 	// Forge not a target
-	adoptForgeResolve = func(name, baseURL string) (forge.Forge, error) {
+	adoptForgeResolve = func(_, _ string) (forge.Forge, error) {
 		return &dummyMCPForge{}, nil
 	}
-	adoptForgeAsTarget = func(f forge.Forge) (forge.Target, bool) {
+	adoptForgeAsTarget = func(_ forge.Forge) (forge.Target, bool) {
 		return nil, false
 	}
 	_, isErr = h.callTool("corral_adopt_repo", map[string]any{
@@ -156,13 +156,13 @@ func TestAdoptRepoTool(t *testing.T) {
 	}
 
 	// Adopt execution error
-	adoptForgeAsTarget = func(f forge.Forge) (forge.Target, bool) {
+	adoptForgeAsTarget = func(_ forge.Forge) (forge.Target, bool) {
 		return &dummyMCPTarget{}, true
 	}
-	adoptForgeToken = func(ctx context.Context, name string, mode github.AuthMode, _ string) string {
+	adoptForgeToken = func(_ context.Context, _ string, _ github.AuthMode, _ string) string {
 		return "token"
 	}
-	adoptExecFunc = func(ctx context.Context, opts adopt.Options) (adopt.Result, error) {
+	adoptExecFunc = func(_ context.Context, _ adopt.Options) (adopt.Result, error) {
 		return adopt.Result{}, errors.New("execution error")
 	}
 	_, isErr = h.callTool("corral_adopt_repo", map[string]any{
@@ -175,7 +175,7 @@ func TestAdoptRepoTool(t *testing.T) {
 	}
 
 	// Successful adoption without relocate
-	adoptExecFunc = func(ctx context.Context, opts adopt.Options) (adopt.Result, error) {
+	adoptExecFunc = func(_ context.Context, opts adopt.Options) (adopt.Result, error) {
 		return adopt.Result{
 			RepoName:  opts.RepoName,
 			FinalPath: opts.LocalPath,

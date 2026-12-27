@@ -392,3 +392,49 @@ func TestSafePathAllowsDotDotPrefixedNames(t *testing.T) {
 		t.Error("genuine ../ traversal must still be refused")
 	}
 }
+
+// TestScanReachesNestedGroups: the by-forge layout puts a repository in
+// nested groups below the ordinary depth limit, and nothing else goes there.
+func TestScanReachesNestedGroups(t *testing.T) {
+	base := t.TempDir()
+	for _, rel := range []string{
+		"Public/Go/gitlab.com/acme/a/b/tool",
+		"Public/Go/plain/a/b/hidden",
+		"src/Go/gitlab.com/a/b/hidden",
+		"Public/Go/.cache/a/b/hidden",
+	} {
+		if err := os.MkdirAll(filepath.Join(base, rel, ".git"), 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	idx, err := Scan(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(idx.Repos) != 1 || idx.Repos[0].Name != "tool" || idx.Repos[0].Language != "Go" || idx.Repos[0].Visibility != "Public" {
+		t.Errorf("repos = %+v, want only tool, still Public and Go", idx.Repos)
+	}
+}
+
+// TestScanReadsTheByOwnerLayout: the owner's directory is not a visibility,
+// and an owner in nested groups is still reached.
+func TestScanReadsTheByOwnerLayout(t *testing.T) {
+	base := t.TempDir()
+	for _, rel := range []string{"acme/Public/Go/a", "g/sub/Public/Go/b", "g/sub/team/Public/Go/c", "x/y/z/w/v/hidden"} {
+		if err := os.MkdirAll(filepath.Join(base, rel, ".git"), 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	idx, err := Scan(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(idx.Repos) != 3 {
+		t.Fatalf("repos = %+v, want a, b and c", idx.Repos)
+	}
+	for _, r := range idx.Repos {
+		if r.Visibility != "Public" || r.Language != "Go" {
+			t.Errorf("%s: visibility %q, language %q", r.RelPath, r.Visibility, r.Language)
+		}
+	}
+}

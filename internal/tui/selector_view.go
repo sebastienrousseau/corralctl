@@ -37,7 +37,7 @@ func completeSlashCommand(filter string) (string, bool) {
 // tableRows is how many repository rows the custom table always occupies.
 const tableRows = 12
 
-func (m *selectorModel) renderCustomTable() string {
+func (m *SelectorModel) renderCustomTable() string {
 	var sb strings.Builder
 
 	headerCheck := "   "
@@ -83,7 +83,7 @@ func truncateCell(s string, width int) string {
 
 // renderTableRow renders one repository row, highlighted when it is under
 // the cursor.
-func (m *selectorModel) renderTableRow(r github.Repo, atCursor bool) string {
+func (m *SelectorModel) renderTableRow(r github.Repo, atCursor bool) string {
 	isSelected := m.selected[repoSelectionKey(r)]
 	checkChar := "·"
 	if isSelected {
@@ -114,7 +114,8 @@ func (m *selectorModel) renderTableRow(r github.Repo, atCursor bool) string {
 	return fmt.Sprintf("%s    %s  %s  %s\n", styledCheck, repoStr, langStr, visStr)
 }
 
-func (m *selectorModel) View() string {
+// View renders the selector.
+func (m *SelectorModel) View() string {
 	out := selectorHeader()
 
 	if m.loading {
@@ -155,7 +156,7 @@ func selectorHeader() string {
 
 // renderPrompt renders the filter line: a command prompt with the completion
 // suggested while a slash command is typed, and the search prompt otherwise.
-func (m *selectorModel) renderPrompt() string {
+func (m *SelectorModel) renderPrompt() string {
 	if !strings.HasPrefix(m.filter, "/") {
 		return lipgloss.NewStyle().Foreground(lipgloss.Color("252")).Render(fmt.Sprintf("  Search repositories (%d found): %s_", len(m.filteredRepos), m.filter))
 	}
@@ -170,7 +171,7 @@ func (m *selectorModel) renderPrompt() string {
 }
 
 // renderBody renders the help panel or the indented repository table.
-func (m *selectorModel) renderBody() string {
+func (m *SelectorModel) renderBody() string {
 	if m.showHelp {
 		return m.renderHelpPanel() + "\n"
 	}
@@ -196,7 +197,7 @@ func renderShortcutBar() string {
 	)
 }
 
-func (m *selectorModel) executeSlashCommand(cmdStr string) tea.Cmd {
+func (m *SelectorModel) executeSlashCommand(cmdStr string) tea.Cmd {
 	m.cmdErr = ""
 	parts := strings.Fields(strings.TrimSpace(cmdStr))
 	if len(parts) == 0 {
@@ -229,7 +230,7 @@ func (m *selectorModel) executeSlashCommand(cmdStr string) tea.Cmd {
 }
 
 // markFiltered sets the selection of every repository passing the filter.
-func (m *selectorModel) markFiltered(selected bool) {
+func (m *SelectorModel) markFiltered(selected bool) {
 	for _, r := range m.filteredRepos {
 		m.selected[repoSelectionKey(r)] = selected
 	}
@@ -237,7 +238,7 @@ func (m *selectorModel) markFiltered(selected bool) {
 }
 
 // sortCommand runs "/sort <field>", where parts[1] is the field.
-func (m *selectorModel) sortCommand(parts []string) {
+func (m *SelectorModel) sortCommand(parts []string) {
 	if len(parts) < 2 {
 		m.cmdErr = "Usage: /sort <name|language|visibility|language_name>"
 		return
@@ -249,7 +250,7 @@ func (m *selectorModel) sortCommand(parts []string) {
 // sortBy reorders the filtered repositories by field (already lowercased),
 // or sets cmdErr naming raw when field is neither a column, a visibility nor
 // a language present in the listing.
-func (m *selectorModel) sortBy(field, raw string) {
+func (m *SelectorModel) sortBy(field, raw string) {
 	switch field {
 	case "name":
 		m.sortByKey(func(r github.Repo) string { return r.Name })
@@ -271,7 +272,7 @@ func (m *selectorModel) sortBy(field, raw string) {
 }
 
 // hasLanguage reports whether any repository's lowercased language is lang.
-func (m *selectorModel) hasLanguage(lang string) bool {
+func (m *SelectorModel) hasLanguage(lang string) bool {
 	for _, r := range m.repos {
 		if strings.ToLower(r.Language) == lang {
 			return true
@@ -281,7 +282,7 @@ func (m *selectorModel) hasLanguage(lang string) bool {
 }
 
 // sortByKey sorts the filtered repositories by the case-folded key.
-func (m *selectorModel) sortByKey(key func(github.Repo) string) {
+func (m *SelectorModel) sortByKey(key func(github.Repo) string) {
 	sort.Slice(m.filteredRepos, func(i, j int) bool {
 		return strings.ToLower(key(m.filteredRepos[i])) < strings.ToLower(key(m.filteredRepos[j]))
 	})
@@ -289,7 +290,7 @@ func (m *selectorModel) sortByKey(key func(github.Repo) string) {
 
 // sortMatchingFirst sorts the filtered repositories that match ahead of
 // those that do not, each group by case-folded name.
-func (m *selectorModel) sortMatchingFirst(match func(github.Repo) bool) {
+func (m *SelectorModel) sortMatchingFirst(match func(github.Repo) bool) {
 	sort.Slice(m.filteredRepos, func(i, j int) bool {
 		iMatch := match(m.filteredRepos[i])
 		jMatch := match(m.filteredRepos[j])
@@ -300,7 +301,7 @@ func (m *selectorModel) sortMatchingFirst(match func(github.Repo) bool) {
 	})
 }
 
-func (m *selectorModel) renderHelpPanel() string {
+func (m *SelectorModel) renderHelpPanel() string {
 	var sb strings.Builder
 	sb.WriteString("\n")
 	sb.WriteString(lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#F56B5E")).Render("   In-Session Commands") + "\n")
@@ -330,7 +331,7 @@ func (m *selectorModel) renderHelpPanel() string {
 	return sb.String()
 }
 
-func (m *selectorModel) renderFooter() string {
+func (m *SelectorModel) renderFooter() string {
 	left := " ? for commands"
 	right := fmt.Sprintf("Made with ❤️ in London, UK (%s)", version.Display(m.version))
 

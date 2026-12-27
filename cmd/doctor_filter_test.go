@@ -111,10 +111,10 @@ func TestInspectRepoHygiene(t *testing.T) {
 	}
 
 	// 1. Dirty repo
-	doctorHasLocalChanges = func(ctx context.Context, targetDir string) (bool, string) {
+	doctorHasLocalChanges = func(_ context.Context, _ string) (bool, string) {
 		return true, "working tree has local changes"
 	}
-	doctorHasUnpublishedWork = func(ctx context.Context, targetDir string) (bool, string) {
+	doctorHasUnpublishedWork = func(_ context.Context, _ string) (bool, string) {
 		return false, ""
 	}
 	report := &DoctorReport{}
@@ -127,10 +127,10 @@ func TestInspectRepoHygiene(t *testing.T) {
 	}
 
 	// 2. Unpushed repo (not dirty)
-	doctorHasLocalChanges = func(ctx context.Context, targetDir string) (bool, string) {
+	doctorHasLocalChanges = func(_ context.Context, _ string) (bool, string) {
 		return false, ""
 	}
-	doctorHasUnpublishedWork = func(ctx context.Context, targetDir string) (bool, string) {
+	doctorHasUnpublishedWork = func(_ context.Context, _ string) (bool, string) {
 		return true, "3 commits unpushed"
 	}
 	report = &DoctorReport{}
@@ -143,7 +143,7 @@ func TestInspectRepoHygiene(t *testing.T) {
 	}
 
 	// 3. Clean repo
-	doctorHasUnpublishedWork = func(ctx context.Context, targetDir string) (bool, string) {
+	doctorHasUnpublishedWork = func(_ context.Context, _ string) (bool, string) {
 		return false, ""
 	}
 	report = &DoctorReport{}
@@ -171,7 +171,7 @@ func TestInspectRepoWorktrees(t *testing.T) {
 	}
 
 	// 1. Error listing worktrees returns early
-	doctorListWorktrees = func(ctx context.Context, targetDir string) ([]gitutil.WorktreeInfo, error) {
+	doctorListWorktrees = func(_ context.Context, _ string) ([]gitutil.WorktreeInfo, error) {
 		return nil, errors.New("worktree list failed")
 	}
 	report := &DoctorReport{}
@@ -181,7 +181,7 @@ func TestInspectRepoWorktrees(t *testing.T) {
 	}
 
 	// 2. Bare worktree and main worktree are skipped
-	doctorListWorktrees = func(ctx context.Context, targetDir string) ([]gitutil.WorktreeInfo, error) {
+	doctorListWorktrees = func(_ context.Context, _ string) ([]gitutil.WorktreeInfo, error) {
 		return []gitutil.WorktreeInfo{
 			{Path: repo.Path, Bare: false},
 			{Path: "/path/to/bare", Bare: true},
@@ -195,7 +195,7 @@ func TestInspectRepoWorktrees(t *testing.T) {
 
 	// 3. Missing worktree and ephemeral worktree with prune
 	tempDir := filepath.Join(t.TempDir(), "scratchpad", "wt")
-	doctorListWorktrees = func(ctx context.Context, targetDir string) ([]gitutil.WorktreeInfo, error) {
+	doctorListWorktrees = func(_ context.Context, _ string) ([]gitutil.WorktreeInfo, error) {
 		return []gitutil.WorktreeInfo{
 			{Path: "/nonexistent/worktree/path", Branch: "feat/missing", Commit: "1234567"},
 			{Path: tempDir, Branch: "", Commit: "abcdef1"},
@@ -209,12 +209,12 @@ func TestInspectRepoWorktrees(t *testing.T) {
 	}
 
 	removed := false
-	doctorRemoveWorktreeOp = func(ctx context.Context, repoDir, worktreePath string, force bool) error {
+	doctorRemoveWorktreeOp = func(_ context.Context, _, _ string, _ bool) error {
 		removed = true
 		return nil
 	}
 	pruned := false
-	doctorPruneOp = func(ctx context.Context, repoDir string) error {
+	doctorPruneOp = func(_ context.Context, _ string) error {
 		pruned = true
 		return nil
 	}
@@ -260,7 +260,7 @@ func TestDoctorExcludeFlag(t *testing.T) {
 	}()
 
 	dir := t.TempDir()
-	doctorScan = func(root string) (*corralmcp.Index, error) {
+	doctorScan = func(_ string) (*corralmcp.Index, error) {
 		return &corralmcp.Index{
 			Repos: []corralmcp.RepoEntry{
 				{Name: "alpha", Path: filepath.Join(dir, "alpha"), Language: "go", RemoteURL: "https://github.com/org/alpha"},
@@ -268,10 +268,10 @@ func TestDoctorExcludeFlag(t *testing.T) {
 			},
 		}, nil
 	}
-	doctorHasLocalChanges = func(ctx context.Context, targetDir string) (bool, string) { return false, "" }
-	doctorHasUnpublishedWork = func(ctx context.Context, targetDir string) (bool, string) { return false, "" }
-	doctorListWorktrees = func(ctx context.Context, targetDir string) ([]gitutil.WorktreeInfo, error) { return nil, nil }
-	doctorDirSize = func(dir string) int64 { return 1024 }
+	doctorHasLocalChanges = func(_ context.Context, _ string) (bool, string) { return false, "" }
+	doctorHasUnpublishedWork = func(_ context.Context, _ string) (bool, string) { return false, "" }
+	doctorListWorktrees = func(_ context.Context, _ string) ([]gitutil.WorktreeInfo, error) { return nil, nil }
+	doctorDirSize = func(_ string) int64 { return 1024 }
 
 	doctorExclude = "winget-pkgs"
 	report, err := collectDoctorReport(context.Background(), dir)
@@ -326,19 +326,19 @@ func TestDoctorTimeoutFlag(t *testing.T) {
 	}()
 
 	dir := t.TempDir()
-	doctorScan = func(root string) (*corralmcp.Index, error) {
+	doctorScan = func(_ string) (*corralmcp.Index, error) {
 		return &corralmcp.Index{
 			Repos: []corralmcp.RepoEntry{
 				{Name: "repo1", Path: filepath.Join(dir, "repo1"), Language: "go", RemoteURL: "https://github.com/org/repo1"},
 			},
 		}, nil
 	}
-	doctorDirSize = func(dir string) int64 { return 512 }
-	doctorListWorktrees = func(ctx context.Context, targetDir string) ([]gitutil.WorktreeInfo, error) { return nil, nil }
-	doctorHasUnpublishedWork = func(ctx context.Context, targetDir string) (bool, string) { return false, "" }
+	doctorDirSize = func(_ string) int64 { return 512 }
+	doctorListWorktrees = func(_ context.Context, _ string) ([]gitutil.WorktreeInfo, error) { return nil, nil }
+	doctorHasUnpublishedWork = func(_ context.Context, _ string) (bool, string) { return false, "" }
 
 	deadlineObserved := false
-	doctorHasLocalChanges = func(ctx context.Context, targetDir string) (bool, string) {
+	doctorHasLocalChanges = func(ctx context.Context, _ string) (bool, string) {
 		if _, ok := ctx.Deadline(); ok {
 			deadlineObserved = true
 		}

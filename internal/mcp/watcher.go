@@ -168,7 +168,7 @@ func (r *watchRegistrar) depthOf(path string) (int, bool) {
 			return 0, false
 		}
 	}
-	return len(parts), len(parts) <= maxIndexDepth+1
+	return len(parts), len(parts) <= depthLimit(rel)+1
 }
 
 // insideClone reports that path is in a clone's working tree, which the
@@ -182,7 +182,9 @@ func (r *watchRegistrar) insideClone(path string) bool {
 // visit registers one directory below the root: a clone's .git directory if
 // it is one, otherwise the directory and its own subdirectories.
 func (r *watchRegistrar) visit(path string, depth int) {
-	if depth > maxIndexDepth {
+	// path is below the root: depthOf or the walk from the root led here.
+	rel, _ := filepath.Rel(r.root, path)
+	if depth > depthLimit(rel) {
 		return
 	}
 	if git.IsRepository(path) {

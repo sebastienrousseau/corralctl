@@ -30,6 +30,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -74,6 +75,8 @@ func main() {
 	problems = append(problems, checkBenchmarkCoverage()...)
 	problems = append(problems, checkExampleCoverage()...)
 	problems = append(problems, checkLintClaim()...)
+	problems = append(problems, checkReadme("README.md")...)
+	problems = append(problems, checkSidecarName(documents())...)
 
 	if len(problems) > 0 {
 		fmt.Fprintln(os.Stderr, "claims check failed:")
@@ -366,6 +369,68 @@ func checkExampleCoverage() []string {
 		}
 	}
 	sort.Strings(problems)
+	return problems
+}
+
+// maxReadmeLines keeps the README something a newcomer reads in one sitting.
+// It reached 1,160 lines, one reasonable addition at a time.
+const maxReadmeLines = 300
+
+// checkReadme holds the README under its length, and free of em dashes.
+func checkReadme(path string) []string {
+	body, err := os.ReadFile(path) // #nosec G304 -- fixed repository document
+	if err != nil {
+		return []string{fmt.Sprintf("reading %s: %v", path, err)}
+	}
+	var problems []string
+	if n := strings.Count(string(body), "\n"); n >= maxReadmeLines {
+		problems = append(problems, fmt.Sprintf(
+			"%s is %d lines, and must stay under %d: move detail to docs-site/content",
+			path, n, maxReadmeLines))
+	}
+	if n := strings.Count(string(body), "\u2014"); n > 0 {
+		problems = append(problems, fmt.Sprintf("%s has %d em dashes; use none", path, n))
+	}
+	return problems
+}
+
+// documents lists the Markdown that describes how corralctl works now. The
+// CHANGELOG, the release notes and the decision records describe how it was,
+// and are left out.
+func documents() []string {
+	var docs []string
+	for _, pattern := range []string{"*.md", "docs/*.md", "docs/migrating/*.md", "docs-site/content/*.md", "pkg/*.md", "examples/*.md"} {
+		matches, _ := filepath.Glob(pattern) // the patterns are constants, and valid
+		for _, m := range matches {
+			if m != "CHANGELOG.md" {
+				docs = append(docs, m)
+			}
+		}
+	}
+	return docs
+}
+
+// legacySidecar is the sync sidecar's name before v0.0.20 moved it into the
+// git directory. Four sentences went on sending readers to the old place.
+const legacySidecar = ".corral-state.json"
+
+// checkSidecarName rejects a document that names the sidecar where it no
+// longer is.
+func checkSidecarName(paths []string) []string {
+	var problems []string
+	for _, path := range paths {
+		body, err := os.ReadFile(path) // #nosec G304 -- repository documents
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("reading %s: %v", path, err))
+			continue
+		}
+		for i, line := range strings.Split(string(body), "\n") {
+			if strings.Contains(line, legacySidecar) {
+				problems = append(problems, fmt.Sprintf(
+					"%s:%d names %s; the sidecar is .git/corral-state.json", path, i+1, legacySidecar))
+			}
+		}
+	}
 	return problems
 }
 

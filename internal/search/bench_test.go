@@ -63,7 +63,7 @@ func BenchmarkSearchRepo(b *testing.B) {
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				if _, err := SearchRepo(context.Background(), root, m, nil); err != nil {
+				if _, err := InRepo(context.Background(), root, m, nil); err != nil {
 					b.Fatal(err)
 				}
 			}
@@ -113,7 +113,7 @@ func BenchmarkSearchRepoSerial(b *testing.B) {
 	}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		if _, err := SearchRepo(context.Background(), root, m, nil); err != nil {
+		if _, err := InRepo(context.Background(), root, m, nil); err != nil {
 			b.Fatal(err)
 		}
 	}

@@ -216,7 +216,7 @@ func (s *Server) searchOneRepo(ctx context.Context, repo *RepoEntry, m *search.M
 		res, err := searchRepo(ctx, repo.Path, m, allowed)
 		return res, false, err
 	}
-	res, err := search.SearchRepoPaths(ctx, repo.Path, m, search.FilterCandidates(cands, m), ix.Truncated())
+	res, err := search.InPaths(ctx, repo.Path, m, search.FilterCandidates(cands, m), ix.Truncated())
 	return res, true, err
 }
 

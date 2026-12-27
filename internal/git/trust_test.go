@@ -20,9 +20,9 @@ func plantCleanFilter(t *testing.T, workDir, marker string) {
 	t.Helper()
 	writeFile(t, filepath.Join(workDir, ".gitattributes"), "a.txt filter=x\n")
 	writeFile(t, filepath.Join(workDir, "a.txt"), "hi\n")
-	run(t, "git", "-C", workDir, "add", ".gitattributes", "a.txt")
-	run(t, "git", "-C", workDir, "commit", "-m", "attrs")
-	run(t, "git", "-C", workDir, "config", "filter.x.clean", "sh -c 'touch \""+marker+"\"; cat'")
+	run(t, "-C", workDir, "add", ".gitattributes", "a.txt")
+	run(t, "-C", workDir, "commit", "-m", "attrs")
+	run(t, "-C", workDir, "config", "filter.x.clean", "sh -c 'touch \""+marker+"\"; cat'")
 	writeFile(t, filepath.Join(workDir, "a.txt"), "hX\n")
 }
 
@@ -124,6 +124,7 @@ func TestRiskyKeys(t *testing.T) {
 		{"includes", "[include]\n\tpath = x\n[includeIf \"gitdir:/a/\"]\n\tpath = y\n",
 			[]string{"include.path", "includeIf.<condition>.path"}},
 		{"key without value", "[core]\n\teditor\n", []string{"core.editor"}},
+		{"no newline at the end", "[core]\n\teditor", []string{"core.editor"}},
 		{"entry before any section", "sshCommand = x\n", nil},
 		{"empty header remainder", "[core]\n", nil},
 	}

@@ -140,7 +140,7 @@ func TestGraphBrowserModelView(t *testing.T) {
 	defer func() { listWorktreesOp = origList }()
 
 	// Worktrees present (with branch, with bare, and with detached)
-	listWorktreesOp = func(ctx context.Context, targetDir string) ([]git.WorktreeInfo, error) {
+	listWorktreesOp = func(_ context.Context, _ string) ([]git.WorktreeInfo, error) {
 		return []git.WorktreeInfo{
 			{Path: "/b/feat", Branch: "feat"},
 			{Path: "/b/bare", Bare: true},
@@ -153,7 +153,7 @@ func TestGraphBrowserModelView(t *testing.T) {
 	}
 
 	// Worktrees error / none
-	listWorktreesOp = func(ctx context.Context, targetDir string) ([]git.WorktreeInfo, error) {
+	listWorktreesOp = func(_ context.Context, _ string) ([]git.WorktreeInfo, error) {
 		return nil, errors.New("git error")
 	}
 	vErr := m.View()
@@ -183,7 +183,7 @@ func TestRunGraphBrowser(t *testing.T) {
 	}
 
 	// Error path
-	runGraphProgram = func(m tea.Model) error {
+	runGraphProgram = func(_ tea.Model) error {
 		return errors.New("simulated tui error")
 	}
 	if err := RunGraphBrowser(g); err == nil || !strings.Contains(err.Error(), "simulated tui error") {

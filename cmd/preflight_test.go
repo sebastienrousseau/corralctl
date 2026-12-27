@@ -168,7 +168,7 @@ func TestPreflightConfirmToleratesBrokenWriter(t *testing.T) {
 // errorWriter returns an error on every write, simulating a closed pipe.
 type errorWriter struct{}
 
-func (errorWriter) Write(p []byte) (int, error) { return 0, io.ErrClosedPipe }
+func (errorWriter) Write(_ []byte) (int, error) { return 0, io.ErrClosedPipe }
 
 // runPreflight itself is a thin wrapper — exercise it with all flags on
 // so the file-under-test compile-time reference to the closure is

@@ -18,9 +18,9 @@ func TestIsEmptyWithADanglingHead(t *testing.T) {
 	for _, packed := range []bool{false, true} {
 		bare, work := setupTestRepo(t)
 		if packed {
-			run(t, "git", "-C", work, "pack-refs", "--all")
+			run(t, "-C", work, "pack-refs", "--all")
 		}
-		run(t, "git", "-C", work, "symbolic-ref", "HEAD", "refs/heads/renamed-away")
+		run(t, "-C", work, "symbolic-ref", "HEAD", "refs/heads/renamed-away")
 		if IsEmpty(context.Background(), work) {
 			t.Errorf("packed=%t: a repository with branches but a dangling HEAD was called empty", packed)
 		}
@@ -35,9 +35,9 @@ func TestIsEmptyWithADanglingHeadAndNoRefs(t *testing.T) {
 	bare, work := setupTestRepo(t)
 	defer cleanup(t, bare)
 	defer cleanup(t, work)
-	run(t, "git", "-C", work, "symbolic-ref", "HEAD", "refs/heads/renamed-away")
-	run(t, "git", "-C", work, "update-ref", "-d", "refs/heads/main")
-	run(t, "git", "-C", work, "pack-refs", "--all")
+	run(t, "-C", work, "symbolic-ref", "HEAD", "refs/heads/renamed-away")
+	run(t, "-C", work, "update-ref", "-d", "refs/heads/main")
+	run(t, "-C", work, "pack-refs", "--all")
 	if !IsEmpty(context.Background(), work) {
 		t.Error("a repository with no branch or tag is empty")
 	}
@@ -50,8 +50,8 @@ func TestIsEmptyAsksGitWhenTheDirectReadCannotDecide(t *testing.T) {
 	bare, work := setupTestRepo(t)
 	defer cleanup(t, bare)
 	defer cleanup(t, work)
-	run(t, "git", "-C", work, "symbolic-ref", "refs/heads/alias", "refs/heads/main")
-	run(t, "git", "-C", work, "symbolic-ref", "HEAD", "refs/heads/alias")
+	run(t, "-C", work, "symbolic-ref", "refs/heads/alias", "refs/heads/main")
+	run(t, "-C", work, "symbolic-ref", "HEAD", "refs/heads/alias")
 	if _, ok := directIsEmpty(work); ok {
 		t.Fatal("the direct reader decided a symbolic-ref chain; this test no longer reaches git")
 	}

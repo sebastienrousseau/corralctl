@@ -7,6 +7,7 @@ package git
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -30,15 +31,24 @@ func IsRepository(targetDir string) bool {
 // CanonicalRemote normalizes common HTTPS, SSH, and scp-like Git remote URLs
 // into a host/path identity suitable for equality checks.
 func CanonicalRemote(raw string) string {
-	raw = strings.TrimSpace(strings.TrimSuffix(raw, "/"))
-	if raw == "" {
-		return ""
+	if host, path, ok := SplitRemote(raw); ok {
+		return strings.ToLower(host + "/" + path)
 	}
+	raw = strings.TrimSpace(strings.TrimSuffix(raw, "/"))
+	return strings.ToLower(strings.TrimSuffix(raw, ".git"))
+}
+
+// SplitRemote reads the host and the repository path from a Git remote URL
+// in any of the forms CanonicalRemote accepts, and reports false for one
+// that has no host. The host is in lower case; the path keeps the case the
+// URL has. Compare repositories with CanonicalRemote, not with this.
+func SplitRemote(raw string) (host, path string, ok bool) {
+	raw = strings.TrimSpace(strings.TrimSuffix(raw, "/"))
 	if parsed, err := url.Parse(raw); err == nil && parsed.Scheme != "" {
 		host := strings.ToLower(parsed.Hostname())
 		path := strings.Trim(strings.TrimSuffix(parsed.Path, ".git"), "/")
 		if host != "" && path != "" {
-			return strings.ToLower(host + "/" + path)
+			return host, path, true
 		}
 	}
 	// scp-style SSH: git@github.com:owner/repo.git
@@ -49,16 +59,17 @@ func CanonicalRemote(raw string) string {
 		}
 		path := strings.Trim(strings.TrimSuffix(raw[colon+1:], ".git"), "/")
 		if hostPart != "" && path != "" {
-			return strings.ToLower(hostPart + "/" + path)
+			return strings.ToLower(hostPart), path, true
 		}
 	}
-	return strings.ToLower(strings.TrimSuffix(raw, ".git"))
+	return "", "", false
 }
 
 // HasUnpublishedWork reports whether deleting targetDir could discard Git
 // objects or state that are not represented by its remotes. It checks commits
-// reachable from every local branch, working-tree changes, stashes, and
-// local-only or divergent tags.
+// reachable from every local branch, working-tree changes here and in every
+// linked worktree, stashes, local-only or divergent tags, and shared clones
+// that borrow targetDir's objects.
 // Verification errors fail closed and are returned in the detail string.
 func HasUnpublishedWork(ctx context.Context, targetDir string) (bool, string) {
 	if dirty, detail := HasLocalChanges(ctx, targetDir); dirty {
@@ -92,6 +103,12 @@ func HasUnpublishedWork(ctx context.Context, targetDir string) (bool, string) {
 	if branchCount != "" && branchCount != "0" {
 		return true, branchCount + " commits reachable only from local refs or HEAD"
 	}
+	if present, detail := sharedClonesPresent(targetDir); present {
+		return true, detail
+	}
+	if held, detail := worktreesHoldWork(ctx, targetDir); held {
+		return true, detail
+	}
 	return tagsUnpublished(ctx, targetDir)
 }
 
@@ -102,7 +119,7 @@ func stashPresent(ctx context.Context, targetDir string) (bool, string) {
 	if err == nil {
 		return true, "stash entries are present"
 	}
-	if exitErr, ok := err.(*exec.ExitError); !ok || exitErr.ExitCode() != 1 {
+	if exitErr, ok := errors.AsType[*exec.ExitError](err); !ok || exitErr.ExitCode() != 1 {
 		return true, "unable to verify stash state: " + err.Error()
 	}
 	return false, ""
@@ -149,30 +166,35 @@ func HasLocalChanges(ctx context.Context, targetDir string) (bool, string) {
 // reported clean while holding the content that is least recoverable: local
 // .env files, SQLite databases, build caches with credentials in them. Deleting
 // on the strength of "clean" therefore destroyed exactly the files no remote
-// has a copy of. Callers about to remove a clone consult this too.
+// has a copy of. Callers about to remove a clone consult this too. The linked
+// worktrees inside the clone are removed with it, and so are looked at too.
 func HasIgnoredContent(ctx context.Context, targetDir string) (bool, string) {
 	out, err := runGitOutput(ctx, targetDir, "status", "--porcelain", "--ignored=matching")
 	if err != nil {
 		return true, fmt.Sprintf("cannot inspect ignored files: %v", err)
 	}
+	if detail := describeIgnored(out); detail != "" {
+		return true, detail
+	}
+	return worktreesHoldIgnored(ctx, targetDir)
+}
+
+// describeIgnored summarises the ignored entries of `git status --porcelain
+// --ignored`, or returns "" when there are none.
+func describeIgnored(status string) string {
 	var ignored []string
-	for _, line := range strings.Split(out, "\n") {
+	for _, line := range strings.Split(status, "\n") {
 		// Porcelain v1 marks ignored entries with "!!".
 		if strings.HasPrefix(line, "!! ") {
 			ignored = append(ignored, strings.TrimSpace(strings.TrimPrefix(line, "!!")))
 		}
 	}
 	if len(ignored) == 0 {
-		return false, ""
+		return ""
 	}
-	sample := ignored
 	const maxSample = 3
-	if len(sample) > maxSample {
-		sample = sample[:maxSample]
-	}
-	detail := fmt.Sprintf("%d gitignored path(s) present, e.g. %s",
-		len(ignored), strings.Join(sample, ", "))
-	return true, detail
+	return fmt.Sprintf("%d gitignored path(s) present, e.g. %s",
+		len(ignored), strings.Join(ignored[:min(len(ignored), maxSample)], ", "))
 }
 
 // submodulesHaveUnpublishedWork checks each initialised submodule for commits
@@ -215,7 +237,7 @@ func gitOutput(ctx context.Context, targetDir string, args ...string) (string, e
 func refMap(ctx context.Context, targetDir string, args ...string) (map[string]string, error) {
 	out, err := runGitOutput(ctx, targetDir, args...)
 	if err != nil {
-		if exitErr, ok := err.(*exec.ExitError); ok && exitErr.ExitCode() == 1 && len(out) == 0 {
+		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok && exitErr.ExitCode() == 1 && len(out) == 0 {
 			return map[string]string{}, nil
 		}
 		return nil, err

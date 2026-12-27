@@ -54,7 +54,7 @@ func BenchmarkInspectCandidate(b *testing.B) {
 	ctx := context.Background()
 	b.ReportAllocs()
 	for b.Loop() {
-		_, _ = inspectCandidate(ctx, dir)
+		_ = inspectCandidate(ctx, dir)
 	}
 }
 

@@ -11,7 +11,7 @@ How corralctl works, for people changing it. For how to build and test it see
 corralctl does two things that share one data model:
 
 1. **Reconcile** a GitHub owner's repositories against a local directory
-   tree — clone what is missing, sync what is stale, relocate what moved.
+   tree: clone what is missing, sync what is stale, relocate what moved.
 2. **Serve** that tree to AI coding agents over the Model Context Protocol,
    locally and without touching the network.
 
@@ -41,6 +41,8 @@ internal/sanitize    bounds and de-fangs untrusted strings
 internal/syncguard   the pre-pull checks the CLI and the MCP server share
 internal/diag        levelled diagnostics, always to stderr
 internal/version     formats the build's version string for display
+internal/workspace   reads the owner, collection and language from a clone's path
+internal/leanvec     test support: replays what the Lean models in proofs/ answer
 ```
 
 Internal imports, as `go list -f '{{.Imports}}'` reports them (test files
@@ -49,8 +51,8 @@ excluded):
 | Package | Imports (under `internal/`) |
 |---|---|
 | `cmd` | adopt, diag, discover, engine, forge, git, github, graph, mcp, mirror, search, tui, version |
-| `internal/engine` | diag, forge, git, github, syncguard, tui |
-| `internal/mcp` | adopt, diag, discover, forge, git, github, graph, safefs, sanitize, search, symbols, syncguard |
+| `internal/engine` | diag, forge, git, github, sanitize, syncguard, tui, workspace |
+| `internal/mcp` | adopt, diag, discover, forge, git, github, graph, safefs, sanitize, search, symbols, syncguard, workspace |
 | `internal/tui` | discover, git, github, graph, version |
 | `internal/adopt` | forge, git |
 | `internal/mirror` | engine, forge, git |
@@ -60,15 +62,15 @@ excluded):
 | `internal/git` | diag |
 | `internal/search` | safefs |
 | `internal/symbols` | safefs |
-| `internal/diag`, `internal/github`, `internal/graph`, `internal/safefs`, `internal/sanitize`, `internal/version` | nothing internal |
+| `internal/diag`, `internal/github`, `internal/graph`, `internal/leanvec`, `internal/safefs`, `internal/sanitize`, `internal/version`, `internal/workspace` | nothing internal |
 
 `internal/mcp` does not reach `internal/engine` or `internal/tui`, so the
 MCP server does not link the Bubble Tea stack.
 `internal/mcp/import_boundary_test.go` fails if either edge, or any
 `charmbracelet` import, appears anywhere in its in-module import graph.
 
-`internal/github` imports nothing internal and stays a leaf deliberately —
-see [ADR-0002](adr/0002-github-package-is-a-leaf.md).
+`internal/github` imports nothing internal and stays a leaf deliberately; see
+[ADR-0002](adr/0002-github-package-is-a-leaf.md).
 
 ## The reconciliation loop
 
@@ -102,7 +104,45 @@ report
   └─ exit status: 0 clean, 1 failures, 130 cancelled
 ```
 
-Two invariants hold throughout:
+The same run as a flow, for one owner:
+
+```mermaid
+graph TD
+    A[User Shell] --> B{corralctl}
+    B --> C[Pre-flight: exec.LookPath git]
+    C -- Missing --> Z1[Exit: git not found on PATH]
+    C -- OK --> D[Resolve auto/token/gh auth]
+    D --> E[Forge API: list repos]
+    E --> E1["First page<br/>+ resp.LastPage"]
+    E1 --> E2{LastPage > 1?}
+    E2 -- Yes --> E3["Concurrent fetch<br/>pages 2..N (max 5)"]
+    E2 -- No --> F
+    E3 --> F[Filtered repository set]
+    F --> F1{TUI selector?}
+    F1 -- "--select" --> F2[Interactive TUI<br/>/sort, /all, /none, search]
+    F1 -- No --> G
+    F2 --> G[Layout template render<br/>Collection/Bucket/Name]
+    G --> H["Worker pool<br/>(--concurrency)"]
+    H --> I{Already cloned?}
+    I -- No --> J["git clone (+ blobless/<br/>depth/single-branch)"]
+    I -- "Yes (--no-sync)" --> K[SKIP]
+    I -- Yes --> L{Smart sync:<br/>pushed_at advanced?}
+    L -- No --> M[SKIP up-to-date]
+    L -- "Yes (or --force-sync)" --> LG{"Operation in progress,<br/>local commits ahead,<br/>or no upstream?"}
+    LG -- Yes --> LR[ERROR: pull refused]
+    LG -- No --> N[git pull --rebase --autostash]
+    N --> N1["+ optional submodule update<br/>(--ignore-submodule-failures)"]
+    J & N1 --> O[Stamp .git/corral-state.json]
+    O & K & M & LR --> P{All workers done?}
+    P -- No --> H
+    P -- Yes --> Q[Cleanup empty legacy dirs]
+    Q --> R{--orphans?}
+    R -- Yes --> S[Walk baseDir<br/>parse .git/config]
+    R -- No --> T[Print summary]
+    S --> T
+```
+
+Three invariants hold throughout:
 
 - **Every send and receive is guarded by `ctx`.** A cancelled run unwinds
   rather than blocking on a full channel, and `summary.Canceled` tells a
@@ -152,6 +192,29 @@ language. The template is validated at flag-parse time so a typo fails
 before a paginated fetch, and the rendered path is rejected if it escapes
 the base directory.
 
+`by-owner`, `{{.Owner}}/` before the default, gives each user or organisation
+a directory. A run without `--layout` follows whichever of the two the
+workspace has, and is refused when it would bring a second owner into the
+default. `internal/workspace` reads a clone's owner, collection and language
+back from its path. See [ADR-0010](adr/0010-by-owner-layout.md).
+
+`by-forge` is the third built-in layout,
+`{{.Collection}}/{{.Bucket}}/{{.Host}}/{{.Path}}`, for a workspace that holds
+more than one forge. The default has no place for the host, so a run that
+would bring a second forge into it is refused before anything is cloned.
+`corralctl migrate` moves existing clones to another layout: it plans every
+move, refuses the whole set if two would meet, and only then makes the first.
+See [ADR-0008](adr/0008-by-forge-layout.md).
+
+## Separate checkouts
+
+`corralctl worktree create` gives an agent a checkout of its own, as a linked
+worktree in `.git/corral-worktrees` or, with `--isolation shared`, as a clone
+in `.git/corral-clones` that borrows the repository's objects. Both live inside
+the clone so that every deletion path meets them: `git.HasUnpublishedWork`
+looks into each linked worktree, and refuses while any shared clone exists.
+See [ADR-0009](adr/0009-isolation-for-agents.md).
+
 ## The MCP server
 
 JSON-RPC over stdio by default, or over Streamable HTTP or the legacy
@@ -175,6 +238,15 @@ Scan(root)  ──►  Index{ Repos []RepoEntry }   cached for scanTTL
                                   (audited, gated)
 ```
 
+`clone_repo` and `sync_repo` last as long as the network does. A client that
+declares the extension `io.modelcontextprotocol/tasks` gets a task from them
+at once, polls it with `tasks/get` and stops it with `tasks/cancel`
+(`internal/mcp/tasks.go`). The Go SDK has no support for the extension, so the
+methods are registered as custom ones, and the task runs the same middleware
+and handler as a direct call. Tasks are held in memory: at most 64, for an
+hour after they end, and none across a restart. The audit log is the lasting
+record.
+
 ## The symbol index
 
 `corral_find_symbol` is the one thing this server can do that a
@@ -194,7 +266,7 @@ Three properties are load-bearing:
   reads the file; this tells it which file and which line. A call graph
   would be an order of magnitude more to build and to keep correct.
 - **No tree-sitter.** Its Go binding is CGO, and corral builds
-  `CGO_ENABLED=0` — three of four release targets fail to cross-compile
+  `CGO_ENABLED=0`: three of four release targets fail to cross-compile
   with it. See [ADR-0006](adr/0006-symbol-extraction-without-cgo.md). Go
   is parsed with `go/ast`. Python, TypeScript and JavaScript, Rust, C,
   C++, Java, Kotlin, Swift and Protocol Buffers each have a line scanner
@@ -214,7 +286,7 @@ Three rules govern everything the server returns:
    symlink at any path component, so a committed link is never followed.
 2. **Untrusted output.** Repository names, branch names, paths and origin
    URLs are chosen by whoever owns the repository. `RepoEntry.Redacted()`
-   bounds and de-fangs them at every output site — never at construction,
+   bounds and de-fangs them at every output site, never at construction,
    because `Path` is what git is handed. See
    [ADR-0003](adr/0003-sanitize-on-output-not-construction.md).
 3. **Allowlisted files.** The file resource serves recognised source,
@@ -245,7 +317,7 @@ promise.
 **Stdout carries the selected output format. Diagnostics go to stderr.**
 
 This is not stylistic. It is what makes `--output json` pipeable, and on the
-MCP path stdout *is* the JSON-RPC stream — a stray `fmt.Println` there
+MCP path stdout *is* the JSON-RPC stream, so a stray `fmt.Println` there
 corrupts the protocol. `internal/diag` exists so there is a levelled,
 stderr-only channel with no temptation to reach for `fmt`.
 
@@ -254,6 +326,7 @@ stderr-only channel with no temptation to reach for `fmt`.
 | State | Location | Notes |
 |---|---|---|
 | Sync sidecar | `<repo>/.git/corral-state.json` | Inside the git dir so it never shows in `git status` |
+| Workspace manifest | `<base-dir>/CORRAL.md` | Written with `--workspace-manifest`, refreshed after; never replaces a file corralctl did not generate |
 | Config | `$XDG_CONFIG_HOME/corral/config.json` | Keyed by flag name |
 | MCP audit log | `$XDG_STATE_HOME/corral/mutations.log` | JSONL, `0600`, size-rotated |
 

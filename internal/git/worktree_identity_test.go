@@ -160,8 +160,8 @@ func TestRepairWorktreesSkipsMissingWorktree(t *testing.T) {
 // compared in that form. macOS and Windows ignore case, so git may keep
 // the spelling a directory was created with (public for Public).
 func recordsPath(got, want string) bool {
-	if real, err := filepath.EvalSymlinks(want); err == nil {
-		want = real
+	if actual, err := filepath.EvalSymlinks(want); err == nil {
+		want = actual
 	}
 	got, want = filepath.ToSlash(got), filepath.ToSlash(want)
 	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
@@ -174,24 +174,53 @@ func recordsPath(got, want string) bool {
 // caller names through a symlink, the way /var and /private/var differ on
 // macOS, and rejects a path outside the root.
 func TestRelUnderMatchesResolvedRoot(t *testing.T) {
-	real, err := filepath.EvalSymlinks(t.TempDir()) // git records resolved paths
+	actual, err := filepath.EvalSymlinks(t.TempDir()) // git records resolved paths
 	if err != nil {
 		t.Fatal(err)
 	}
 	link := filepath.Join(t.TempDir(), "link")
-	if err := os.Symlink(real, link); err != nil {
+	if err := os.Symlink(actual, link); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	recorded := filepath.Join(real, "public", "site-v0.0.2")
+	recorded := filepath.Join(actual, "public", "site-v0.0.2")
 	rel, ok := relUnder(filepath.Join(link, "public"), recorded)
 	if !ok || rel != "site-v0.0.2" {
 		t.Fatalf("relUnder through a symlinked root = %q, %v; want site-v0.0.2, true", rel, ok)
 	}
-	if _, ok := relUnder(filepath.Join(link, "public"), filepath.Join(real, "private", "x")); ok {
+	if _, ok := relUnder(filepath.Join(link, "public"), filepath.Join(actual, "private", "x")); ok {
 		t.Error("a path outside the root was matched")
 	}
 	missing := filepath.Join(t.TempDir(), "gone", "deeper", "root")
 	if got := resolvedPath(missing); got != missing {
 		t.Errorf("resolvedPath with a missing parent = %q, want it unchanged", got)
+	}
+}
+
+// TestMainCheckout covers both forms git accepts for the shared directory:
+// relative to the worktree's own gitdir, and absolute.
+func TestMainCheckout(t *testing.T) {
+	root := t.TempDir()
+	repo, wt := filepath.Join(root, "repo"), filepath.Join(root, "wt")
+	admin := filepath.Join(repo, ".git", "worktrees", "wt")
+	for _, dir := range []string{admin, wt} {
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write := func(path, text string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(wt, ".git"), "gitdir: "+admin+"\n")
+	for _, common := range []string{"../..", filepath.Join(repo, ".git")} {
+		write(filepath.Join(admin, "commondir"), common+"\n")
+		if got := MainCheckout(wt); got != repo {
+			t.Errorf("commondir %q: MainCheckout = %q, want %q", common, got, repo)
+		}
+	}
+	if got := MainCheckout(repo); got != "" {
+		t.Errorf("MainCheckout of a main checkout = %q, want none", got)
 	}
 }

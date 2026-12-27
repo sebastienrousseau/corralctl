@@ -1,6 +1,6 @@
-# corralctl — Security Model & Assurance Case
+# corralctl: Security Model & Assurance Case
 
-**Status:** Living document. Last full review: 2026-07-01.
+**Status:** Living document. Last full review: 2026-12-26, for v0.0.68.
 **Owner:** Sebastien Rousseau ([@sebastienrousseau](https://github.com/sebastienrousseau)).
 **Scope:** the `corralctl` binary, the MCP server it ships, the release
 pipeline that produces its artefacts, and the on-disk state it manages.
@@ -22,7 +22,7 @@ the specific criterion or control they satisfy.
 ## 1. What corralctl is
 
 corralctl (`corralctl`) is a Go CLI that clones and organises a user's own
-repositories — from GitHub, GitLab, Gitea, Forgejo, Codeberg or Bitbucket —
+repositories (from GitHub, GitLab, Gitea, Forgejo, Codeberg or Bitbucket)
 into a local directory tree grouped by visibility and
 language. It also ships an MCP server that lets an LLM query the local
 mirror without network access.
@@ -42,6 +42,8 @@ It is:
   - `corralctl adopt`, and the MCP `corral_adopt_repo` tool behind
     `--enable-mutations`, create one repository and push the current
     branch to it.
+  - `corralctl deps apply --live` creates branches, merges and closes pull
+    requests, and merges release pull requests it opened. C9 bounds it.
 - **Never** a tool that force-pushes a branch, unless the user passes
   `corralctl sync --exact`, which asks for a destination that is a replica
   of the local clone (C6).
@@ -53,11 +55,12 @@ corralctl operates across four trust boundaries:
 | # | Boundary                              | Direction     | What crosses it                                  |
 |---|---------------------------------------|---------------|--------------------------------------------------|
 | 1 | User's shell → `corralctl` process    | in            | CLI flags, environment (`GITHUB_TOKEN`), stdin   |
-| 2 | `corralctl` → GitHub API              | out           | REST requests with the user's PAT                |
+| 2 | `corralctl` → forge API               | out           | REST requests with that forge's token            |
 | 3 | `corralctl` → local filesystem        | out           | `git clone`/`git pull` writes under target dir   |
 | 4 | MCP client (LLM host) → MCP server    | in            | JSON-RPC calls; gated mutations may write locally |
 
-Boundary 2 also includes `git clone` traffic to `github.com` over HTTPS.
+Boundary 2 also includes git traffic to the same forge, over HTTPS or SSH. A
+self-hosted instance is contacted only when the operator names it.
 
 Boundary 4 is a pipe by default: the client launches the server as a
 subprocess and nothing else can reach it. `--transport streamable-http` or
@@ -80,6 +83,12 @@ a TLS-terminating proxy sits in front, and the server prints that warning
 when it starts. There is no OAuth resource-server mode. Anyone who holds
 the token, or can reach a loopback socket that has none, has the server's
 capability according to configured flags.
+
+The token is compared in constant time. A session of the `2025-11-25`
+revision is a transport convenience, not a credential: its id authorises
+nothing, every request still needs the token, and one idle for an hour is
+closed. Several sessions can reach one clone at once, so syncs and
+deletions of a clone are serialised by a lock per clone.
 
 ## 3. Security properties (claims)
 
@@ -115,6 +124,17 @@ workspace nor a link to a refused name (`readme.md -> .env`) is followed.
 Mutation targets are checked with the same root sandbox before any filesystem
 operation.
 
+A layout may be built from a clone's remote URL (`by-forge`, `by-owner`,
+`{{.Host}}`, `{{.Path}}`), and that URL comes from a config file anybody may have written.
+A URL with a part that is empty, `.`, `..` or `.git`, or that holds a
+separator or control character, is refused rather than used as a path.
+
+The workspace manifest is the one file written beside the clones rather than
+in one, and only on request. It replaces nothing corralctl did not generate,
+and an existing `AGENTS.md` is never opened. Because agents read it, names in
+it are sanitised and rendered as code, and remote URLs appear as host and
+path, without any credential they carry.
+
 **Evidence.**
 
 - Preflight (`cmd/preflight.go`) prints the absolute target path before
@@ -133,6 +153,9 @@ operation.
   `internal/search`, `internal/symbols` and `internal/mcp` asserts that a
   committed link is never followed by search, symbols or the file resource
   (GHSA-7pgr-hvf8-xxfg, GHSA-2mm5-xrpm-cv2p).
+- `TestManifestNeverWritesToAnothersFile` and `TestManifestRowsAreData` in
+  `internal/engine/manifest_test.go`; `TestMigrateLayoutRefusesBeforeMoving`
+  in `internal/engine/migrate_layout_test.go`.
 
 ### C3. The release artefacts you download are the artefacts we built
 
@@ -146,7 +169,7 @@ operation.
 4. Published together to the same GitHub Release under the tag. Since v0.0.26
    the provenance bundle is attached as a release asset,
    `checksums.txt.intoto.jsonl`, as well as being recorded in GitHub's
-   attestation store — so provenance is verifiable by anyone holding the
+   attestation store, so provenance is verifiable by anyone holding the
    artefact, without knowing the attestation API exists.
 
 Users can verify with:
@@ -178,6 +201,24 @@ local-only or divergent tags, gitignored content, and submodules holding
 unpublished commits; it refuses a target that is not a git repository, and the
 workspace root itself. It fails closed when verification is unavailable.
 
+Unpublished state includes the checkouts made from a clone. Uncommitted work
+in any linked worktree counts, and a clone is never removed while a shared
+clone (`--isolation shared`) borrows its objects. Before v0.0.68 uncommitted
+work in a linked worktree was not seen, so `prune` and `corral_delete_repo`
+could remove a clone together with it. Worktrees are looked for inside the
+clone and not only where Git recorded them, because Git records absolute
+paths and a deletion renames the clone before its second checks. Gitignored
+files count too, in the clone and in the worktrees inside it. Before v0.0.68
+`prune` did not look for them.
+
+What is deleted is what was checked. The clone's parent directory is held open
+from before the first check, reached without following a link, and the
+rename, restore and removal go through that handle. Path and handle are
+compared before and after the second pass of the checks. The checks are git
+processes and take a path, so one window remains: a swap made and undone
+between those comparisons, by a process that can already write to the
+workspace.
+
 Those refusals bound *mistakes*, not intent: an agent that has been talked
 into deleting the one clone holding no unpublished work passes every one of
 them, because the request is well-formed and the checks all succeed. So the
@@ -189,13 +230,24 @@ delete; the confirmation fails closed when it cannot be obtained.
 `--no-confirm-deletes` removes this, and is documented as appropriate only
 for an unattended workspace the operator is willing to lose.
 
+A clone or a sync that runs as an MCP task passes the same gates, refusals and
+audit records, because it runs the same handler. A task id carries at least
+128 random bits, no method lists tasks, and over HTTP each request for one
+needs the bearer token like any other. There is one token, so whoever holds it
+and learns an id can read or cancel that task. Stopping the server stops its
+tasks and waits for their audit records.
+
 **Evidence.**
 
+- `internal/mcp/tasks_test.go` covers tasks over HTTP: who is offered one, a
+  cancelled clone, a refused one, an unknown id and a full store.
+  `proofs/Corralctl/Tasks.lean` proves that a finished clone is never reported
+  as cancelled.
 - `internal/mcp/mutations_test.go` covers capability gates, audit failures,
   credential redaction, and delete refusal paths.
 - `internal/mcp/confirm_test.go` covers the confirmation: approval, refusal,
   a dismissed prompt, a client that cannot be asked, and a client that fails
-  while answering — each asserted against whether the directory still exists,
+  while answering; each asserted against whether the directory still exists,
   and driven over a real client session rather than a direct handler call.
   It also asserts that a deletion the refusal cascade would decline never
   reaches a person, so the prompt does not become something people learn to
@@ -205,6 +257,12 @@ for an unattended workspace the operator is willing to lose.
   proceed quietly.
 - `internal/git/git_test.go` covers non-current branches, stashes, tags, and
   linked worktrees.
+- `internal/mcp/delete_pin_test.go` swaps a parent directory at each step of a
+  deletion and asserts nothing outside the checked clone is touched.
+- `internal/git/worktree_work_test.go`, `moved_worktree_test.go` and
+  `shared_clone_test.go` cover work
+  held in linked worktrees and in shared clones, including the cases where it
+  cannot be read.
 - `internal/git/submodule_test.go` covers the submodule guard against real
   repositories with real submodules, and the ignored-content guard.
 - The mutation audit log rotates at 8 MiB keeping three generations
@@ -304,18 +362,65 @@ at a different repository than the one named with `-C`.
 
 **Evidence.** `hardeningArgs` and `childEnv` in `internal/git/env.go`,
 `checkLocalConfig` in `internal/git/trust.go` with
+`TestRiskyKeysHidesNothingGitReads`, which compares it with real git,
+`proofs/Corralctl/Config.lean`,
 `TestLocalConfigProgramDoesNotRun` and `TestRunnersRefuseUntrustedConfig`
 in `internal/git/trust_test.go`,
 `TestGitHooksAreDisarmedDuringOperations` in `internal/git/hardening_test.go`,
 and `TestFsmonitorHookIsDisarmed`, `TestFileProtocolSubmodulesStayRefused` and
 `TestChildEnvIgnoresRepositoryRedirects` in `internal/git/env_test.go`.
 
+### C9. `corralctl deps apply` changes nothing without `--live`, and merges only what it can account for
+
+**Argument.** Without `--live` it prints each step and makes no change. With
+it, `--signoff` is required, since the merge commits carry the maintainer's
+DCO. Dependabot updates are merged into a release branch, never into the
+default branch, and only those tiered as safe to fold; the rest are left to a
+person. An update shared by several repositories goes to one first, and the
+others wait for its checks. Three failures in a row stop the run.
+
+It later merges a release pull request only if the pull request carries its
+label, its checks pass, and every commit is a Dependabot change, a fold, an
+update from the base, or a `chore(release):` commit.
+
+**Limits.** That last test reads commit subjects and author logins. Someone
+who can already push to the release branch can write a `chore(release):`
+commit holding anything, so branch protection and required review on the
+default branch remain the control against a hostile collaborator. The merge is
+also not pinned to the commit whose checks were read: a push between the two
+is caught only by the repository's own required checks.
+
+**Evidence.** `cmd/deps_apply_test.go` (`TestDepsApplyDryRunChangesNothing`,
+`TestDepsApplyLiveNeedsASignoff`, `TestDepsApplyHoldsTheSiblingsWhenTheCanaryDoesNotPass`,
+`TestDepsApplyStopsAfterThreeFailuresInARow`) and
+`internal/deps/settle_test.go`.
+
+### C10. A shared clone keeps an agent's hooks, config and refs out of the developer's clone
+
+**Argument.** A linked worktree shares its repository's hooks, configuration,
+branches and stash, so an agent working in one can leave a hook that the
+developer's next commit runs. `--isolation shared` makes a clone with its own
+of all four. Its `origin` is the repository's own origin, so a push cannot
+land in the developer's clone.
+
+**Limits.** This separates git state; it is not a sandbox. The agent runs as
+the same user and can write anywhere that user can. Worktrees remain the
+default because they are faster. A shared clone reads objects from its parent,
+which keeps refs to those it had when the clone was made. Objects the parent
+gains later and then deletes are not kept for it.
+
+**Evidence.** `TestSharedCloneIsIsolated` makes the same changes in both kinds
+of checkout and asserts what reaches the parent;
+`TestParentWithSharedCloneIsNotDeletable` and `TestRemoveSharedCloneRefusesWork`
+cover deletion. All are in `internal/git/shared_clone_test.go`.
+
 ## 4. Threats considered and out of scope
 
 ### In scope
 
 - **Malicious CLI arg**: mitigated by preflight banner + confirm (C2).
-- **Token leakage in logs**: PAT is never logged; only length is printed.
+- **Token leakage in logs**: tokens are never logged, and `corralctl init`
+  reports only whether one was found (`TestInitCredentials`).
 - **Supply chain against release**: mitigated by SHA-pinned actions +
   cosign + SLSA (C3).
 - **Dependency compromise**: mitigated by Dependabot on `go.mod` and by
@@ -340,8 +445,8 @@ and `TestFsmonitorHookIsDisarmed`, `TestFileProtocolSubmodulesStayRefused` and
   transparency log makes such a release publicly auditable after the
   fact but does not prevent it. Users concerned about this scenario
   should pin to a specific release tag+digest.
-- **Attacks against GitHub itself.** corralctl trusts `api.github.com` and
-  `github.com` as authoritative for repository state.
+- **Attacks against a forge itself.** corralctl trusts the forge it lists
+  from as authoritative for repository state.
 - **Denial of service via GitHub rate limits.** corralctl respects
   `X-RateLimit-*` headers and backs off, but cannot prevent a mistuned
   cron job from exhausting the user's own rate budget.
@@ -353,7 +458,7 @@ and `TestFsmonitorHookIsDisarmed`, `TestFileProtocolSubmodulesStayRefused` and
   already grants write access, which `adopt` (creating a remote) and
   `deps` (merging) use.
 - A mirror target's token (`GITEA_TOKEN`, `GITLAB_TOKEN` and the others
-  the README lists) carries that forge's write scope, since `sync` creates
+  the usage guide lists) carries that forge's write scope, since `sync` creates
   repositories and pushes there. It is sent only to that forge's origin.
 - `git` is installed and version ≥ 2.31. Credentials reach git as
   `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_0` environment entries
@@ -387,6 +492,13 @@ security response. Mitigations:
   community-fork path.
 
 ## 7. Review and update
+
+The 2026-12-26 review re-read every claim against the code and covered what
+had arrived since 2026-07-01: the HTTP transports and their sessions, per-call
+approval of deletions, mirroring and `--exact`, `deps apply --live`, the
+refusal of clones whose config names a program, the pinned delete, shared
+clones, the workspace manifest and the new layouts. It added C9 and C10.
+It was made with an AI coding assistant, and is not an independent audit.
 
 This document is re-reviewed on every release that touches:
 

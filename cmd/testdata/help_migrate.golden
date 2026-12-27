@@ -1,0 +1,47 @@
+
+  Move the clones in a workspace to another layout.
+
+  The default layout is Collection/Language/Name. It has no place for the owner
+  or the hosting service, so clone refuses to bring a second one into it. Two
+  built-in layouts have:
+
+    by-owner   acme/Public/Go/tool
+    by-forge   Public/Go/gitlab.com/acme/platform/tool
+
+  by-owner gives each user or organisation a directory with the default layout
+  inside. by-forge also keeps apart an owner of one name on two services.
+
+  migrate works from the clones on disk and contacts no forge. It checks every
+  move before making the first: if two clones would share a directory, or a
+  target exists, nothing moves. A clone outside the layout, or without a
+  readable origin, stays where it is. A linked worktree filed among the clones
+  moves with its clone, and one elsewhere is kept working.
+
+  clone and plan recognise a workspace arranged by owner. For any other layout
+  pass the same --layout to them, or set "layout" in the configuration, or the
+  next run moves the clones back. A template can use Collection, Bucket,
+  Visibility, Language, Host, Namespace, Owner, Path, Name and FullName.
+
+  USAGE
+
+    corralctl migrate [base_dir] [--flags]
+
+  EXAMPLES
+
+    corralctl migrate --layout by-owner --dry-run
+    corralctl migrate --dry-run
+    corralctl migrate --yes
+    corralctl migrate ~/Code --layout '{{.Host}}/{{.Path}}' --dry-run
+
+  FLAGS
+
+    --base-dir    Root directory for cloned repos (~/Code)
+    --config      Profile configuration file
+    -n --dry-run  Preview actions without making changes
+    -h --help     Help for migrate
+    --layout      Layout to move to: by-owner, by-forge, or a template (by-forge)
+    --log-format  Diagnostic format on stderr: text or json (text)
+    --log-level   Diagnostic verbosity on stderr: error, warn, info or debug (info)
+    --output      Output format: text or json (text)
+    -y --yes      Move the clones
+

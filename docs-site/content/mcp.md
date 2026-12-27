@@ -61,11 +61,11 @@ layout: "doc"
 ## What it is
 
 corralctl ships a Model Context Protocol server that exposes your local,
-corralctl-organised workspace to AI coding agents — Claude Code, Cursor, Cline,
+corralctl-organised workspace to AI coding agents: Claude Code, Cursor, Cline,
 Codex CLI, Aider, and anything else that speaks MCP.
 
-Where GitHub's own MCP server covers the remote API surface — issues, pull
-requests, search — `corral-mcp` covers the dimension only it can: your *local
+Where GitHub's own MCP server covers the remote API surface (issues, pull
+requests, search), `corral-mcp` covers the dimension only it can: your *local
 mirror*, organised by visibility and language, queryable without a round trip.
 
 **In its default read-only mode no network calls are made and the GitHub API is
@@ -80,6 +80,53 @@ the missing directory and how to set it (`--root`, `--base-dir`, or
 `"base-dir"` in the config file's `"defaults"` block). Create the
 directory and the next call uses it, with no restart.
 
+## Connect a client
+
+`corralctl init` prints this for your workspace. For Claude Code:
+
+```bash
+claude mcp add corral -- corralctl mcp --root ~/Code
+```
+
+For Cursor, Cline and other clients configured by an `mcp.json`, with the
+absolute path, because no shell expands it:
+
+```json
+{
+  "mcpServers": {
+    "corral": {
+      "command": "corralctl",
+      "args": ["mcp", "--root", "/home/me/Code"]
+    }
+  }
+}
+```
+
+With Docker, and nothing installed locally:
+
+```json
+{
+  "mcpServers": {
+    "corral": {
+      "command": "docker",
+      "args": [
+        "run", "--rm", "-i",
+        "--user", "1000:1000",
+        "-v", "${HOME}/Code:/workspace:ro",
+        "ghcr.io/sebastienrousseau/corralctl:latest",
+        "mcp", "--root", "/workspace"
+      ]
+    }
+  }
+}
+```
+
+Notes on the args:
+
+- **`--user 1000:1000`**: replace with your host UID:GID (`id -u`:`id -g`) so the containerised scanner reads the mounted workspace with the same permissions your host user has. Without this the image runs as a system UID inside the container and hits `permission denied` on any directory your workspace makes group- or user-private.
+- **`-v … :ro`**: a read-only mount, which holds whatever the server is asked to do.
+- **`--root /workspace`**: the sandbox root inside the container. Every tool and resource path check is scoped to this prefix; requests outside it are rejected regardless of what the agent asks for.
+
 ## Tools
 
 Read-only, available by default:
@@ -92,17 +139,61 @@ Read-only, available by default:
 | `corral_status_summary` | Workspace summary: counts by visibility and language |
 | `corral_workspace_index` | The full structured index, in a single call |
 | `corral_find_symbol` | Find where a symbol is declared, across *every* clone at once |
-| `corral_repo_overview` | Summarise one repository's shape — languages, entry points, layout |
-| `corral_search_code` | Find where text appears — call sites, config keys, error strings — across *every* clone |
+| `corral_repo_overview` | Summarise one repository's shape: languages, entry points, layout |
+| `corral_search_code` | Find where text appears (call sites, config keys, error strings) across *every* clone |
 | `corral_graph_dependencies` | Analyze cross-repository dependencies and reverse dependents |
+| `corral_discover_repos` | Find untracked or unmanaged repositories on local disk |
 | `corral_doctor` | Audit workspace health, dirty working trees, unpushed commits, and worktrees |
+
+### Looking things up
+
+Filter by `kind` (func, method, type, interface, const, var), scope to one
+`repo`, match by `substring`, or restrict to the `exported_only` surface.
+Methods are found by their bare name or as `Receiver.Name`. Test
+declarations are excluded by default, since on a well-tested repository they
+outnumber everything else, and `include_tests` brings them back.
+
+`corral_repo_overview` summarises one repository in a single call: its
+origin, file count, declaration counts by kind, and its most significant
+exported types and functions. Reach for it before reading files.
+
+`corral_search_code` is the counterpart to `corral_find_symbol`: find_symbol
+answers where something is *declared*, search_code answers where it is
+*written*: call sites, configuration keys, the error string from a ticket.
+Literal by default, `regex` for RE2, and narrowable by `repo`, `language` or
+`path_glob`.
+
+It searches only the files the file resource would serve, so a credential
+file can never match; otherwise search would be a way to read a refused
+file one line at a time. Test files are excluded unless `include_tests` is
+set, and the response says plainly when a bound was reached rather than
+presenting a partial answer as complete.
+
+Extracted symbols are cached under `$XDG_CACHE_HOME/corral/symbols` so the
+first lookup of a session is not the slow one. A cache hit still walks the
+repository, since the walk produces the fingerprint the entry is keyed
+on, so an edited clone is never served stale. `--symbol-cache off`
+disables it; `--symbol-cache <dir>` moves it.
 
 ### Multi-language symbol extraction
 
-`corral_find_symbol` uses fast native parsers for Go, Rust, Python, TypeScript,
-and JavaScript. When Universal Ctags is installed on the host system,
-corralctl automatically falls back to it to extract symbols from Java, Kotlin,
-Swift, C, C++, and C# source trees without external services.
+`corral_find_symbol` covers Go, Python, TypeScript, JavaScript, Rust, C, C++,
+Java, Kotlin, Swift and Protocol Buffers, with nothing else to install. Go is
+read by the compiler's own parser. The others are read by a scanner that
+recognises declarations line by line, with comments and strings blanked out,
+so it can miss one that is split across lines in an unusual way. It does not
+resolve types or see through macros.
+
+### Resources and prompts
+
+- `corral://workspace/index`
+- `corral://repo/{owner}/{name}/state`
+- `corral://repo/{owner}/{name}/tree`
+- `corral://repo/{owner}/{name}/file/{path}`, up to 1 MiB, for source and
+  documentation files only
+
+Two prompts are offered: `explain_workspace`, a survey of the workspace, and
+`identify_stale_repos`, the clones not synced recently (30 days by default).
 
 ## Mutations and audit
 
@@ -115,8 +206,8 @@ Passing `--enable-mutations` adds tools that modify repository state or execute
 | --- | --- | --- |
 | `corral_sync_repo` | Runs `git pull --rebase --autostash` against one clone | `--enable-mutations` |
 | `corral_clone_repo` | Clones a URL into a sandboxed target path | `--enable-mutations` |
-| `corral_create_worktree` | Creates an isolated linked Git worktree under `.git/corral-worktrees` | `--enable-mutations` |
-| `corral_release_worktree` | Removes a linked Git worktree after branch work is finished | `--enable-mutations` |
+| `corral_create_worktree` | Creates a separate checkout: a linked worktree, or with `isolation: "shared"` a clone with its own hooks, config, branches and stash | `--enable-mutations` |
+| `corral_release_worktree` | Removes that checkout, by branch or path; refuses one holding work | `--enable-mutations` |
 | `corral_prune_worktrees` | Prunes stale or temporary scratchpad worktrees across repositories | `--enable-mutations` |
 | `corral_adopt_repo` | Adopts a local repository, optionally relocating it and creating its remote on a forge | `--enable-mutations` |
 | `corral_delete_repo` | Removes a clone; refuses on uncommitted or unpushed changes, and asks a person to approve each deletion | `--enable-destructive-mutations` |
@@ -134,7 +225,7 @@ agent to decide.
 Those refusals stop *mistakes*. They do nothing about a persuaded agent that
 picks the one clone holding no unpublished work, because every check passes
 and the deletion is exactly what was asked for. So each individual deletion is
-also put to a person, over MCP elicitation, before it runs — access control at
+also put to a person, over MCP elicitation, before it runs: access control at
 the execution layer rather than in prompt text, which is where the 2026 MCP
 security guidance puts it. A client that cannot ask its user anything cannot
 delete. `--no-confirm-deletes` switches this off, and is only appropriate for
@@ -187,7 +278,7 @@ connects to a server somebody else started:
 
 | Command | Transport | Endpoint | Protocol revisions |
 |---|---|---|---|
-| `corralctl mcp` | stdio | — | negotiated on `initialize` |
+| `corralctl mcp` | stdio | none | negotiated on `initialize` |
 | `corralctl mcp --transport streamable-http --host 127.0.0.1 --port 8000` | Streamable HTTP | `http://127.0.0.1:8000/mcp` | `2026-07-28` and `2025-11-25`, on the one endpoint |
 | `corralctl mcp --transport sse --port 8001` | HTTP+SSE (legacy) | `http://127.0.0.1:8001/sse` | `2024-11-05` |
 

@@ -20,6 +20,7 @@ import (
 	"github.com/sebastienrousseau/corralctl/internal/diag"
 	"github.com/sebastienrousseau/corralctl/internal/engine"
 	gitutil "github.com/sebastienrousseau/corralctl/internal/git"
+	"github.com/sebastienrousseau/corralctl/internal/workspace"
 	"github.com/spf13/cobra"
 )
 
@@ -58,7 +59,7 @@ path under the base directory), exit_code (-1 when killed or not
 started), duration_ms, stdout, stderr (each capped at 1 MiB), timed_out,
 and error when the command failed. Diagnostics go to stderr.`,
 	Args: cobra.MinimumNArgs(1),
-	PreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(_ *cobra.Command, _ []string) error {
 		if execConcurrency < 1 {
 			return fmt.Errorf("--concurrency must be >= 1")
 		}
@@ -131,7 +132,7 @@ func reportNoExecRepos() {
 
 type localRepoInfo struct {
 	Path       string
-	Visibility string // lower-cased top-level collection: "public", "private", "work", "forks"
+	Visibility string // lower-cased collection: "public", "private", "work", "forks"
 	Language   string
 }
 
@@ -195,18 +196,11 @@ func findLocalRepos(baseDir string) ([]localRepoInfo, error) {
 			repoDir := path
 			rel, err := filepath.Rel(baseDir, repoDir)
 			if err == nil {
-				parts := strings.Split(filepath.ToSlash(rel), "/")
-				var vis, lang string
-				if len(parts) >= 3 {
-					vis = strings.ToLower(parts[0])
-					lang = strings.ToLower(parts[1])
-				} else if len(parts) == 2 {
-					lang = strings.ToLower(parts[0])
-				}
+				place := workspace.Locate(filepath.ToSlash(rel))
 				repos = append(repos, localRepoInfo{
 					Path:       repoDir,
-					Visibility: vis,
-					Language:   lang,
+					Visibility: strings.ToLower(place.Collection),
+					Language:   strings.ToLower(place.Language),
 				})
 			}
 			return filepath.SkipDir
@@ -220,8 +214,10 @@ func findLocalRepos(baseDir string) ([]localRepoInfo, error) {
 // top-level collection of the layout, lower-cased as findLocalRepos
 // records them.
 func execVisibilities() []string {
-	values := []string{"all"}
-	for _, collection := range engine.Collections() {
+	collections := engine.Collections()
+	values := make([]string, 0, 1+len(collections))
+	values = append(values, "all")
+	for _, collection := range collections {
 		values = append(values, strings.ToLower(collection))
 	}
 	return values

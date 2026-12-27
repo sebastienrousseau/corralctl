@@ -76,7 +76,7 @@ func TestKelvinSignStillMatches(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := SearchRepo(context.Background(), root, m, func(string) bool { return true })
+	res, err := InRepo(context.Background(), root, m, func(string) bool { return true })
 	if err != nil {
 		t.Fatal(err)
 	}

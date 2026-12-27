@@ -45,7 +45,7 @@ func TestRootRunParsesTypeSortBaseAndLimit(t *testing.T) {
 	oldType, oldSort := repoType, repoSort
 	t.Cleanup(func() { repoType, repoSort = oldType, oldSort })
 	var got engine.RunOptions
-	engineRun = func(ctx context.Context, opts engine.RunOptions) { got = opts }
+	engineRun = func(_ context.Context, opts engine.RunOptions) { got = opts }
 	base := t.TempDir()
 
 	// The positional grammar is exactly what `Use` and the README document:
@@ -277,7 +277,7 @@ func TestExecute(t *testing.T) {
 
 	oldEngineRun := engineRun
 	defer func() { engineRun = oldEngineRun }()
-	engineRun = func(ctx context.Context, opts engine.RunOptions) {}
+	engineRun = func(_ context.Context, _ engine.RunOptions) {}
 
 	rootCmd.SetArgs([]string{"owner", "basedir", "10"})
 	_ = rootCmd.Execute()
@@ -459,7 +459,7 @@ func TestExecuteContext(t *testing.T) {
 
 	oldEngineRun := engineRun
 	defer func() { engineRun = oldEngineRun }()
-	engineRun = func(ctx context.Context, opts engine.RunOptions) {}
+	engineRun = func(_ context.Context, _ engine.RunOptions) {}
 
 	// Error path: missing required args makes Execute return an error,
 	// triggering osExit(1). Reset the help flag in case a prior test left it

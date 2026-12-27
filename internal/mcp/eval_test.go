@@ -447,8 +447,9 @@ func TestEvalReportIsWritable(t *testing.T) {
 		Answered bool   `json:"answered"`
 		Response string `json:"response"`
 	}
-	var rows []row
-	for _, sc := range evalScenarios() {
+	scenarios := evalScenarios()
+	rows := make([]row, 0, len(scenarios))
+	for _, sc := range scenarios {
 		out, isErr := h.callTool(sc.tool, sc.args)
 		answered := !isErr
 		lower := strings.ToLower(out)
@@ -460,7 +461,11 @@ func TestEvalReportIsWritable(t *testing.T) {
 		rows = append(rows, row{Question: sc.question, Tool: sc.tool, Answered: answered, Response: out})
 	}
 
-	b, err := json.MarshalIndent(rows, "", "  ")
+	scores, precision, recall := scoreRetrieval(h)
+	b, err := json.MarshalIndent(map[string]any{
+		"precision": precision, "recall": recall,
+		"retrieval": scores, "scenarios": rows,
+	}, "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -476,5 +481,6 @@ func TestEvalReportIsWritable(t *testing.T) {
 			answered++
 		}
 	}
-	t.Logf("eval report written to %s: %d/%d answered", path, answered, len(rows))
+	t.Logf("eval report written to %s: %d/%d answered, precision %.3f, recall %.3f",
+		path, answered, len(rows), precision, recall)
 }
