@@ -177,12 +177,11 @@ func unpinObjects(ctx context.Context, repoDir, path string) error {
 
 // ListSharedClones returns the paths of the shared clones of repoDir.
 func ListSharedClones(repoDir string) ([]string, error) {
+	if !isMainClone(repoDir) {
+		return nil, nil // a linked worktree's .git is a file; it has none
+	}
 	entries, err := readDirIfAny(SharedCloneDir(repoDir))
-	if err != nil {
-		// A linked worktree's .git is a file; it has no shared clones.
-		if !isMainClone(repoDir) {
-			return nil, nil
-		}
+	if err != nil || len(entries) == 0 {
 		return nil, err
 	}
 	paths := make([]string, 0, len(entries))
