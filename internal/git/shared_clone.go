@@ -169,8 +169,8 @@ func pinObjects(ctx context.Context, repoDir, path string) error {
 func unpinObjects(ctx context.Context, repoDir, path string) error {
 	refs, err := runGitOutput(ctx, repoDir, "for-each-ref", "--format=%(refname)", pinPrefix(path))
 	for _, ref := range strings.Fields(refs) {
-		_, refErr := runGitOutput(ctx, repoDir, "update-ref", "--no-deref", "-d", ref)
-		err = errors.Join(err, refErr)
+		_, readErr := runGitOutput(ctx, repoDir, "update-ref", "--no-deref", "-d", ref)
+		err = errors.Join(err, readErr)
 	}
 	return err
 }
