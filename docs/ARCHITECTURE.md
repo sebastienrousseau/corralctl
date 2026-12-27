@@ -238,6 +238,15 @@ Scan(root)  ──►  Index{ Repos []RepoEntry }   cached for scanTTL
                                   (audited, gated)
 ```
 
+`clone_repo` and `sync_repo` last as long as the network does. A client that
+declares the extension `io.modelcontextprotocol/tasks` gets a task from them
+at once, polls it with `tasks/get` and stops it with `tasks/cancel`
+(`internal/mcp/tasks.go`). The Go SDK has no support for the extension, so the
+methods are registered as custom ones, and the task runs the same middleware
+and handler as a direct call. Tasks are held in memory: at most 64, for an
+hour after they end, and none across a restart. The audit log is the lasting
+record.
+
 ## The symbol index
 
 `corral_find_symbol` is the one thing this server can do that a

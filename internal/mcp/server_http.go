@@ -92,6 +92,9 @@ func (s *Server) ServeStdio() error {
 			<-metricsDone
 		}
 	}()
+	// Runs before the watcher and the metrics listener stop: a task still
+	// writes to both.
+	defer s.tasks.close()
 	return serveStdio(s.mcp)
 }
 
@@ -157,6 +160,7 @@ func (s *Server) serve(ctx context.Context, addr string, handler http.Handler) e
 		}
 		stopWarm()
 		<-warmDone
+		s.tasks.close()
 		// After the warmer has stopped, the watcher has stopped (which it
 		// does only once any warm pass it started has returned) and every
 		// request has finished, no reference to a mapping can remain, so

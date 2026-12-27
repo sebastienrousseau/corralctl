@@ -230,8 +230,19 @@ delete; the confirmation fails closed when it cannot be obtained.
 `--no-confirm-deletes` removes this, and is documented as appropriate only
 for an unattended workspace the operator is willing to lose.
 
+A clone or a sync that runs as an MCP task passes the same gates, refusals and
+audit records, because it runs the same handler. A task id carries at least
+128 random bits, no method lists tasks, and over HTTP each request for one
+needs the bearer token like any other. There is one token, so whoever holds it
+and learns an id can read or cancel that task. Stopping the server stops its
+tasks and waits for their audit records.
+
 **Evidence.**
 
+- `internal/mcp/tasks_test.go` covers tasks over HTTP: who is offered one, a
+  cancelled clone, a refused one, an unknown id and a full store.
+  `proofs/Corralctl/Tasks.lean` proves that a finished clone is never reported
+  as cancelled.
 - `internal/mcp/mutations_test.go` covers capability gates, audit failures,
   credential redaction, and delete refusal paths.
 - `internal/mcp/confirm_test.go` covers the confirmation: approval, refusal,

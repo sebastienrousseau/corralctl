@@ -40,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   what may be deleted, pulled, published or shown to an agent, and where a
   clone may go. Go tests replay what the proved models answer against the real
   functions. `proofs/README.md` says what this covers and what it does not.
+- `corralctl mcp` supports MCP Tasks (protocol 2026-07-28, extension
+  `io.modelcontextprotocol/tasks`). A client that declares it gets a task from
+  `corral_clone_repo` and `corral_sync_repo` at once, to poll and to cancel,
+  instead of waiting for git. Other clients see no change.
 
 ### Changed
 
@@ -68,6 +72,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Cancelling a clone or a sync could wait for as long as the server stayed
+  silent, and left a half-made clone that the next attempt refused to
+  overwrite. git is now asked to stop, removes what it made, and is given five
+  seconds. On Windows the partial clone still has to be removed by hand.
 - `deps` called a date version, such as 20240101 to 20250101, a commit digest
   and so low risk. It is a major move. A group whose name also says "major" is
   no longer low risk because it says "minor".
