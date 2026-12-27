@@ -151,6 +151,32 @@ partial def droppedRanges (n : Nat) (start : Option Nat) (acc : List (Nat × Nat
     | some s, false => droppedRanges (n + 1) none ((s, n - 1) :: acc)
     | _, _ => droppedRanges (n + 1) start acc
 
+def envVars : List (List Env.Var) :=
+  upTo [.count (some 0), .count (some 2), .count none, .entry 0 "user.name" "me", .other] 3
+
+def envText (vs : List Env.Var) : String :=
+  "|".intercalate (vs.flatMap fun
+    | .count n => ["GIT_CONFIG_COUNT=" ++ (n.map toString).getD "x"]
+    | .entry n k v => [s!"GIT_CONFIG_KEY_{n}={k}", s!"GIT_CONFIG_VALUE_{n}={v}"]
+    | .other => ["HOME=/h"])
+
+def runLetter : States.Run → String
+  | .unfinished => "p" | .bad => "x" | .fine => "o"
+
+def verdictText : States.Verdict → String
+  | .none => "none" | .success => "success" | .pending => "pending" | .failure => "failure"
+
+def statusText : Tasks.Status → String
+  | .working => "working" | .completed => "completed" | .failed => "failed" | .cancelled => "cancelled"
+
+/-- Texts of the given length, all digits but one character. -/
+def hexTexts : List (List Char) :=
+  [1, 39, 40, 41, 63, 64, 65].flatMap fun n =>
+    ['0', '9', '/', ':', 'a', 'f', '`', 'g', 'A', 'F', '@', 'G', '-', '~', '^'].flatMap fun c =>
+      [List.replicate (n - 1) '1' ++ [c], c :: List.replicate (n - 1) '1']
+
+def managedTag (t : String) : Bool := t = "Active" || t = "New Repo"
+
 def main : IO Unit := do
   IO.FS.createDirAll "vectors"
   write "config" <| configs.map fun t =>
@@ -251,3 +277,48 @@ def main : IO Unit := do
     [toString s.firstChecks, toString s.confirmNeeded, a.2, toString s.recorded, toString s.renamed,
      toString s.secondChecks, toString s.removed, toString s.restorable,
      match Delete.run s with | .deleted => "deleted" | .inPlace => "in place" | .aside => "aside"]
+  write "task-end" <| bools.flatMap fun c => bools.flatMap fun p => bools.map fun t =>
+    [toString c, toString p, toString t, statusText (Tasks.outcome c p t)]
+  write "task-kept" <| [Tasks.Status.working, .completed, .failed, .cancelled].flatMap fun s =>
+    [-1, 0, 3599, 3600, 3601, 999999].map fun (d : Int) =>
+      [statusText s, toString d, toString (Tasks.expired 3600 s d)]
+  write "task-client" <| ["", "2025-11-25", "2026-07-27", "2026-07-28", "2026-07-29", "2027-01-01"].flatMap fun r =>
+    bools.map fun n => [q r, toString n, toString (Tasks.declares "2026-07-28" r n)]
+  write "clamps" <| [-5, -1, 0, 1, 2, 15, 16, 17, 31, 32, 33, 49, 50, 51, 199, 200, 201, 99999].map fun (n : Int) =>
+    [toString n, toString (Limits.orDefault 50 200 n), toString (Limits.atLeastOne 16 n),
+     toString (Limits.atLeastOne 32 n)]
+  write "limit" <| (List.range 5).flatMap fun l => (List.range 7).map fun h =>
+    [toString l, toString h, toString (Limits.wants l h), toString (Limits.remaining l h)]
+  write "backoff" <| (List.range 12).map fun a => [toString (a + 1), toString (Limits.backoff (a + 1))]
+  write "offsets" <| (upTo [0, 1, 2, 3] 4).flatMap fun o => (List.range 4).flatMap fun l => (List.range 3).map fun p =>
+    [nats o, toString l, toString p, toString (Limits.offsetsOk o l p)]
+  write "cut" <| ((upTo ['a', 'é', '€', '😀'] 4).filter (· ≠ [])).flatMap fun t =>
+    let bytes := (String.ofList t).toUTF8.toList.map UInt8.toNat
+    (List.range bytes.length).map fun n => [quote t, toString n, toString (Limits.cut bytes n)]
+  let names := upTo ["a", "-", ".", "/", "\\", " ", "\t", "\r", "\n", "\x00", "\x1f", "\x7f", ":", "Z"] 3 ++
+    [[String.ofList (List.replicate 100 'a')], [String.ofList (List.replicate 101 'a')]]
+  write "names" <| names.map fun t =>
+    let s := (String.join t).toList
+    [quote s, toString (Names.repoOk s), toString (Names.remoteOk s), toString (Names.pushBranchOk s),
+     toString (Names.branchOk s)]
+  write "hex" <| ([] :: hexTexts).map fun s =>
+    [quote s, toString (Names.objectID s), toString (Names.hexOf s 40), toString (s.all Names.hexDigit)]
+  write "scp" <| (upTo ['a', '@', ':', '/'] 6).map fun s => [quote s, toString (Names.scpOk s)]
+  write "env" <| envVars.flatMap fun e => [0, 1, 2].map fun n =>
+    let pairs := [("core.hooksPath", "none"), ("user.name", "ours")].take n
+    [q (envText e), toString (Env.inherited e), toString n, q (envText (Env.withConfig e pairs))]
+  write "ci" <| (upTo [States.Run.unfinished, .bad, .fine] 4).map fun rs =>
+    [String.join (rs.map runLetter) ++ ".", verdictText (States.verdict rs)]
+  write "private" <| bools.flatMap fun f => ["", "public", "private", "internal", "other"].map fun w =>
+    [toString f, q w, toString (States.isPrivate f w)]
+  write "keep" <| (tuples bools 5).flatMap fun b => [none, some false, some true].map fun w =>
+    let g := fun i => b.getD i false
+    [toString (g 0), toString (g 1), toString (g 2), toString (g 3), toString (g 4),
+     match w with | none => "all" | some false => "public" | some true => "private",
+     toString (States.keep ⟨g 0, g 1, g 2⟩ (g 3) (g 4) w)]
+  write "state" <| (tuples bools 10).map fun b =>
+    let g := fun i => b.getD i false
+    b.map toString ++ [q (States.tag ⟨g 0, g 1, g 2, g 3, g 4, g 5, g 6, g 7, g 8, g 9⟩)]
+  write "folder-tags" <| (upTo ["mine", "Active", "New Repo", "blue"] 3).flatMap fun theirs =>
+    [[], ["Active"], ["New Repo"], ["Active", "New Repo"], ["Active", "mine"], ["Active", "Active"]].map fun ours =>
+      [",".intercalate theirs, ",".intercalate ours, ",".intercalate (States.merge managedTag theirs ours)]

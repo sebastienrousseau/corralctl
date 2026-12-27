@@ -17,9 +17,18 @@ import (
 	"testing"
 )
 
-// dir is the vectors directory as seen from a package directly below
-// internal/, which is where go test runs.
-var dir = filepath.Join("..", "..", "proofs", "vectors")
+// dir is the vectors directory as seen from where go test runs.
+var dir = findVectors()
+
+// findVectors looks one level up, for cmd, and then two, for a package
+// directly below internal/.
+func findVectors() string {
+	up := ".."
+	if _, err := os.Stat(filepath.Join(up, "proofs")); err != nil {
+		up = filepath.Join(up, "..")
+	}
+	return filepath.Join(up, "proofs", "vectors")
+}
 
 // Row is one input and the model's answer to it.
 type Row struct {

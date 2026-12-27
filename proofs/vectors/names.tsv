@@ -1,0 +1,2957 @@
+""	false	false	false	false
+"a"	true	true	true	true
+"-"	false	false	false	false
+"."	false	false	true	true
+"/"	false	false	true	true
+"\\"	false	false	true	true
+" "	false	false	true	true
+"\U00000009"	false	false	true	true
+"\U0000000d"	false	false	true	true
+"\U0000000a"	false	false	true	true
+"\U00000000"	false	false	true	true
+"\U0000001f"	true	false	true	true
+"\U0000007f"	true	false	true	true
+":"	true	true	true	true
+"Z"	true	true	true	true
+"aa"	true	true	true	true
+"-a"	false	false	false	false
+".a"	true	false	true	true
+"/a"	false	false	true	true
+"\\a"	false	false	true	true
+" a"	false	false	true	true
+"\U00000009a"	false	false	true	true
+"\U0000000da"	false	false	true	true
+"\U0000000aa"	false	false	true	true
+"\U00000000a"	false	false	true	true
+"\U0000001fa"	true	false	true	true
+"\U0000007fa"	true	false	true	true
+":a"	true	true	true	true
+"Za"	true	true	true	true
+"a-"	true	true	true	true
+"--"	false	false	false	false
+".-"	true	false	true	true
+"/-"	false	false	true	true
+"\\-"	false	false	true	true
+" -"	false	false	true	true
+"\U00000009-"	false	false	true	true
+"\U0000000d-"	false	false	true	true
+"\U0000000a-"	false	false	true	true
+"\U00000000-"	false	false	true	true
+"\U0000001f-"	true	false	true	true
+"\U0000007f-"	true	false	true	true
+":-"	true	true	true	true
+"Z-"	true	true	true	true
+"a."	true	false	true	true
+"-."	false	false	false	false
+".."	false	false	true	false
+"/."	false	false	true	true
+"\\."	false	false	true	true
+" ."	false	false	true	true
+"\U00000009."	false	false	true	true
+"\U0000000d."	false	false	true	true
+"\U0000000a."	false	false	true	true
+"\U00000000."	false	false	true	true
+"\U0000001f."	true	false	true	true
+"\U0000007f."	true	false	true	true
+":."	true	false	true	true
+"Z."	true	false	true	true
+"a/"	false	false	true	true
+"-/"	false	false	false	false
+"./"	false	false	true	true
+"//"	false	false	true	true
+"\\/"	false	false	true	true
+" /"	false	false	true	true
+"\U00000009/"	false	false	true	true
+"\U0000000d/"	false	false	true	true
+"\U0000000a/"	false	false	true	true
+"\U00000000/"	false	false	true	true
+"\U0000001f/"	false	false	true	true
+"\U0000007f/"	false	false	true	true
+":/"	false	false	true	true
+"Z/"	false	false	true	true
+"a\\"	false	false	true	true
+"-\\"	false	false	false	false
+".\\"	false	false	true	true
+"/\\"	false	false	true	true
+"\\\\"	false	false	true	true
+" \\"	false	false	true	true
+"\U00000009\\"	false	false	true	true
+"\U0000000d\\"	false	false	true	true
+"\U0000000a\\"	false	false	true	true
+"\U00000000\\"	false	false	true	true
+"\U0000001f\\"	false	false	true	true
+"\U0000007f\\"	false	false	true	true
+":\\"	false	false	true	true
+"Z\\"	false	false	true	true
+"a "	false	false	true	true
+"- "	false	false	false	false
+". "	false	false	true	true
+"/ "	false	false	true	true
+"\\ "	false	false	true	true
+"  "	false	false	true	true
+"\U00000009 "	false	false	true	true
+"\U0000000d "	false	false	true	true
+"\U0000000a "	false	false	true	true
+"\U00000000 "	false	false	true	true
+"\U0000001f "	false	false	true	true
+"\U0000007f "	false	false	true	true
+": "	false	false	true	true
+"Z "	false	false	true	true
+"a\U00000009"	false	false	true	true
+"-\U00000009"	false	false	false	false
+".\U00000009"	false	false	true	true
+"/\U00000009"	false	false	true	true
+"\\\U00000009"	false	false	true	true
+" \U00000009"	false	false	true	true
+"\U00000009\U00000009"	false	false	true	true
+"\U0000000d\U00000009"	false	false	true	true
+"\U0000000a\U00000009"	false	false	true	true
+"\U00000000\U00000009"	false	false	true	true
+"\U0000001f\U00000009"	false	false	true	true
+"\U0000007f\U00000009"	false	false	true	true
+":\U00000009"	false	false	true	true
+"Z\U00000009"	false	false	true	true
+"a\U0000000d"	false	false	true	true
+"-\U0000000d"	false	false	false	false
+".\U0000000d"	false	false	true	true
+"/\U0000000d"	false	false	true	true
+"\\\U0000000d"	false	false	true	true
+" \U0000000d"	false	false	true	true
+"\U00000009\U0000000d"	false	false	true	true
+"\U0000000d\U0000000d"	false	false	true	true
+"\U0000000a\U0000000d"	false	false	true	true
+"\U00000000\U0000000d"	false	false	true	true
+"\U0000001f\U0000000d"	false	false	true	true
+"\U0000007f\U0000000d"	false	false	true	true
+":\U0000000d"	false	false	true	true
+"Z\U0000000d"	false	false	true	true
+"a\U0000000a"	false	false	true	true
+"-\U0000000a"	false	false	false	false
+".\U0000000a"	false	false	true	true
+"/\U0000000a"	false	false	true	true
+"\\\U0000000a"	false	false	true	true
+" \U0000000a"	false	false	true	true
+"\U00000009\U0000000a"	false	false	true	true
+"\U0000000d\U0000000a"	false	false	true	true
+"\U0000000a\U0000000a"	false	false	true	true
+"\U00000000\U0000000a"	false	false	true	true
+"\U0000001f\U0000000a"	false	false	true	true
+"\U0000007f\U0000000a"	false	false	true	true
+":\U0000000a"	false	false	true	true
+"Z\U0000000a"	false	false	true	true
+"a\U00000000"	false	false	true	true
+"-\U00000000"	false	false	false	false
+".\U00000000"	false	false	true	true
+"/\U00000000"	false	false	true	true
+"\\\U00000000"	false	false	true	true
+" \U00000000"	false	false	true	true
+"\U00000009\U00000000"	false	false	true	true
+"\U0000000d\U00000000"	false	false	true	true
+"\U0000000a\U00000000"	false	false	true	true
+"\U00000000\U00000000"	false	false	true	true
+"\U0000001f\U00000000"	false	false	true	true
+"\U0000007f\U00000000"	false	false	true	true
+":\U00000000"	false	false	true	true
+"Z\U00000000"	false	false	true	true
+"a\U0000001f"	true	false	true	true
+"-\U0000001f"	false	false	false	false
+".\U0000001f"	true	false	true	true
+"/\U0000001f"	false	false	true	true
+"\\\U0000001f"	false	false	true	true
+" \U0000001f"	false	false	true	true
+"\U00000009\U0000001f"	false	false	true	true
+"\U0000000d\U0000001f"	false	false	true	true
+"\U0000000a\U0000001f"	false	false	true	true
+"\U00000000\U0000001f"	false	false	true	true
+"\U0000001f\U0000001f"	true	false	true	true
+"\U0000007f\U0000001f"	true	false	true	true
+":\U0000001f"	true	false	true	true
+"Z\U0000001f"	true	false	true	true
+"a\U0000007f"	true	false	true	true
+"-\U0000007f"	false	false	false	false
+".\U0000007f"	true	false	true	true
+"/\U0000007f"	false	false	true	true
+"\\\U0000007f"	false	false	true	true
+" \U0000007f"	false	false	true	true
+"\U00000009\U0000007f"	false	false	true	true
+"\U0000000d\U0000007f"	false	false	true	true
+"\U0000000a\U0000007f"	false	false	true	true
+"\U00000000\U0000007f"	false	false	true	true
+"\U0000001f\U0000007f"	true	false	true	true
+"\U0000007f\U0000007f"	true	false	true	true
+":\U0000007f"	true	false	true	true
+"Z\U0000007f"	true	false	true	true
+"a:"	true	true	true	true
+"-:"	false	false	false	false
+".:"	true	false	true	true
+"/:"	false	false	true	true
+"\\:"	false	false	true	true
+" :"	false	false	true	true
+"\U00000009:"	false	false	true	true
+"\U0000000d:"	false	false	true	true
+"\U0000000a:"	false	false	true	true
+"\U00000000:"	false	false	true	true
+"\U0000001f:"	true	false	true	true
+"\U0000007f:"	true	false	true	true
+"::"	true	true	true	true
+"Z:"	true	true	true	true
+"aZ"	true	true	true	true
+"-Z"	false	false	false	false
+".Z"	true	false	true	true
+"/Z"	false	false	true	true
+"\\Z"	false	false	true	true
+" Z"	false	false	true	true
+"\U00000009Z"	false	false	true	true
+"\U0000000dZ"	false	false	true	true
+"\U0000000aZ"	false	false	true	true
+"\U00000000Z"	false	false	true	true
+"\U0000001fZ"	true	false	true	true
+"\U0000007fZ"	true	false	true	true
+":Z"	true	true	true	true
+"ZZ"	true	true	true	true
+"aaa"	true	true	true	true
+"-aa"	false	false	false	false
+".aa"	true	false	true	true
+"/aa"	false	false	true	true
+"\\aa"	false	false	true	true
+" aa"	false	false	true	true
+"\U00000009aa"	false	false	true	true
+"\U0000000daa"	false	false	true	true
+"\U0000000aaa"	false	false	true	true
+"\U00000000aa"	false	false	true	true
+"\U0000001faa"	true	false	true	true
+"\U0000007faa"	true	false	true	true
+":aa"	true	true	true	true
+"Zaa"	true	true	true	true
+"a-a"	true	true	true	true
+"--a"	false	false	false	false
+".-a"	true	false	true	true
+"/-a"	false	false	true	true
+"\\-a"	false	false	true	true
+" -a"	false	false	true	true
+"\U00000009-a"	false	false	true	true
+"\U0000000d-a"	false	false	true	true
+"\U0000000a-a"	false	false	true	true
+"\U00000000-a"	false	false	true	true
+"\U0000001f-a"	true	false	true	true
+"\U0000007f-a"	true	false	true	true
+":-a"	true	true	true	true
+"Z-a"	true	true	true	true
+"a.a"	true	false	true	true
+"-.a"	false	false	false	false
+"..a"	true	false	true	false
+"/.a"	false	false	true	true
+"\\.a"	false	false	true	true
+" .a"	false	false	true	true
+"\U00000009.a"	false	false	true	true
+"\U0000000d.a"	false	false	true	true
+"\U0000000a.a"	false	false	true	true
+"\U00000000.a"	false	false	true	true
+"\U0000001f.a"	true	false	true	true
+"\U0000007f.a"	true	false	true	true
+":.a"	true	false	true	true
+"Z.a"	true	false	true	true
+"a/a"	false	false	true	true
+"-/a"	false	false	false	false
+"./a"	false	false	true	true
+"//a"	false	false	true	true
+"\\/a"	false	false	true	true
+" /a"	false	false	true	true
+"\U00000009/a"	false	false	true	true
+"\U0000000d/a"	false	false	true	true
+"\U0000000a/a"	false	false	true	true
+"\U00000000/a"	false	false	true	true
+"\U0000001f/a"	false	false	true	true
+"\U0000007f/a"	false	false	true	true
+":/a"	false	false	true	true
+"Z/a"	false	false	true	true
+"a\\a"	false	false	true	true
+"-\\a"	false	false	false	false
+".\\a"	false	false	true	true
+"/\\a"	false	false	true	true
+"\\\\a"	false	false	true	true
+" \\a"	false	false	true	true
+"\U00000009\\a"	false	false	true	true
+"\U0000000d\\a"	false	false	true	true
+"\U0000000a\\a"	false	false	true	true
+"\U00000000\\a"	false	false	true	true
+"\U0000001f\\a"	false	false	true	true
+"\U0000007f\\a"	false	false	true	true
+":\\a"	false	false	true	true
+"Z\\a"	false	false	true	true
+"a a"	false	false	true	true
+"- a"	false	false	false	false
+". a"	false	false	true	true
+"/ a"	false	false	true	true
+"\\ a"	false	false	true	true
+"  a"	false	false	true	true
+"\U00000009 a"	false	false	true	true
+"\U0000000d a"	false	false	true	true
+"\U0000000a a"	false	false	true	true
+"\U00000000 a"	false	false	true	true
+"\U0000001f a"	false	false	true	true
+"\U0000007f a"	false	false	true	true
+": a"	false	false	true	true
+"Z a"	false	false	true	true
+"a\U00000009a"	false	false	true	true
+"-\U00000009a"	false	false	false	false
+".\U00000009a"	false	false	true	true
+"/\U00000009a"	false	false	true	true
+"\\\U00000009a"	false	false	true	true
+" \U00000009a"	false	false	true	true
+"\U00000009\U00000009a"	false	false	true	true
+"\U0000000d\U00000009a"	false	false	true	true
+"\U0000000a\U00000009a"	false	false	true	true
+"\U00000000\U00000009a"	false	false	true	true
+"\U0000001f\U00000009a"	false	false	true	true
+"\U0000007f\U00000009a"	false	false	true	true
+":\U00000009a"	false	false	true	true
+"Z\U00000009a"	false	false	true	true
+"a\U0000000da"	false	false	true	true
+"-\U0000000da"	false	false	false	false
+".\U0000000da"	false	false	true	true
+"/\U0000000da"	false	false	true	true
+"\\\U0000000da"	false	false	true	true
+" \U0000000da"	false	false	true	true
+"\U00000009\U0000000da"	false	false	true	true
+"\U0000000d\U0000000da"	false	false	true	true
+"\U0000000a\U0000000da"	false	false	true	true
+"\U00000000\U0000000da"	false	false	true	true
+"\U0000001f\U0000000da"	false	false	true	true
+"\U0000007f\U0000000da"	false	false	true	true
+":\U0000000da"	false	false	true	true
+"Z\U0000000da"	false	false	true	true
+"a\U0000000aa"	false	false	true	true
+"-\U0000000aa"	false	false	false	false
+".\U0000000aa"	false	false	true	true
+"/\U0000000aa"	false	false	true	true
+"\\\U0000000aa"	false	false	true	true
+" \U0000000aa"	false	false	true	true
+"\U00000009\U0000000aa"	false	false	true	true
+"\U0000000d\U0000000aa"	false	false	true	true
+"\U0000000a\U0000000aa"	false	false	true	true
+"\U00000000\U0000000aa"	false	false	true	true
+"\U0000001f\U0000000aa"	false	false	true	true
+"\U0000007f\U0000000aa"	false	false	true	true
+":\U0000000aa"	false	false	true	true
+"Z\U0000000aa"	false	false	true	true
+"a\U00000000a"	false	false	true	true
+"-\U00000000a"	false	false	false	false
+".\U00000000a"	false	false	true	true
+"/\U00000000a"	false	false	true	true
+"\\\U00000000a"	false	false	true	true
+" \U00000000a"	false	false	true	true
+"\U00000009\U00000000a"	false	false	true	true
+"\U0000000d\U00000000a"	false	false	true	true
+"\U0000000a\U00000000a"	false	false	true	true
+"\U00000000\U00000000a"	false	false	true	true
+"\U0000001f\U00000000a"	false	false	true	true
+"\U0000007f\U00000000a"	false	false	true	true
+":\U00000000a"	false	false	true	true
+"Z\U00000000a"	false	false	true	true
+"a\U0000001fa"	true	false	true	true
+"-\U0000001fa"	false	false	false	false
+".\U0000001fa"	true	false	true	true
+"/\U0000001fa"	false	false	true	true
+"\\\U0000001fa"	false	false	true	true
+" \U0000001fa"	false	false	true	true
+"\U00000009\U0000001fa"	false	false	true	true
+"\U0000000d\U0000001fa"	false	false	true	true
+"\U0000000a\U0000001fa"	false	false	true	true
+"\U00000000\U0000001fa"	false	false	true	true
+"\U0000001f\U0000001fa"	true	false	true	true
+"\U0000007f\U0000001fa"	true	false	true	true
+":\U0000001fa"	true	false	true	true
+"Z\U0000001fa"	true	false	true	true
+"a\U0000007fa"	true	false	true	true
+"-\U0000007fa"	false	false	false	false
+".\U0000007fa"	true	false	true	true
+"/\U0000007fa"	false	false	true	true
+"\\\U0000007fa"	false	false	true	true
+" \U0000007fa"	false	false	true	true
+"\U00000009\U0000007fa"	false	false	true	true
+"\U0000000d\U0000007fa"	false	false	true	true
+"\U0000000a\U0000007fa"	false	false	true	true
+"\U00000000\U0000007fa"	false	false	true	true
+"\U0000001f\U0000007fa"	true	false	true	true
+"\U0000007f\U0000007fa"	true	false	true	true
+":\U0000007fa"	true	false	true	true
+"Z\U0000007fa"	true	false	true	true
+"a:a"	true	true	true	true
+"-:a"	false	false	false	false
+".:a"	true	false	true	true
+"/:a"	false	false	true	true
+"\\:a"	false	false	true	true
+" :a"	false	false	true	true
+"\U00000009:a"	false	false	true	true
+"\U0000000d:a"	false	false	true	true
+"\U0000000a:a"	false	false	true	true
+"\U00000000:a"	false	false	true	true
+"\U0000001f:a"	true	false	true	true
+"\U0000007f:a"	true	false	true	true
+"::a"	true	true	true	true
+"Z:a"	true	true	true	true
+"aZa"	true	true	true	true
+"-Za"	false	false	false	false
+".Za"	true	false	true	true
+"/Za"	false	false	true	true
+"\\Za"	false	false	true	true
+" Za"	false	false	true	true
+"\U00000009Za"	false	false	true	true
+"\U0000000dZa"	false	false	true	true
+"\U0000000aZa"	false	false	true	true
+"\U00000000Za"	false	false	true	true
+"\U0000001fZa"	true	false	true	true
+"\U0000007fZa"	true	false	true	true
+":Za"	true	true	true	true
+"ZZa"	true	true	true	true
+"aa-"	true	true	true	true
+"-a-"	false	false	false	false
+".a-"	true	false	true	true
+"/a-"	false	false	true	true
+"\\a-"	false	false	true	true
+" a-"	false	false	true	true
+"\U00000009a-"	false	false	true	true
+"\U0000000da-"	false	false	true	true
+"\U0000000aa-"	false	false	true	true
+"\U00000000a-"	false	false	true	true
+"\U0000001fa-"	true	false	true	true
+"\U0000007fa-"	true	false	true	true
+":a-"	true	true	true	true
+"Za-"	true	true	true	true
+"a--"	true	true	true	true
+"---"	false	false	false	false
+".--"	true	false	true	true
+"/--"	false	false	true	true
+"\\--"	false	false	true	true
+" --"	false	false	true	true
+"\U00000009--"	false	false	true	true
+"\U0000000d--"	false	false	true	true
+"\U0000000a--"	false	false	true	true
+"\U00000000--"	false	false	true	true
+"\U0000001f--"	true	false	true	true
+"\U0000007f--"	true	false	true	true
+":--"	true	true	true	true
+"Z--"	true	true	true	true
+"a.-"	true	false	true	true
+"-.-"	false	false	false	false
+"..-"	true	false	true	false
+"/.-"	false	false	true	true
+"\\.-"	false	false	true	true
+" .-"	false	false	true	true
+"\U00000009.-"	false	false	true	true
+"\U0000000d.-"	false	false	true	true
+"\U0000000a.-"	false	false	true	true
+"\U00000000.-"	false	false	true	true
+"\U0000001f.-"	true	false	true	true
+"\U0000007f.-"	true	false	true	true
+":.-"	true	false	true	true
+"Z.-"	true	false	true	true
+"a/-"	false	false	true	true
+"-/-"	false	false	false	false
+"./-"	false	false	true	true
+"//-"	false	false	true	true
+"\\/-"	false	false	true	true
+" /-"	false	false	true	true
+"\U00000009/-"	false	false	true	true
+"\U0000000d/-"	false	false	true	true
+"\U0000000a/-"	false	false	true	true
+"\U00000000/-"	false	false	true	true
+"\U0000001f/-"	false	false	true	true
+"\U0000007f/-"	false	false	true	true
+":/-"	false	false	true	true
+"Z/-"	false	false	true	true
+"a\\-"	false	false	true	true
+"-\\-"	false	false	false	false
+".\\-"	false	false	true	true
+"/\\-"	false	false	true	true
+"\\\\-"	false	false	true	true
+" \\-"	false	false	true	true
+"\U00000009\\-"	false	false	true	true
+"\U0000000d\\-"	false	false	true	true
+"\U0000000a\\-"	false	false	true	true
+"\U00000000\\-"	false	false	true	true
+"\U0000001f\\-"	false	false	true	true
+"\U0000007f\\-"	false	false	true	true
+":\\-"	false	false	true	true
+"Z\\-"	false	false	true	true
+"a -"	false	false	true	true
+"- -"	false	false	false	false
+". -"	false	false	true	true
+"/ -"	false	false	true	true
+"\\ -"	false	false	true	true
+"  -"	false	false	true	true
+"\U00000009 -"	false	false	true	true
+"\U0000000d -"	false	false	true	true
+"\U0000000a -"	false	false	true	true
+"\U00000000 -"	false	false	true	true
+"\U0000001f -"	false	false	true	true
+"\U0000007f -"	false	false	true	true
+": -"	false	false	true	true
+"Z -"	false	false	true	true
+"a\U00000009-"	false	false	true	true
+"-\U00000009-"	false	false	false	false
+".\U00000009-"	false	false	true	true
+"/\U00000009-"	false	false	true	true
+"\\\U00000009-"	false	false	true	true
+" \U00000009-"	false	false	true	true
+"\U00000009\U00000009-"	false	false	true	true
+"\U0000000d\U00000009-"	false	false	true	true
+"\U0000000a\U00000009-"	false	false	true	true
+"\U00000000\U00000009-"	false	false	true	true
+"\U0000001f\U00000009-"	false	false	true	true
+"\U0000007f\U00000009-"	false	false	true	true
+":\U00000009-"	false	false	true	true
+"Z\U00000009-"	false	false	true	true
+"a\U0000000d-"	false	false	true	true
+"-\U0000000d-"	false	false	false	false
+".\U0000000d-"	false	false	true	true
+"/\U0000000d-"	false	false	true	true
+"\\\U0000000d-"	false	false	true	true
+" \U0000000d-"	false	false	true	true
+"\U00000009\U0000000d-"	false	false	true	true
+"\U0000000d\U0000000d-"	false	false	true	true
+"\U0000000a\U0000000d-"	false	false	true	true
+"\U00000000\U0000000d-"	false	false	true	true
+"\U0000001f\U0000000d-"	false	false	true	true
+"\U0000007f\U0000000d-"	false	false	true	true
+":\U0000000d-"	false	false	true	true
+"Z\U0000000d-"	false	false	true	true
+"a\U0000000a-"	false	false	true	true
+"-\U0000000a-"	false	false	false	false
+".\U0000000a-"	false	false	true	true
+"/\U0000000a-"	false	false	true	true
+"\\\U0000000a-"	false	false	true	true
+" \U0000000a-"	false	false	true	true
+"\U00000009\U0000000a-"	false	false	true	true
+"\U0000000d\U0000000a-"	false	false	true	true
+"\U0000000a\U0000000a-"	false	false	true	true
+"\U00000000\U0000000a-"	false	false	true	true
+"\U0000001f\U0000000a-"	false	false	true	true
+"\U0000007f\U0000000a-"	false	false	true	true
+":\U0000000a-"	false	false	true	true
+"Z\U0000000a-"	false	false	true	true
+"a\U00000000-"	false	false	true	true
+"-\U00000000-"	false	false	false	false
+".\U00000000-"	false	false	true	true
+"/\U00000000-"	false	false	true	true
+"\\\U00000000-"	false	false	true	true
+" \U00000000-"	false	false	true	true
+"\U00000009\U00000000-"	false	false	true	true
+"\U0000000d\U00000000-"	false	false	true	true
+"\U0000000a\U00000000-"	false	false	true	true
+"\U00000000\U00000000-"	false	false	true	true
+"\U0000001f\U00000000-"	false	false	true	true
+"\U0000007f\U00000000-"	false	false	true	true
+":\U00000000-"	false	false	true	true
+"Z\U00000000-"	false	false	true	true
+"a\U0000001f-"	true	false	true	true
+"-\U0000001f-"	false	false	false	false
+".\U0000001f-"	true	false	true	true
+"/\U0000001f-"	false	false	true	true
+"\\\U0000001f-"	false	false	true	true
+" \U0000001f-"	false	false	true	true
+"\U00000009\U0000001f-"	false	false	true	true
+"\U0000000d\U0000001f-"	false	false	true	true
+"\U0000000a\U0000001f-"	false	false	true	true
+"\U00000000\U0000001f-"	false	false	true	true
+"\U0000001f\U0000001f-"	true	false	true	true
+"\U0000007f\U0000001f-"	true	false	true	true
+":\U0000001f-"	true	false	true	true
+"Z\U0000001f-"	true	false	true	true
+"a\U0000007f-"	true	false	true	true
+"-\U0000007f-"	false	false	false	false
+".\U0000007f-"	true	false	true	true
+"/\U0000007f-"	false	false	true	true
+"\\\U0000007f-"	false	false	true	true
+" \U0000007f-"	false	false	true	true
+"\U00000009\U0000007f-"	false	false	true	true
+"\U0000000d\U0000007f-"	false	false	true	true
+"\U0000000a\U0000007f-"	false	false	true	true
+"\U00000000\U0000007f-"	false	false	true	true
+"\U0000001f\U0000007f-"	true	false	true	true
+"\U0000007f\U0000007f-"	true	false	true	true
+":\U0000007f-"	true	false	true	true
+"Z\U0000007f-"	true	false	true	true
+"a:-"	true	true	true	true
+"-:-"	false	false	false	false
+".:-"	true	false	true	true
+"/:-"	false	false	true	true
+"\\:-"	false	false	true	true
+" :-"	false	false	true	true
+"\U00000009:-"	false	false	true	true
+"\U0000000d:-"	false	false	true	true
+"\U0000000a:-"	false	false	true	true
+"\U00000000:-"	false	false	true	true
+"\U0000001f:-"	true	false	true	true
+"\U0000007f:-"	true	false	true	true
+"::-"	true	true	true	true
+"Z:-"	true	true	true	true
+"aZ-"	true	true	true	true
+"-Z-"	false	false	false	false
+".Z-"	true	false	true	true
+"/Z-"	false	false	true	true
+"\\Z-"	false	false	true	true
+" Z-"	false	false	true	true
+"\U00000009Z-"	false	false	true	true
+"\U0000000dZ-"	false	false	true	true
+"\U0000000aZ-"	false	false	true	true
+"\U00000000Z-"	false	false	true	true
+"\U0000001fZ-"	true	false	true	true
+"\U0000007fZ-"	true	false	true	true
+":Z-"	true	true	true	true
+"ZZ-"	true	true	true	true
+"aa."	true	false	true	true
+"-a."	false	false	false	false
+".a."	true	false	true	true
+"/a."	false	false	true	true
+"\\a."	false	false	true	true
+" a."	false	false	true	true
+"\U00000009a."	false	false	true	true
+"\U0000000da."	false	false	true	true
+"\U0000000aa."	false	false	true	true
+"\U00000000a."	false	false	true	true
+"\U0000001fa."	true	false	true	true
+"\U0000007fa."	true	false	true	true
+":a."	true	false	true	true
+"Za."	true	false	true	true
+"a-."	true	false	true	true
+"--."	false	false	false	false
+".-."	true	false	true	true
+"/-."	false	false	true	true
+"\\-."	false	false	true	true
+" -."	false	false	true	true
+"\U00000009-."	false	false	true	true
+"\U0000000d-."	false	false	true	true
+"\U0000000a-."	false	false	true	true
+"\U00000000-."	false	false	true	true
+"\U0000001f-."	true	false	true	true
+"\U0000007f-."	true	false	true	true
+":-."	true	false	true	true
+"Z-."	true	false	true	true
+"a.."	true	false	true	false
+"-.."	false	false	false	false
+"..."	true	false	true	false
+"/.."	false	false	true	false
+"\\.."	false	false	true	false
+" .."	false	false	true	false
+"\U00000009.."	false	false	true	false
+"\U0000000d.."	false	false	true	false
+"\U0000000a.."	false	false	true	false
+"\U00000000.."	false	false	true	false
+"\U0000001f.."	true	false	true	false
+"\U0000007f.."	true	false	true	false
+":.."	true	false	true	false
+"Z.."	true	false	true	false
+"a/."	false	false	true	true
+"-/."	false	false	false	false
+"./."	false	false	true	true
+"//."	false	false	true	true
+"\\/."	false	false	true	true
+" /."	false	false	true	true
+"\U00000009/."	false	false	true	true
+"\U0000000d/."	false	false	true	true
+"\U0000000a/."	false	false	true	true
+"\U00000000/."	false	false	true	true
+"\U0000001f/."	false	false	true	true
+"\U0000007f/."	false	false	true	true
+":/."	false	false	true	true
+"Z/."	false	false	true	true
+"a\\."	false	false	true	true
+"-\\."	false	false	false	false
+".\\."	false	false	true	true
+"/\\."	false	false	true	true
+"\\\\."	false	false	true	true
+" \\."	false	false	true	true
+"\U00000009\\."	false	false	true	true
+"\U0000000d\\."	false	false	true	true
+"\U0000000a\\."	false	false	true	true
+"\U00000000\\."	false	false	true	true
+"\U0000001f\\."	false	false	true	true
+"\U0000007f\\."	false	false	true	true
+":\\."	false	false	true	true
+"Z\\."	false	false	true	true
+"a ."	false	false	true	true
+"- ."	false	false	false	false
+". ."	false	false	true	true
+"/ ."	false	false	true	true
+"\\ ."	false	false	true	true
+"  ."	false	false	true	true
+"\U00000009 ."	false	false	true	true
+"\U0000000d ."	false	false	true	true
+"\U0000000a ."	false	false	true	true
+"\U00000000 ."	false	false	true	true
+"\U0000001f ."	false	false	true	true
+"\U0000007f ."	false	false	true	true
+": ."	false	false	true	true
+"Z ."	false	false	true	true
+"a\U00000009."	false	false	true	true
+"-\U00000009."	false	false	false	false
+".\U00000009."	false	false	true	true
+"/\U00000009."	false	false	true	true
+"\\\U00000009."	false	false	true	true
+" \U00000009."	false	false	true	true
+"\U00000009\U00000009."	false	false	true	true
+"\U0000000d\U00000009."	false	false	true	true
+"\U0000000a\U00000009."	false	false	true	true
+"\U00000000\U00000009."	false	false	true	true
+"\U0000001f\U00000009."	false	false	true	true
+"\U0000007f\U00000009."	false	false	true	true
+":\U00000009."	false	false	true	true
+"Z\U00000009."	false	false	true	true
+"a\U0000000d."	false	false	true	true
+"-\U0000000d."	false	false	false	false
+".\U0000000d."	false	false	true	true
+"/\U0000000d."	false	false	true	true
+"\\\U0000000d."	false	false	true	true
+" \U0000000d."	false	false	true	true
+"\U00000009\U0000000d."	false	false	true	true
+"\U0000000d\U0000000d."	false	false	true	true
+"\U0000000a\U0000000d."	false	false	true	true
+"\U00000000\U0000000d."	false	false	true	true
+"\U0000001f\U0000000d."	false	false	true	true
+"\U0000007f\U0000000d."	false	false	true	true
+":\U0000000d."	false	false	true	true
+"Z\U0000000d."	false	false	true	true
+"a\U0000000a."	false	false	true	true
+"-\U0000000a."	false	false	false	false
+".\U0000000a."	false	false	true	true
+"/\U0000000a."	false	false	true	true
+"\\\U0000000a."	false	false	true	true
+" \U0000000a."	false	false	true	true
+"\U00000009\U0000000a."	false	false	true	true
+"\U0000000d\U0000000a."	false	false	true	true
+"\U0000000a\U0000000a."	false	false	true	true
+"\U00000000\U0000000a."	false	false	true	true
+"\U0000001f\U0000000a."	false	false	true	true
+"\U0000007f\U0000000a."	false	false	true	true
+":\U0000000a."	false	false	true	true
+"Z\U0000000a."	false	false	true	true
+"a\U00000000."	false	false	true	true
+"-\U00000000."	false	false	false	false
+".\U00000000."	false	false	true	true
+"/\U00000000."	false	false	true	true
+"\\\U00000000."	false	false	true	true
+" \U00000000."	false	false	true	true
+"\U00000009\U00000000."	false	false	true	true
+"\U0000000d\U00000000."	false	false	true	true
+"\U0000000a\U00000000."	false	false	true	true
+"\U00000000\U00000000."	false	false	true	true
+"\U0000001f\U00000000."	false	false	true	true
+"\U0000007f\U00000000."	false	false	true	true
+":\U00000000."	false	false	true	true
+"Z\U00000000."	false	false	true	true
+"a\U0000001f."	true	false	true	true
+"-\U0000001f."	false	false	false	false
+".\U0000001f."	true	false	true	true
+"/\U0000001f."	false	false	true	true
+"\\\U0000001f."	false	false	true	true
+" \U0000001f."	false	false	true	true
+"\U00000009\U0000001f."	false	false	true	true
+"\U0000000d\U0000001f."	false	false	true	true
+"\U0000000a\U0000001f."	false	false	true	true
+"\U00000000\U0000001f."	false	false	true	true
+"\U0000001f\U0000001f."	true	false	true	true
+"\U0000007f\U0000001f."	true	false	true	true
+":\U0000001f."	true	false	true	true
+"Z\U0000001f."	true	false	true	true
+"a\U0000007f."	true	false	true	true
+"-\U0000007f."	false	false	false	false
+".\U0000007f."	true	false	true	true
+"/\U0000007f."	false	false	true	true
+"\\\U0000007f."	false	false	true	true
+" \U0000007f."	false	false	true	true
+"\U00000009\U0000007f."	false	false	true	true
+"\U0000000d\U0000007f."	false	false	true	true
+"\U0000000a\U0000007f."	false	false	true	true
+"\U00000000\U0000007f."	false	false	true	true
+"\U0000001f\U0000007f."	true	false	true	true
+"\U0000007f\U0000007f."	true	false	true	true
+":\U0000007f."	true	false	true	true
+"Z\U0000007f."	true	false	true	true
+"a:."	true	false	true	true
+"-:."	false	false	false	false
+".:."	true	false	true	true
+"/:."	false	false	true	true
+"\\:."	false	false	true	true
+" :."	false	false	true	true
+"\U00000009:."	false	false	true	true
+"\U0000000d:."	false	false	true	true
+"\U0000000a:."	false	false	true	true
+"\U00000000:."	false	false	true	true
+"\U0000001f:."	true	false	true	true
+"\U0000007f:."	true	false	true	true
+"::."	true	false	true	true
+"Z:."	true	false	true	true
+"aZ."	true	false	true	true
+"-Z."	false	false	false	false
+".Z."	true	false	true	true
+"/Z."	false	false	true	true
+"\\Z."	false	false	true	true
+" Z."	false	false	true	true
+"\U00000009Z."	false	false	true	true
+"\U0000000dZ."	false	false	true	true
+"\U0000000aZ."	false	false	true	true
+"\U00000000Z."	false	false	true	true
+"\U0000001fZ."	true	false	true	true
+"\U0000007fZ."	true	false	true	true
+":Z."	true	false	true	true
+"ZZ."	true	false	true	true
+"aa/"	false	false	true	true
+"-a/"	false	false	false	false
+".a/"	false	false	true	true
+"/a/"	false	false	true	true
+"\\a/"	false	false	true	true
+" a/"	false	false	true	true
+"\U00000009a/"	false	false	true	true
+"\U0000000da/"	false	false	true	true
+"\U0000000aa/"	false	false	true	true
+"\U00000000a/"	false	false	true	true
+"\U0000001fa/"	false	false	true	true
+"\U0000007fa/"	false	false	true	true
+":a/"	false	false	true	true
+"Za/"	false	false	true	true
+"a-/"	false	false	true	true
+"--/"	false	false	false	false
+".-/"	false	false	true	true
+"/-/"	false	false	true	true
+"\\-/"	false	false	true	true
+" -/"	false	false	true	true
+"\U00000009-/"	false	false	true	true
+"\U0000000d-/"	false	false	true	true
+"\U0000000a-/"	false	false	true	true
+"\U00000000-/"	false	false	true	true
+"\U0000001f-/"	false	false	true	true
+"\U0000007f-/"	false	false	true	true
+":-/"	false	false	true	true
+"Z-/"	false	false	true	true
+"a./"	false	false	true	true
+"-./"	false	false	false	false
+"../"	false	false	true	false
+"/./"	false	false	true	true
+"\\./"	false	false	true	true
+" ./"	false	false	true	true
+"\U00000009./"	false	false	true	true
+"\U0000000d./"	false	false	true	true
+"\U0000000a./"	false	false	true	true
+"\U00000000./"	false	false	true	true
+"\U0000001f./"	false	false	true	true
+"\U0000007f./"	false	false	true	true
+":./"	false	false	true	true
+"Z./"	false	false	true	true
+"a//"	false	false	true	true
+"-//"	false	false	false	false
+".//"	false	false	true	true
+"///"	false	false	true	true
+"\\//"	false	false	true	true
+" //"	false	false	true	true
+"\U00000009//"	false	false	true	true
+"\U0000000d//"	false	false	true	true
+"\U0000000a//"	false	false	true	true
+"\U00000000//"	false	false	true	true
+"\U0000001f//"	false	false	true	true
+"\U0000007f//"	false	false	true	true
+"://"	false	false	true	true
+"Z//"	false	false	true	true
+"a\\/"	false	false	true	true
+"-\\/"	false	false	false	false
+".\\/"	false	false	true	true
+"/\\/"	false	false	true	true
+"\\\\/"	false	false	true	true
+" \\/"	false	false	true	true
+"\U00000009\\/"	false	false	true	true
+"\U0000000d\\/"	false	false	true	true
+"\U0000000a\\/"	false	false	true	true
+"\U00000000\\/"	false	false	true	true
+"\U0000001f\\/"	false	false	true	true
+"\U0000007f\\/"	false	false	true	true
+":\\/"	false	false	true	true
+"Z\\/"	false	false	true	true
+"a /"	false	false	true	true
+"- /"	false	false	false	false
+". /"	false	false	true	true
+"/ /"	false	false	true	true
+"\\ /"	false	false	true	true
+"  /"	false	false	true	true
+"\U00000009 /"	false	false	true	true
+"\U0000000d /"	false	false	true	true
+"\U0000000a /"	false	false	true	true
+"\U00000000 /"	false	false	true	true
+"\U0000001f /"	false	false	true	true
+"\U0000007f /"	false	false	true	true
+": /"	false	false	true	true
+"Z /"	false	false	true	true
+"a\U00000009/"	false	false	true	true
+"-\U00000009/"	false	false	false	false
+".\U00000009/"	false	false	true	true
+"/\U00000009/"	false	false	true	true
+"\\\U00000009/"	false	false	true	true
+" \U00000009/"	false	false	true	true
+"\U00000009\U00000009/"	false	false	true	true
+"\U0000000d\U00000009/"	false	false	true	true
+"\U0000000a\U00000009/"	false	false	true	true
+"\U00000000\U00000009/"	false	false	true	true
+"\U0000001f\U00000009/"	false	false	true	true
+"\U0000007f\U00000009/"	false	false	true	true
+":\U00000009/"	false	false	true	true
+"Z\U00000009/"	false	false	true	true
+"a\U0000000d/"	false	false	true	true
+"-\U0000000d/"	false	false	false	false
+".\U0000000d/"	false	false	true	true
+"/\U0000000d/"	false	false	true	true
+"\\\U0000000d/"	false	false	true	true
+" \U0000000d/"	false	false	true	true
+"\U00000009\U0000000d/"	false	false	true	true
+"\U0000000d\U0000000d/"	false	false	true	true
+"\U0000000a\U0000000d/"	false	false	true	true
+"\U00000000\U0000000d/"	false	false	true	true
+"\U0000001f\U0000000d/"	false	false	true	true
+"\U0000007f\U0000000d/"	false	false	true	true
+":\U0000000d/"	false	false	true	true
+"Z\U0000000d/"	false	false	true	true
+"a\U0000000a/"	false	false	true	true
+"-\U0000000a/"	false	false	false	false
+".\U0000000a/"	false	false	true	true
+"/\U0000000a/"	false	false	true	true
+"\\\U0000000a/"	false	false	true	true
+" \U0000000a/"	false	false	true	true
+"\U00000009\U0000000a/"	false	false	true	true
+"\U0000000d\U0000000a/"	false	false	true	true
+"\U0000000a\U0000000a/"	false	false	true	true
+"\U00000000\U0000000a/"	false	false	true	true
+"\U0000001f\U0000000a/"	false	false	true	true
+"\U0000007f\U0000000a/"	false	false	true	true
+":\U0000000a/"	false	false	true	true
+"Z\U0000000a/"	false	false	true	true
+"a\U00000000/"	false	false	true	true
+"-\U00000000/"	false	false	false	false
+".\U00000000/"	false	false	true	true
+"/\U00000000/"	false	false	true	true
+"\\\U00000000/"	false	false	true	true
+" \U00000000/"	false	false	true	true
+"\U00000009\U00000000/"	false	false	true	true
+"\U0000000d\U00000000/"	false	false	true	true
+"\U0000000a\U00000000/"	false	false	true	true
+"\U00000000\U00000000/"	false	false	true	true
+"\U0000001f\U00000000/"	false	false	true	true
+"\U0000007f\U00000000/"	false	false	true	true
+":\U00000000/"	false	false	true	true
+"Z\U00000000/"	false	false	true	true
+"a\U0000001f/"	false	false	true	true
+"-\U0000001f/"	false	false	false	false
+".\U0000001f/"	false	false	true	true
+"/\U0000001f/"	false	false	true	true
+"\\\U0000001f/"	false	false	true	true
+" \U0000001f/"	false	false	true	true
+"\U00000009\U0000001f/"	false	false	true	true
+"\U0000000d\U0000001f/"	false	false	true	true
+"\U0000000a\U0000001f/"	false	false	true	true
+"\U00000000\U0000001f/"	false	false	true	true
+"\U0000001f\U0000001f/"	false	false	true	true
+"\U0000007f\U0000001f/"	false	false	true	true
+":\U0000001f/"	false	false	true	true
+"Z\U0000001f/"	false	false	true	true
+"a\U0000007f/"	false	false	true	true
+"-\U0000007f/"	false	false	false	false
+".\U0000007f/"	false	false	true	true
+"/\U0000007f/"	false	false	true	true
+"\\\U0000007f/"	false	false	true	true
+" \U0000007f/"	false	false	true	true
+"\U00000009\U0000007f/"	false	false	true	true
+"\U0000000d\U0000007f/"	false	false	true	true
+"\U0000000a\U0000007f/"	false	false	true	true
+"\U00000000\U0000007f/"	false	false	true	true
+"\U0000001f\U0000007f/"	false	false	true	true
+"\U0000007f\U0000007f/"	false	false	true	true
+":\U0000007f/"	false	false	true	true
+"Z\U0000007f/"	false	false	true	true
+"a:/"	false	false	true	true
+"-:/"	false	false	false	false
+".:/"	false	false	true	true
+"/:/"	false	false	true	true
+"\\:/"	false	false	true	true
+" :/"	false	false	true	true
+"\U00000009:/"	false	false	true	true
+"\U0000000d:/"	false	false	true	true
+"\U0000000a:/"	false	false	true	true
+"\U00000000:/"	false	false	true	true
+"\U0000001f:/"	false	false	true	true
+"\U0000007f:/"	false	false	true	true
+"::/"	false	false	true	true
+"Z:/"	false	false	true	true
+"aZ/"	false	false	true	true
+"-Z/"	false	false	false	false
+".Z/"	false	false	true	true
+"/Z/"	false	false	true	true
+"\\Z/"	false	false	true	true
+" Z/"	false	false	true	true
+"\U00000009Z/"	false	false	true	true
+"\U0000000dZ/"	false	false	true	true
+"\U0000000aZ/"	false	false	true	true
+"\U00000000Z/"	false	false	true	true
+"\U0000001fZ/"	false	false	true	true
+"\U0000007fZ/"	false	false	true	true
+":Z/"	false	false	true	true
+"ZZ/"	false	false	true	true
+"aa\\"	false	false	true	true
+"-a\\"	false	false	false	false
+".a\\"	false	false	true	true
+"/a\\"	false	false	true	true
+"\\a\\"	false	false	true	true
+" a\\"	false	false	true	true
+"\U00000009a\\"	false	false	true	true
+"\U0000000da\\"	false	false	true	true
+"\U0000000aa\\"	false	false	true	true
+"\U00000000a\\"	false	false	true	true
+"\U0000001fa\\"	false	false	true	true
+"\U0000007fa\\"	false	false	true	true
+":a\\"	false	false	true	true
+"Za\\"	false	false	true	true
+"a-\\"	false	false	true	true
+"--\\"	false	false	false	false
+".-\\"	false	false	true	true
+"/-\\"	false	false	true	true
+"\\-\\"	false	false	true	true
+" -\\"	false	false	true	true
+"\U00000009-\\"	false	false	true	true
+"\U0000000d-\\"	false	false	true	true
+"\U0000000a-\\"	false	false	true	true
+"\U00000000-\\"	false	false	true	true
+"\U0000001f-\\"	false	false	true	true
+"\U0000007f-\\"	false	false	true	true
+":-\\"	false	false	true	true
+"Z-\\"	false	false	true	true
+"a.\\"	false	false	true	true
+"-.\\"	false	false	false	false
+"..\\"	false	false	true	false
+"/.\\"	false	false	true	true
+"\\.\\"	false	false	true	true
+" .\\"	false	false	true	true
+"\U00000009.\\"	false	false	true	true
+"\U0000000d.\\"	false	false	true	true
+"\U0000000a.\\"	false	false	true	true
+"\U00000000.\\"	false	false	true	true
+"\U0000001f.\\"	false	false	true	true
+"\U0000007f.\\"	false	false	true	true
+":.\\"	false	false	true	true
+"Z.\\"	false	false	true	true
+"a/\\"	false	false	true	true
+"-/\\"	false	false	false	false
+"./\\"	false	false	true	true
+"//\\"	false	false	true	true
+"\\/\\"	false	false	true	true
+" /\\"	false	false	true	true
+"\U00000009/\\"	false	false	true	true
+"\U0000000d/\\"	false	false	true	true
+"\U0000000a/\\"	false	false	true	true
+"\U00000000/\\"	false	false	true	true
+"\U0000001f/\\"	false	false	true	true
+"\U0000007f/\\"	false	false	true	true
+":/\\"	false	false	true	true
+"Z/\\"	false	false	true	true
+"a\\\\"	false	false	true	true
+"-\\\\"	false	false	false	false
+".\\\\"	false	false	true	true
+"/\\\\"	false	false	true	true
+"\\\\\\"	false	false	true	true
+" \\\\"	false	false	true	true
+"\U00000009\\\\"	false	false	true	true
+"\U0000000d\\\\"	false	false	true	true
+"\U0000000a\\\\"	false	false	true	true
+"\U00000000\\\\"	false	false	true	true
+"\U0000001f\\\\"	false	false	true	true
+"\U0000007f\\\\"	false	false	true	true
+":\\\\"	false	false	true	true
+"Z\\\\"	false	false	true	true
+"a \\"	false	false	true	true
+"- \\"	false	false	false	false
+". \\"	false	false	true	true
+"/ \\"	false	false	true	true
+"\\ \\"	false	false	true	true
+"  \\"	false	false	true	true
+"\U00000009 \\"	false	false	true	true
+"\U0000000d \\"	false	false	true	true
+"\U0000000a \\"	false	false	true	true
+"\U00000000 \\"	false	false	true	true
+"\U0000001f \\"	false	false	true	true
+"\U0000007f \\"	false	false	true	true
+": \\"	false	false	true	true
+"Z \\"	false	false	true	true
+"a\U00000009\\"	false	false	true	true
+"-\U00000009\\"	false	false	false	false
+".\U00000009\\"	false	false	true	true
+"/\U00000009\\"	false	false	true	true
+"\\\U00000009\\"	false	false	true	true
+" \U00000009\\"	false	false	true	true
+"\U00000009\U00000009\\"	false	false	true	true
+"\U0000000d\U00000009\\"	false	false	true	true
+"\U0000000a\U00000009\\"	false	false	true	true
+"\U00000000\U00000009\\"	false	false	true	true
+"\U0000001f\U00000009\\"	false	false	true	true
+"\U0000007f\U00000009\\"	false	false	true	true
+":\U00000009\\"	false	false	true	true
+"Z\U00000009\\"	false	false	true	true
+"a\U0000000d\\"	false	false	true	true
+"-\U0000000d\\"	false	false	false	false
+".\U0000000d\\"	false	false	true	true
+"/\U0000000d\\"	false	false	true	true
+"\\\U0000000d\\"	false	false	true	true
+" \U0000000d\\"	false	false	true	true
+"\U00000009\U0000000d\\"	false	false	true	true
+"\U0000000d\U0000000d\\"	false	false	true	true
+"\U0000000a\U0000000d\\"	false	false	true	true
+"\U00000000\U0000000d\\"	false	false	true	true
+"\U0000001f\U0000000d\\"	false	false	true	true
+"\U0000007f\U0000000d\\"	false	false	true	true
+":\U0000000d\\"	false	false	true	true
+"Z\U0000000d\\"	false	false	true	true
+"a\U0000000a\\"	false	false	true	true
+"-\U0000000a\\"	false	false	false	false
+".\U0000000a\\"	false	false	true	true
+"/\U0000000a\\"	false	false	true	true
+"\\\U0000000a\\"	false	false	true	true
+" \U0000000a\\"	false	false	true	true
+"\U00000009\U0000000a\\"	false	false	true	true
+"\U0000000d\U0000000a\\"	false	false	true	true
+"\U0000000a\U0000000a\\"	false	false	true	true
+"\U00000000\U0000000a\\"	false	false	true	true
+"\U0000001f\U0000000a\\"	false	false	true	true
+"\U0000007f\U0000000a\\"	false	false	true	true
+":\U0000000a\\"	false	false	true	true
+"Z\U0000000a\\"	false	false	true	true
+"a\U00000000\\"	false	false	true	true
+"-\U00000000\\"	false	false	false	false
+".\U00000000\\"	false	false	true	true
+"/\U00000000\\"	false	false	true	true
+"\\\U00000000\\"	false	false	true	true
+" \U00000000\\"	false	false	true	true
+"\U00000009\U00000000\\"	false	false	true	true
+"\U0000000d\U00000000\\"	false	false	true	true
+"\U0000000a\U00000000\\"	false	false	true	true
+"\U00000000\U00000000\\"	false	false	true	true
+"\U0000001f\U00000000\\"	false	false	true	true
+"\U0000007f\U00000000\\"	false	false	true	true
+":\U00000000\\"	false	false	true	true
+"Z\U00000000\\"	false	false	true	true
+"a\U0000001f\\"	false	false	true	true
+"-\U0000001f\\"	false	false	false	false
+".\U0000001f\\"	false	false	true	true
+"/\U0000001f\\"	false	false	true	true
+"\\\U0000001f\\"	false	false	true	true
+" \U0000001f\\"	false	false	true	true
+"\U00000009\U0000001f\\"	false	false	true	true
+"\U0000000d\U0000001f\\"	false	false	true	true
+"\U0000000a\U0000001f\\"	false	false	true	true
+"\U00000000\U0000001f\\"	false	false	true	true
+"\U0000001f\U0000001f\\"	false	false	true	true
+"\U0000007f\U0000001f\\"	false	false	true	true
+":\U0000001f\\"	false	false	true	true
+"Z\U0000001f\\"	false	false	true	true
+"a\U0000007f\\"	false	false	true	true
+"-\U0000007f\\"	false	false	false	false
+".\U0000007f\\"	false	false	true	true
+"/\U0000007f\\"	false	false	true	true
+"\\\U0000007f\\"	false	false	true	true
+" \U0000007f\\"	false	false	true	true
+"\U00000009\U0000007f\\"	false	false	true	true
+"\U0000000d\U0000007f\\"	false	false	true	true
+"\U0000000a\U0000007f\\"	false	false	true	true
+"\U00000000\U0000007f\\"	false	false	true	true
+"\U0000001f\U0000007f\\"	false	false	true	true
+"\U0000007f\U0000007f\\"	false	false	true	true
+":\U0000007f\\"	false	false	true	true
+"Z\U0000007f\\"	false	false	true	true
+"a:\\"	false	false	true	true
+"-:\\"	false	false	false	false
+".:\\"	false	false	true	true
+"/:\\"	false	false	true	true
+"\\:\\"	false	false	true	true
+" :\\"	false	false	true	true
+"\U00000009:\\"	false	false	true	true
+"\U0000000d:\\"	false	false	true	true
+"\U0000000a:\\"	false	false	true	true
+"\U00000000:\\"	false	false	true	true
+"\U0000001f:\\"	false	false	true	true
+"\U0000007f:\\"	false	false	true	true
+"::\\"	false	false	true	true
+"Z:\\"	false	false	true	true
+"aZ\\"	false	false	true	true
+"-Z\\"	false	false	false	false
+".Z\\"	false	false	true	true
+"/Z\\"	false	false	true	true
+"\\Z\\"	false	false	true	true
+" Z\\"	false	false	true	true
+"\U00000009Z\\"	false	false	true	true
+"\U0000000dZ\\"	false	false	true	true
+"\U0000000aZ\\"	false	false	true	true
+"\U00000000Z\\"	false	false	true	true
+"\U0000001fZ\\"	false	false	true	true
+"\U0000007fZ\\"	false	false	true	true
+":Z\\"	false	false	true	true
+"ZZ\\"	false	false	true	true
+"aa "	false	false	true	true
+"-a "	false	false	false	false
+".a "	false	false	true	true
+"/a "	false	false	true	true
+"\\a "	false	false	true	true
+" a "	false	false	true	true
+"\U00000009a "	false	false	true	true
+"\U0000000da "	false	false	true	true
+"\U0000000aa "	false	false	true	true
+"\U00000000a "	false	false	true	true
+"\U0000001fa "	false	false	true	true
+"\U0000007fa "	false	false	true	true
+":a "	false	false	true	true
+"Za "	false	false	true	true
+"a- "	false	false	true	true
+"-- "	false	false	false	false
+".- "	false	false	true	true
+"/- "	false	false	true	true
+"\\- "	false	false	true	true
+" - "	false	false	true	true
+"\U00000009- "	false	false	true	true
+"\U0000000d- "	false	false	true	true
+"\U0000000a- "	false	false	true	true
+"\U00000000- "	false	false	true	true
+"\U0000001f- "	false	false	true	true
+"\U0000007f- "	false	false	true	true
+":- "	false	false	true	true
+"Z- "	false	false	true	true
+"a. "	false	false	true	true
+"-. "	false	false	false	false
+".. "	false	false	true	false
+"/. "	false	false	true	true
+"\\. "	false	false	true	true
+" . "	false	false	true	true
+"\U00000009. "	false	false	true	true
+"\U0000000d. "	false	false	true	true
+"\U0000000a. "	false	false	true	true
+"\U00000000. "	false	false	true	true
+"\U0000001f. "	false	false	true	true
+"\U0000007f. "	false	false	true	true
+":. "	false	false	true	true
+"Z. "	false	false	true	true
+"a/ "	false	false	true	true
+"-/ "	false	false	false	false
+"./ "	false	false	true	true
+"// "	false	false	true	true
+"\\/ "	false	false	true	true
+" / "	false	false	true	true
+"\U00000009/ "	false	false	true	true
+"\U0000000d/ "	false	false	true	true
+"\U0000000a/ "	false	false	true	true
+"\U00000000/ "	false	false	true	true
+"\U0000001f/ "	false	false	true	true
+"\U0000007f/ "	false	false	true	true
+":/ "	false	false	true	true
+"Z/ "	false	false	true	true
+"a\\ "	false	false	true	true
+"-\\ "	false	false	false	false
+".\\ "	false	false	true	true
+"/\\ "	false	false	true	true
+"\\\\ "	false	false	true	true
+" \\ "	false	false	true	true
+"\U00000009\\ "	false	false	true	true
+"\U0000000d\\ "	false	false	true	true
+"\U0000000a\\ "	false	false	true	true
+"\U00000000\\ "	false	false	true	true
+"\U0000001f\\ "	false	false	true	true
+"\U0000007f\\ "	false	false	true	true
+":\\ "	false	false	true	true
+"Z\\ "	false	false	true	true
+"a  "	false	false	true	true
+"-  "	false	false	false	false
+".  "	false	false	true	true
+"/  "	false	false	true	true
+"\\  "	false	false	true	true
+"   "	false	false	true	true
+"\U00000009  "	false	false	true	true
+"\U0000000d  "	false	false	true	true
+"\U0000000a  "	false	false	true	true
+"\U00000000  "	false	false	true	true
+"\U0000001f  "	false	false	true	true
+"\U0000007f  "	false	false	true	true
+":  "	false	false	true	true
+"Z  "	false	false	true	true
+"a\U00000009 "	false	false	true	true
+"-\U00000009 "	false	false	false	false
+".\U00000009 "	false	false	true	true
+"/\U00000009 "	false	false	true	true
+"\\\U00000009 "	false	false	true	true
+" \U00000009 "	false	false	true	true
+"\U00000009\U00000009 "	false	false	true	true
+"\U0000000d\U00000009 "	false	false	true	true
+"\U0000000a\U00000009 "	false	false	true	true
+"\U00000000\U00000009 "	false	false	true	true
+"\U0000001f\U00000009 "	false	false	true	true
+"\U0000007f\U00000009 "	false	false	true	true
+":\U00000009 "	false	false	true	true
+"Z\U00000009 "	false	false	true	true
+"a\U0000000d "	false	false	true	true
+"-\U0000000d "	false	false	false	false
+".\U0000000d "	false	false	true	true
+"/\U0000000d "	false	false	true	true
+"\\\U0000000d "	false	false	true	true
+" \U0000000d "	false	false	true	true
+"\U00000009\U0000000d "	false	false	true	true
+"\U0000000d\U0000000d "	false	false	true	true
+"\U0000000a\U0000000d "	false	false	true	true
+"\U00000000\U0000000d "	false	false	true	true
+"\U0000001f\U0000000d "	false	false	true	true
+"\U0000007f\U0000000d "	false	false	true	true
+":\U0000000d "	false	false	true	true
+"Z\U0000000d "	false	false	true	true
+"a\U0000000a "	false	false	true	true
+"-\U0000000a "	false	false	false	false
+".\U0000000a "	false	false	true	true
+"/\U0000000a "	false	false	true	true
+"\\\U0000000a "	false	false	true	true
+" \U0000000a "	false	false	true	true
+"\U00000009\U0000000a "	false	false	true	true
+"\U0000000d\U0000000a "	false	false	true	true
+"\U0000000a\U0000000a "	false	false	true	true
+"\U00000000\U0000000a "	false	false	true	true
+"\U0000001f\U0000000a "	false	false	true	true
+"\U0000007f\U0000000a "	false	false	true	true
+":\U0000000a "	false	false	true	true
+"Z\U0000000a "	false	false	true	true
+"a\U00000000 "	false	false	true	true
+"-\U00000000 "	false	false	false	false
+".\U00000000 "	false	false	true	true
+"/\U00000000 "	false	false	true	true
+"\\\U00000000 "	false	false	true	true
+" \U00000000 "	false	false	true	true
+"\U00000009\U00000000 "	false	false	true	true
+"\U0000000d\U00000000 "	false	false	true	true
+"\U0000000a\U00000000 "	false	false	true	true
+"\U00000000\U00000000 "	false	false	true	true
+"\U0000001f\U00000000 "	false	false	true	true
+"\U0000007f\U00000000 "	false	false	true	true
+":\U00000000 "	false	false	true	true
+"Z\U00000000 "	false	false	true	true
+"a\U0000001f "	false	false	true	true
+"-\U0000001f "	false	false	false	false
+".\U0000001f "	false	false	true	true
+"/\U0000001f "	false	false	true	true
+"\\\U0000001f "	false	false	true	true
+" \U0000001f "	false	false	true	true
+"\U00000009\U0000001f "	false	false	true	true
+"\U0000000d\U0000001f "	false	false	true	true
+"\U0000000a\U0000001f "	false	false	true	true
+"\U00000000\U0000001f "	false	false	true	true
+"\U0000001f\U0000001f "	false	false	true	true
+"\U0000007f\U0000001f "	false	false	true	true
+":\U0000001f "	false	false	true	true
+"Z\U0000001f "	false	false	true	true
+"a\U0000007f "	false	false	true	true
+"-\U0000007f "	false	false	false	false
+".\U0000007f "	false	false	true	true
+"/\U0000007f "	false	false	true	true
+"\\\U0000007f "	false	false	true	true
+" \U0000007f "	false	false	true	true
+"\U00000009\U0000007f "	false	false	true	true
+"\U0000000d\U0000007f "	false	false	true	true
+"\U0000000a\U0000007f "	false	false	true	true
+"\U00000000\U0000007f "	false	false	true	true
+"\U0000001f\U0000007f "	false	false	true	true
+"\U0000007f\U0000007f "	false	false	true	true
+":\U0000007f "	false	false	true	true
+"Z\U0000007f "	false	false	true	true
+"a: "	false	false	true	true
+"-: "	false	false	false	false
+".: "	false	false	true	true
+"/: "	false	false	true	true
+"\\: "	false	false	true	true
+" : "	false	false	true	true
+"\U00000009: "	false	false	true	true
+"\U0000000d: "	false	false	true	true
+"\U0000000a: "	false	false	true	true
+"\U00000000: "	false	false	true	true
+"\U0000001f: "	false	false	true	true
+"\U0000007f: "	false	false	true	true
+":: "	false	false	true	true
+"Z: "	false	false	true	true
+"aZ "	false	false	true	true
+"-Z "	false	false	false	false
+".Z "	false	false	true	true
+"/Z "	false	false	true	true
+"\\Z "	false	false	true	true
+" Z "	false	false	true	true
+"\U00000009Z "	false	false	true	true
+"\U0000000dZ "	false	false	true	true
+"\U0000000aZ "	false	false	true	true
+"\U00000000Z "	false	false	true	true
+"\U0000001fZ "	false	false	true	true
+"\U0000007fZ "	false	false	true	true
+":Z "	false	false	true	true
+"ZZ "	false	false	true	true
+"aa\U00000009"	false	false	true	true
+"-a\U00000009"	false	false	false	false
+".a\U00000009"	false	false	true	true
+"/a\U00000009"	false	false	true	true
+"\\a\U00000009"	false	false	true	true
+" a\U00000009"	false	false	true	true
+"\U00000009a\U00000009"	false	false	true	true
+"\U0000000da\U00000009"	false	false	true	true
+"\U0000000aa\U00000009"	false	false	true	true
+"\U00000000a\U00000009"	false	false	true	true
+"\U0000001fa\U00000009"	false	false	true	true
+"\U0000007fa\U00000009"	false	false	true	true
+":a\U00000009"	false	false	true	true
+"Za\U00000009"	false	false	true	true
+"a-\U00000009"	false	false	true	true
+"--\U00000009"	false	false	false	false
+".-\U00000009"	false	false	true	true
+"/-\U00000009"	false	false	true	true
+"\\-\U00000009"	false	false	true	true
+" -\U00000009"	false	false	true	true
+"\U00000009-\U00000009"	false	false	true	true
+"\U0000000d-\U00000009"	false	false	true	true
+"\U0000000a-\U00000009"	false	false	true	true
+"\U00000000-\U00000009"	false	false	true	true
+"\U0000001f-\U00000009"	false	false	true	true
+"\U0000007f-\U00000009"	false	false	true	true
+":-\U00000009"	false	false	true	true
+"Z-\U00000009"	false	false	true	true
+"a.\U00000009"	false	false	true	true
+"-.\U00000009"	false	false	false	false
+"..\U00000009"	false	false	true	false
+"/.\U00000009"	false	false	true	true
+"\\.\U00000009"	false	false	true	true
+" .\U00000009"	false	false	true	true
+"\U00000009.\U00000009"	false	false	true	true
+"\U0000000d.\U00000009"	false	false	true	true
+"\U0000000a.\U00000009"	false	false	true	true
+"\U00000000.\U00000009"	false	false	true	true
+"\U0000001f.\U00000009"	false	false	true	true
+"\U0000007f.\U00000009"	false	false	true	true
+":.\U00000009"	false	false	true	true
+"Z.\U00000009"	false	false	true	true
+"a/\U00000009"	false	false	true	true
+"-/\U00000009"	false	false	false	false
+"./\U00000009"	false	false	true	true
+"//\U00000009"	false	false	true	true
+"\\/\U00000009"	false	false	true	true
+" /\U00000009"	false	false	true	true
+"\U00000009/\U00000009"	false	false	true	true
+"\U0000000d/\U00000009"	false	false	true	true
+"\U0000000a/\U00000009"	false	false	true	true
+"\U00000000/\U00000009"	false	false	true	true
+"\U0000001f/\U00000009"	false	false	true	true
+"\U0000007f/\U00000009"	false	false	true	true
+":/\U00000009"	false	false	true	true
+"Z/\U00000009"	false	false	true	true
+"a\\\U00000009"	false	false	true	true
+"-\\\U00000009"	false	false	false	false
+".\\\U00000009"	false	false	true	true
+"/\\\U00000009"	false	false	true	true
+"\\\\\U00000009"	false	false	true	true
+" \\\U00000009"	false	false	true	true
+"\U00000009\\\U00000009"	false	false	true	true
+"\U0000000d\\\U00000009"	false	false	true	true
+"\U0000000a\\\U00000009"	false	false	true	true
+"\U00000000\\\U00000009"	false	false	true	true
+"\U0000001f\\\U00000009"	false	false	true	true
+"\U0000007f\\\U00000009"	false	false	true	true
+":\\\U00000009"	false	false	true	true
+"Z\\\U00000009"	false	false	true	true
+"a \U00000009"	false	false	true	true
+"- \U00000009"	false	false	false	false
+". \U00000009"	false	false	true	true
+"/ \U00000009"	false	false	true	true
+"\\ \U00000009"	false	false	true	true
+"  \U00000009"	false	false	true	true
+"\U00000009 \U00000009"	false	false	true	true
+"\U0000000d \U00000009"	false	false	true	true
+"\U0000000a \U00000009"	false	false	true	true
+"\U00000000 \U00000009"	false	false	true	true
+"\U0000001f \U00000009"	false	false	true	true
+"\U0000007f \U00000009"	false	false	true	true
+": \U00000009"	false	false	true	true
+"Z \U00000009"	false	false	true	true
+"a\U00000009\U00000009"	false	false	true	true
+"-\U00000009\U00000009"	false	false	false	false
+".\U00000009\U00000009"	false	false	true	true
+"/\U00000009\U00000009"	false	false	true	true
+"\\\U00000009\U00000009"	false	false	true	true
+" \U00000009\U00000009"	false	false	true	true
+"\U00000009\U00000009\U00000009"	false	false	true	true
+"\U0000000d\U00000009\U00000009"	false	false	true	true
+"\U0000000a\U00000009\U00000009"	false	false	true	true
+"\U00000000\U00000009\U00000009"	false	false	true	true
+"\U0000001f\U00000009\U00000009"	false	false	true	true
+"\U0000007f\U00000009\U00000009"	false	false	true	true
+":\U00000009\U00000009"	false	false	true	true
+"Z\U00000009\U00000009"	false	false	true	true
+"a\U0000000d\U00000009"	false	false	true	true
+"-\U0000000d\U00000009"	false	false	false	false
+".\U0000000d\U00000009"	false	false	true	true
+"/\U0000000d\U00000009"	false	false	true	true
+"\\\U0000000d\U00000009"	false	false	true	true
+" \U0000000d\U00000009"	false	false	true	true
+"\U00000009\U0000000d\U00000009"	false	false	true	true
+"\U0000000d\U0000000d\U00000009"	false	false	true	true
+"\U0000000a\U0000000d\U00000009"	false	false	true	true
+"\U00000000\U0000000d\U00000009"	false	false	true	true
+"\U0000001f\U0000000d\U00000009"	false	false	true	true
+"\U0000007f\U0000000d\U00000009"	false	false	true	true
+":\U0000000d\U00000009"	false	false	true	true
+"Z\U0000000d\U00000009"	false	false	true	true
+"a\U0000000a\U00000009"	false	false	true	true
+"-\U0000000a\U00000009"	false	false	false	false
+".\U0000000a\U00000009"	false	false	true	true
+"/\U0000000a\U00000009"	false	false	true	true
+"\\\U0000000a\U00000009"	false	false	true	true
+" \U0000000a\U00000009"	false	false	true	true
+"\U00000009\U0000000a\U00000009"	false	false	true	true
+"\U0000000d\U0000000a\U00000009"	false	false	true	true
+"\U0000000a\U0000000a\U00000009"	false	false	true	true
+"\U00000000\U0000000a\U00000009"	false	false	true	true
+"\U0000001f\U0000000a\U00000009"	false	false	true	true
+"\U0000007f\U0000000a\U00000009"	false	false	true	true
+":\U0000000a\U00000009"	false	false	true	true
+"Z\U0000000a\U00000009"	false	false	true	true
+"a\U00000000\U00000009"	false	false	true	true
+"-\U00000000\U00000009"	false	false	false	false
+".\U00000000\U00000009"	false	false	true	true
+"/\U00000000\U00000009"	false	false	true	true
+"\\\U00000000\U00000009"	false	false	true	true
+" \U00000000\U00000009"	false	false	true	true
+"\U00000009\U00000000\U00000009"	false	false	true	true
+"\U0000000d\U00000000\U00000009"	false	false	true	true
+"\U0000000a\U00000000\U00000009"	false	false	true	true
+"\U00000000\U00000000\U00000009"	false	false	true	true
+"\U0000001f\U00000000\U00000009"	false	false	true	true
+"\U0000007f\U00000000\U00000009"	false	false	true	true
+":\U00000000\U00000009"	false	false	true	true
+"Z\U00000000\U00000009"	false	false	true	true
+"a\U0000001f\U00000009"	false	false	true	true
+"-\U0000001f\U00000009"	false	false	false	false
+".\U0000001f\U00000009"	false	false	true	true
+"/\U0000001f\U00000009"	false	false	true	true
+"\\\U0000001f\U00000009"	false	false	true	true
+" \U0000001f\U00000009"	false	false	true	true
+"\U00000009\U0000001f\U00000009"	false	false	true	true
+"\U0000000d\U0000001f\U00000009"	false	false	true	true
+"\U0000000a\U0000001f\U00000009"	false	false	true	true
+"\U00000000\U0000001f\U00000009"	false	false	true	true
+"\U0000001f\U0000001f\U00000009"	false	false	true	true
+"\U0000007f\U0000001f\U00000009"	false	false	true	true
+":\U0000001f\U00000009"	false	false	true	true
+"Z\U0000001f\U00000009"	false	false	true	true
+"a\U0000007f\U00000009"	false	false	true	true
+"-\U0000007f\U00000009"	false	false	false	false
+".\U0000007f\U00000009"	false	false	true	true
+"/\U0000007f\U00000009"	false	false	true	true
+"\\\U0000007f\U00000009"	false	false	true	true
+" \U0000007f\U00000009"	false	false	true	true
+"\U00000009\U0000007f\U00000009"	false	false	true	true
+"\U0000000d\U0000007f\U00000009"	false	false	true	true
+"\U0000000a\U0000007f\U00000009"	false	false	true	true
+"\U00000000\U0000007f\U00000009"	false	false	true	true
+"\U0000001f\U0000007f\U00000009"	false	false	true	true
+"\U0000007f\U0000007f\U00000009"	false	false	true	true
+":\U0000007f\U00000009"	false	false	true	true
+"Z\U0000007f\U00000009"	false	false	true	true
+"a:\U00000009"	false	false	true	true
+"-:\U00000009"	false	false	false	false
+".:\U00000009"	false	false	true	true
+"/:\U00000009"	false	false	true	true
+"\\:\U00000009"	false	false	true	true
+" :\U00000009"	false	false	true	true
+"\U00000009:\U00000009"	false	false	true	true
+"\U0000000d:\U00000009"	false	false	true	true
+"\U0000000a:\U00000009"	false	false	true	true
+"\U00000000:\U00000009"	false	false	true	true
+"\U0000001f:\U00000009"	false	false	true	true
+"\U0000007f:\U00000009"	false	false	true	true
+"::\U00000009"	false	false	true	true
+"Z:\U00000009"	false	false	true	true
+"aZ\U00000009"	false	false	true	true
+"-Z\U00000009"	false	false	false	false
+".Z\U00000009"	false	false	true	true
+"/Z\U00000009"	false	false	true	true
+"\\Z\U00000009"	false	false	true	true
+" Z\U00000009"	false	false	true	true
+"\U00000009Z\U00000009"	false	false	true	true
+"\U0000000dZ\U00000009"	false	false	true	true
+"\U0000000aZ\U00000009"	false	false	true	true
+"\U00000000Z\U00000009"	false	false	true	true
+"\U0000001fZ\U00000009"	false	false	true	true
+"\U0000007fZ\U00000009"	false	false	true	true
+":Z\U00000009"	false	false	true	true
+"ZZ\U00000009"	false	false	true	true
+"aa\U0000000d"	false	false	true	true
+"-a\U0000000d"	false	false	false	false
+".a\U0000000d"	false	false	true	true
+"/a\U0000000d"	false	false	true	true
+"\\a\U0000000d"	false	false	true	true
+" a\U0000000d"	false	false	true	true
+"\U00000009a\U0000000d"	false	false	true	true
+"\U0000000da\U0000000d"	false	false	true	true
+"\U0000000aa\U0000000d"	false	false	true	true
+"\U00000000a\U0000000d"	false	false	true	true
+"\U0000001fa\U0000000d"	false	false	true	true
+"\U0000007fa\U0000000d"	false	false	true	true
+":a\U0000000d"	false	false	true	true
+"Za\U0000000d"	false	false	true	true
+"a-\U0000000d"	false	false	true	true
+"--\U0000000d"	false	false	false	false
+".-\U0000000d"	false	false	true	true
+"/-\U0000000d"	false	false	true	true
+"\\-\U0000000d"	false	false	true	true
+" -\U0000000d"	false	false	true	true
+"\U00000009-\U0000000d"	false	false	true	true
+"\U0000000d-\U0000000d"	false	false	true	true
+"\U0000000a-\U0000000d"	false	false	true	true
+"\U00000000-\U0000000d"	false	false	true	true
+"\U0000001f-\U0000000d"	false	false	true	true
+"\U0000007f-\U0000000d"	false	false	true	true
+":-\U0000000d"	false	false	true	true
+"Z-\U0000000d"	false	false	true	true
+"a.\U0000000d"	false	false	true	true
+"-.\U0000000d"	false	false	false	false
+"..\U0000000d"	false	false	true	false
+"/.\U0000000d"	false	false	true	true
+"\\.\U0000000d"	false	false	true	true
+" .\U0000000d"	false	false	true	true
+"\U00000009.\U0000000d"	false	false	true	true
+"\U0000000d.\U0000000d"	false	false	true	true
+"\U0000000a.\U0000000d"	false	false	true	true
+"\U00000000.\U0000000d"	false	false	true	true
+"\U0000001f.\U0000000d"	false	false	true	true
+"\U0000007f.\U0000000d"	false	false	true	true
+":.\U0000000d"	false	false	true	true
+"Z.\U0000000d"	false	false	true	true
+"a/\U0000000d"	false	false	true	true
+"-/\U0000000d"	false	false	false	false
+"./\U0000000d"	false	false	true	true
+"//\U0000000d"	false	false	true	true
+"\\/\U0000000d"	false	false	true	true
+" /\U0000000d"	false	false	true	true
+"\U00000009/\U0000000d"	false	false	true	true
+"\U0000000d/\U0000000d"	false	false	true	true
+"\U0000000a/\U0000000d"	false	false	true	true
+"\U00000000/\U0000000d"	false	false	true	true
+"\U0000001f/\U0000000d"	false	false	true	true
+"\U0000007f/\U0000000d"	false	false	true	true
+":/\U0000000d"	false	false	true	true
+"Z/\U0000000d"	false	false	true	true
+"a\\\U0000000d"	false	false	true	true
+"-\\\U0000000d"	false	false	false	false
+".\\\U0000000d"	false	false	true	true
+"/\\\U0000000d"	false	false	true	true
+"\\\\\U0000000d"	false	false	true	true
+" \\\U0000000d"	false	false	true	true
+"\U00000009\\\U0000000d"	false	false	true	true
+"\U0000000d\\\U0000000d"	false	false	true	true
+"\U0000000a\\\U0000000d"	false	false	true	true
+"\U00000000\\\U0000000d"	false	false	true	true
+"\U0000001f\\\U0000000d"	false	false	true	true
+"\U0000007f\\\U0000000d"	false	false	true	true
+":\\\U0000000d"	false	false	true	true
+"Z\\\U0000000d"	false	false	true	true
+"a \U0000000d"	false	false	true	true
+"- \U0000000d"	false	false	false	false
+". \U0000000d"	false	false	true	true
+"/ \U0000000d"	false	false	true	true
+"\\ \U0000000d"	false	false	true	true
+"  \U0000000d"	false	false	true	true
+"\U00000009 \U0000000d"	false	false	true	true
+"\U0000000d \U0000000d"	false	false	true	true
+"\U0000000a \U0000000d"	false	false	true	true
+"\U00000000 \U0000000d"	false	false	true	true
+"\U0000001f \U0000000d"	false	false	true	true
+"\U0000007f \U0000000d"	false	false	true	true
+": \U0000000d"	false	false	true	true
+"Z \U0000000d"	false	false	true	true
+"a\U00000009\U0000000d"	false	false	true	true
+"-\U00000009\U0000000d"	false	false	false	false
+".\U00000009\U0000000d"	false	false	true	true
+"/\U00000009\U0000000d"	false	false	true	true
+"\\\U00000009\U0000000d"	false	false	true	true
+" \U00000009\U0000000d"	false	false	true	true
+"\U00000009\U00000009\U0000000d"	false	false	true	true
+"\U0000000d\U00000009\U0000000d"	false	false	true	true
+"\U0000000a\U00000009\U0000000d"	false	false	true	true
+"\U00000000\U00000009\U0000000d"	false	false	true	true
+"\U0000001f\U00000009\U0000000d"	false	false	true	true
+"\U0000007f\U00000009\U0000000d"	false	false	true	true
+":\U00000009\U0000000d"	false	false	true	true
+"Z\U00000009\U0000000d"	false	false	true	true
+"a\U0000000d\U0000000d"	false	false	true	true
+"-\U0000000d\U0000000d"	false	false	false	false
+".\U0000000d\U0000000d"	false	false	true	true
+"/\U0000000d\U0000000d"	false	false	true	true
+"\\\U0000000d\U0000000d"	false	false	true	true
+" \U0000000d\U0000000d"	false	false	true	true
+"\U00000009\U0000000d\U0000000d"	false	false	true	true
+"\U0000000d\U0000000d\U0000000d"	false	false	true	true
+"\U0000000a\U0000000d\U0000000d"	false	false	true	true
+"\U00000000\U0000000d\U0000000d"	false	false	true	true
+"\U0000001f\U0000000d\U0000000d"	false	false	true	true
+"\U0000007f\U0000000d\U0000000d"	false	false	true	true
+":\U0000000d\U0000000d"	false	false	true	true
+"Z\U0000000d\U0000000d"	false	false	true	true
+"a\U0000000a\U0000000d"	false	false	true	true
+"-\U0000000a\U0000000d"	false	false	false	false
+".\U0000000a\U0000000d"	false	false	true	true
+"/\U0000000a\U0000000d"	false	false	true	true
+"\\\U0000000a\U0000000d"	false	false	true	true
+" \U0000000a\U0000000d"	false	false	true	true
+"\U00000009\U0000000a\U0000000d"	false	false	true	true
+"\U0000000d\U0000000a\U0000000d"	false	false	true	true
+"\U0000000a\U0000000a\U0000000d"	false	false	true	true
+"\U00000000\U0000000a\U0000000d"	false	false	true	true
+"\U0000001f\U0000000a\U0000000d"	false	false	true	true
+"\U0000007f\U0000000a\U0000000d"	false	false	true	true
+":\U0000000a\U0000000d"	false	false	true	true
+"Z\U0000000a\U0000000d"	false	false	true	true
+"a\U00000000\U0000000d"	false	false	true	true
+"-\U00000000\U0000000d"	false	false	false	false
+".\U00000000\U0000000d"	false	false	true	true
+"/\U00000000\U0000000d"	false	false	true	true
+"\\\U00000000\U0000000d"	false	false	true	true
+" \U00000000\U0000000d"	false	false	true	true
+"\U00000009\U00000000\U0000000d"	false	false	true	true
+"\U0000000d\U00000000\U0000000d"	false	false	true	true
+"\U0000000a\U00000000\U0000000d"	false	false	true	true
+"\U00000000\U00000000\U0000000d"	false	false	true	true
+"\U0000001f\U00000000\U0000000d"	false	false	true	true
+"\U0000007f\U00000000\U0000000d"	false	false	true	true
+":\U00000000\U0000000d"	false	false	true	true
+"Z\U00000000\U0000000d"	false	false	true	true
+"a\U0000001f\U0000000d"	false	false	true	true
+"-\U0000001f\U0000000d"	false	false	false	false
+".\U0000001f\U0000000d"	false	false	true	true
+"/\U0000001f\U0000000d"	false	false	true	true
+"\\\U0000001f\U0000000d"	false	false	true	true
+" \U0000001f\U0000000d"	false	false	true	true
+"\U00000009\U0000001f\U0000000d"	false	false	true	true
+"\U0000000d\U0000001f\U0000000d"	false	false	true	true
+"\U0000000a\U0000001f\U0000000d"	false	false	true	true
+"\U00000000\U0000001f\U0000000d"	false	false	true	true
+"\U0000001f\U0000001f\U0000000d"	false	false	true	true
+"\U0000007f\U0000001f\U0000000d"	false	false	true	true
+":\U0000001f\U0000000d"	false	false	true	true
+"Z\U0000001f\U0000000d"	false	false	true	true
+"a\U0000007f\U0000000d"	false	false	true	true
+"-\U0000007f\U0000000d"	false	false	false	false
+".\U0000007f\U0000000d"	false	false	true	true
+"/\U0000007f\U0000000d"	false	false	true	true
+"\\\U0000007f\U0000000d"	false	false	true	true
+" \U0000007f\U0000000d"	false	false	true	true
+"\U00000009\U0000007f\U0000000d"	false	false	true	true
+"\U0000000d\U0000007f\U0000000d"	false	false	true	true
+"\U0000000a\U0000007f\U0000000d"	false	false	true	true
+"\U00000000\U0000007f\U0000000d"	false	false	true	true
+"\U0000001f\U0000007f\U0000000d"	false	false	true	true
+"\U0000007f\U0000007f\U0000000d"	false	false	true	true
+":\U0000007f\U0000000d"	false	false	true	true
+"Z\U0000007f\U0000000d"	false	false	true	true
+"a:\U0000000d"	false	false	true	true
+"-:\U0000000d"	false	false	false	false
+".:\U0000000d"	false	false	true	true
+"/:\U0000000d"	false	false	true	true
+"\\:\U0000000d"	false	false	true	true
+" :\U0000000d"	false	false	true	true
+"\U00000009:\U0000000d"	false	false	true	true
+"\U0000000d:\U0000000d"	false	false	true	true
+"\U0000000a:\U0000000d"	false	false	true	true
+"\U00000000:\U0000000d"	false	false	true	true
+"\U0000001f:\U0000000d"	false	false	true	true
+"\U0000007f:\U0000000d"	false	false	true	true
+"::\U0000000d"	false	false	true	true
+"Z:\U0000000d"	false	false	true	true
+"aZ\U0000000d"	false	false	true	true
+"-Z\U0000000d"	false	false	false	false
+".Z\U0000000d"	false	false	true	true
+"/Z\U0000000d"	false	false	true	true
+"\\Z\U0000000d"	false	false	true	true
+" Z\U0000000d"	false	false	true	true
+"\U00000009Z\U0000000d"	false	false	true	true
+"\U0000000dZ\U0000000d"	false	false	true	true
+"\U0000000aZ\U0000000d"	false	false	true	true
+"\U00000000Z\U0000000d"	false	false	true	true
+"\U0000001fZ\U0000000d"	false	false	true	true
+"\U0000007fZ\U0000000d"	false	false	true	true
+":Z\U0000000d"	false	false	true	true
+"ZZ\U0000000d"	false	false	true	true
+"aa\U0000000a"	false	false	true	true
+"-a\U0000000a"	false	false	false	false
+".a\U0000000a"	false	false	true	true
+"/a\U0000000a"	false	false	true	true
+"\\a\U0000000a"	false	false	true	true
+" a\U0000000a"	false	false	true	true
+"\U00000009a\U0000000a"	false	false	true	true
+"\U0000000da\U0000000a"	false	false	true	true
+"\U0000000aa\U0000000a"	false	false	true	true
+"\U00000000a\U0000000a"	false	false	true	true
+"\U0000001fa\U0000000a"	false	false	true	true
+"\U0000007fa\U0000000a"	false	false	true	true
+":a\U0000000a"	false	false	true	true
+"Za\U0000000a"	false	false	true	true
+"a-\U0000000a"	false	false	true	true
+"--\U0000000a"	false	false	false	false
+".-\U0000000a"	false	false	true	true
+"/-\U0000000a"	false	false	true	true
+"\\-\U0000000a"	false	false	true	true
+" -\U0000000a"	false	false	true	true
+"\U00000009-\U0000000a"	false	false	true	true
+"\U0000000d-\U0000000a"	false	false	true	true
+"\U0000000a-\U0000000a"	false	false	true	true
+"\U00000000-\U0000000a"	false	false	true	true
+"\U0000001f-\U0000000a"	false	false	true	true
+"\U0000007f-\U0000000a"	false	false	true	true
+":-\U0000000a"	false	false	true	true
+"Z-\U0000000a"	false	false	true	true
+"a.\U0000000a"	false	false	true	true
+"-.\U0000000a"	false	false	false	false
+"..\U0000000a"	false	false	true	false
+"/.\U0000000a"	false	false	true	true
+"\\.\U0000000a"	false	false	true	true
+" .\U0000000a"	false	false	true	true
+"\U00000009.\U0000000a"	false	false	true	true
+"\U0000000d.\U0000000a"	false	false	true	true
+"\U0000000a.\U0000000a"	false	false	true	true
+"\U00000000.\U0000000a"	false	false	true	true
+"\U0000001f.\U0000000a"	false	false	true	true
+"\U0000007f.\U0000000a"	false	false	true	true
+":.\U0000000a"	false	false	true	true
+"Z.\U0000000a"	false	false	true	true
+"a/\U0000000a"	false	false	true	true
+"-/\U0000000a"	false	false	false	false
+"./\U0000000a"	false	false	true	true
+"//\U0000000a"	false	false	true	true
+"\\/\U0000000a"	false	false	true	true
+" /\U0000000a"	false	false	true	true
+"\U00000009/\U0000000a"	false	false	true	true
+"\U0000000d/\U0000000a"	false	false	true	true
+"\U0000000a/\U0000000a"	false	false	true	true
+"\U00000000/\U0000000a"	false	false	true	true
+"\U0000001f/\U0000000a"	false	false	true	true
+"\U0000007f/\U0000000a"	false	false	true	true
+":/\U0000000a"	false	false	true	true
+"Z/\U0000000a"	false	false	true	true
+"a\\\U0000000a"	false	false	true	true
+"-\\\U0000000a"	false	false	false	false
+".\\\U0000000a"	false	false	true	true
+"/\\\U0000000a"	false	false	true	true
+"\\\\\U0000000a"	false	false	true	true
+" \\\U0000000a"	false	false	true	true
+"\U00000009\\\U0000000a"	false	false	true	true
+"\U0000000d\\\U0000000a"	false	false	true	true
+"\U0000000a\\\U0000000a"	false	false	true	true
+"\U00000000\\\U0000000a"	false	false	true	true
+"\U0000001f\\\U0000000a"	false	false	true	true
+"\U0000007f\\\U0000000a"	false	false	true	true
+":\\\U0000000a"	false	false	true	true
+"Z\\\U0000000a"	false	false	true	true
+"a \U0000000a"	false	false	true	true
+"- \U0000000a"	false	false	false	false
+". \U0000000a"	false	false	true	true
+"/ \U0000000a"	false	false	true	true
+"\\ \U0000000a"	false	false	true	true
+"  \U0000000a"	false	false	true	true
+"\U00000009 \U0000000a"	false	false	true	true
+"\U0000000d \U0000000a"	false	false	true	true
+"\U0000000a \U0000000a"	false	false	true	true
+"\U00000000 \U0000000a"	false	false	true	true
+"\U0000001f \U0000000a"	false	false	true	true
+"\U0000007f \U0000000a"	false	false	true	true
+": \U0000000a"	false	false	true	true
+"Z \U0000000a"	false	false	true	true
+"a\U00000009\U0000000a"	false	false	true	true
+"-\U00000009\U0000000a"	false	false	false	false
+".\U00000009\U0000000a"	false	false	true	true
+"/\U00000009\U0000000a"	false	false	true	true
+"\\\U00000009\U0000000a"	false	false	true	true
+" \U00000009\U0000000a"	false	false	true	true
+"\U00000009\U00000009\U0000000a"	false	false	true	true
+"\U0000000d\U00000009\U0000000a"	false	false	true	true
+"\U0000000a\U00000009\U0000000a"	false	false	true	true
+"\U00000000\U00000009\U0000000a"	false	false	true	true
+"\U0000001f\U00000009\U0000000a"	false	false	true	true
+"\U0000007f\U00000009\U0000000a"	false	false	true	true
+":\U00000009\U0000000a"	false	false	true	true
+"Z\U00000009\U0000000a"	false	false	true	true
+"a\U0000000d\U0000000a"	false	false	true	true
+"-\U0000000d\U0000000a"	false	false	false	false
+".\U0000000d\U0000000a"	false	false	true	true
+"/\U0000000d\U0000000a"	false	false	true	true
+"\\\U0000000d\U0000000a"	false	false	true	true
+" \U0000000d\U0000000a"	false	false	true	true
+"\U00000009\U0000000d\U0000000a"	false	false	true	true
+"\U0000000d\U0000000d\U0000000a"	false	false	true	true
+"\U0000000a\U0000000d\U0000000a"	false	false	true	true
+"\U00000000\U0000000d\U0000000a"	false	false	true	true
+"\U0000001f\U0000000d\U0000000a"	false	false	true	true
+"\U0000007f\U0000000d\U0000000a"	false	false	true	true
+":\U0000000d\U0000000a"	false	false	true	true
+"Z\U0000000d\U0000000a"	false	false	true	true
+"a\U0000000a\U0000000a"	false	false	true	true
+"-\U0000000a\U0000000a"	false	false	false	false
+".\U0000000a\U0000000a"	false	false	true	true
+"/\U0000000a\U0000000a"	false	false	true	true
+"\\\U0000000a\U0000000a"	false	false	true	true
+" \U0000000a\U0000000a"	false	false	true	true
+"\U00000009\U0000000a\U0000000a"	false	false	true	true
+"\U0000000d\U0000000a\U0000000a"	false	false	true	true
+"\U0000000a\U0000000a\U0000000a"	false	false	true	true
+"\U00000000\U0000000a\U0000000a"	false	false	true	true
+"\U0000001f\U0000000a\U0000000a"	false	false	true	true
+"\U0000007f\U0000000a\U0000000a"	false	false	true	true
+":\U0000000a\U0000000a"	false	false	true	true
+"Z\U0000000a\U0000000a"	false	false	true	true
+"a\U00000000\U0000000a"	false	false	true	true
+"-\U00000000\U0000000a"	false	false	false	false
+".\U00000000\U0000000a"	false	false	true	true
+"/\U00000000\U0000000a"	false	false	true	true
+"\\\U00000000\U0000000a"	false	false	true	true
+" \U00000000\U0000000a"	false	false	true	true
+"\U00000009\U00000000\U0000000a"	false	false	true	true
+"\U0000000d\U00000000\U0000000a"	false	false	true	true
+"\U0000000a\U00000000\U0000000a"	false	false	true	true
+"\U00000000\U00000000\U0000000a"	false	false	true	true
+"\U0000001f\U00000000\U0000000a"	false	false	true	true
+"\U0000007f\U00000000\U0000000a"	false	false	true	true
+":\U00000000\U0000000a"	false	false	true	true
+"Z\U00000000\U0000000a"	false	false	true	true
+"a\U0000001f\U0000000a"	false	false	true	true
+"-\U0000001f\U0000000a"	false	false	false	false
+".\U0000001f\U0000000a"	false	false	true	true
+"/\U0000001f\U0000000a"	false	false	true	true
+"\\\U0000001f\U0000000a"	false	false	true	true
+" \U0000001f\U0000000a"	false	false	true	true
+"\U00000009\U0000001f\U0000000a"	false	false	true	true
+"\U0000000d\U0000001f\U0000000a"	false	false	true	true
+"\U0000000a\U0000001f\U0000000a"	false	false	true	true
+"\U00000000\U0000001f\U0000000a"	false	false	true	true
+"\U0000001f\U0000001f\U0000000a"	false	false	true	true
+"\U0000007f\U0000001f\U0000000a"	false	false	true	true
+":\U0000001f\U0000000a"	false	false	true	true
+"Z\U0000001f\U0000000a"	false	false	true	true
+"a\U0000007f\U0000000a"	false	false	true	true
+"-\U0000007f\U0000000a"	false	false	false	false
+".\U0000007f\U0000000a"	false	false	true	true
+"/\U0000007f\U0000000a"	false	false	true	true
+"\\\U0000007f\U0000000a"	false	false	true	true
+" \U0000007f\U0000000a"	false	false	true	true
+"\U00000009\U0000007f\U0000000a"	false	false	true	true
+"\U0000000d\U0000007f\U0000000a"	false	false	true	true
+"\U0000000a\U0000007f\U0000000a"	false	false	true	true
+"\U00000000\U0000007f\U0000000a"	false	false	true	true
+"\U0000001f\U0000007f\U0000000a"	false	false	true	true
+"\U0000007f\U0000007f\U0000000a"	false	false	true	true
+":\U0000007f\U0000000a"	false	false	true	true
+"Z\U0000007f\U0000000a"	false	false	true	true
+"a:\U0000000a"	false	false	true	true
+"-:\U0000000a"	false	false	false	false
+".:\U0000000a"	false	false	true	true
+"/:\U0000000a"	false	false	true	true
+"\\:\U0000000a"	false	false	true	true
+" :\U0000000a"	false	false	true	true
+"\U00000009:\U0000000a"	false	false	true	true
+"\U0000000d:\U0000000a"	false	false	true	true
+"\U0000000a:\U0000000a"	false	false	true	true
+"\U00000000:\U0000000a"	false	false	true	true
+"\U0000001f:\U0000000a"	false	false	true	true
+"\U0000007f:\U0000000a"	false	false	true	true
+"::\U0000000a"	false	false	true	true
+"Z:\U0000000a"	false	false	true	true
+"aZ\U0000000a"	false	false	true	true
+"-Z\U0000000a"	false	false	false	false
+".Z\U0000000a"	false	false	true	true
+"/Z\U0000000a"	false	false	true	true
+"\\Z\U0000000a"	false	false	true	true
+" Z\U0000000a"	false	false	true	true
+"\U00000009Z\U0000000a"	false	false	true	true
+"\U0000000dZ\U0000000a"	false	false	true	true
+"\U0000000aZ\U0000000a"	false	false	true	true
+"\U00000000Z\U0000000a"	false	false	true	true
+"\U0000001fZ\U0000000a"	false	false	true	true
+"\U0000007fZ\U0000000a"	false	false	true	true
+":Z\U0000000a"	false	false	true	true
+"ZZ\U0000000a"	false	false	true	true
+"aa\U00000000"	false	false	true	true
+"-a\U00000000"	false	false	false	false
+".a\U00000000"	false	false	true	true
+"/a\U00000000"	false	false	true	true
+"\\a\U00000000"	false	false	true	true
+" a\U00000000"	false	false	true	true
+"\U00000009a\U00000000"	false	false	true	true
+"\U0000000da\U00000000"	false	false	true	true
+"\U0000000aa\U00000000"	false	false	true	true
+"\U00000000a\U00000000"	false	false	true	true
+"\U0000001fa\U00000000"	false	false	true	true
+"\U0000007fa\U00000000"	false	false	true	true
+":a\U00000000"	false	false	true	true
+"Za\U00000000"	false	false	true	true
+"a-\U00000000"	false	false	true	true
+"--\U00000000"	false	false	false	false
+".-\U00000000"	false	false	true	true
+"/-\U00000000"	false	false	true	true
+"\\-\U00000000"	false	false	true	true
+" -\U00000000"	false	false	true	true
+"\U00000009-\U00000000"	false	false	true	true
+"\U0000000d-\U00000000"	false	false	true	true
+"\U0000000a-\U00000000"	false	false	true	true
+"\U00000000-\U00000000"	false	false	true	true
+"\U0000001f-\U00000000"	false	false	true	true
+"\U0000007f-\U00000000"	false	false	true	true
+":-\U00000000"	false	false	true	true
+"Z-\U00000000"	false	false	true	true
+"a.\U00000000"	false	false	true	true
+"-.\U00000000"	false	false	false	false
+"..\U00000000"	false	false	true	false
+"/.\U00000000"	false	false	true	true
+"\\.\U00000000"	false	false	true	true
+" .\U00000000"	false	false	true	true
+"\U00000009.\U00000000"	false	false	true	true
+"\U0000000d.\U00000000"	false	false	true	true
+"\U0000000a.\U00000000"	false	false	true	true
+"\U00000000.\U00000000"	false	false	true	true
+"\U0000001f.\U00000000"	false	false	true	true
+"\U0000007f.\U00000000"	false	false	true	true
+":.\U00000000"	false	false	true	true
+"Z.\U00000000"	false	false	true	true
+"a/\U00000000"	false	false	true	true
+"-/\U00000000"	false	false	false	false
+"./\U00000000"	false	false	true	true
+"//\U00000000"	false	false	true	true
+"\\/\U00000000"	false	false	true	true
+" /\U00000000"	false	false	true	true
+"\U00000009/\U00000000"	false	false	true	true
+"\U0000000d/\U00000000"	false	false	true	true
+"\U0000000a/\U00000000"	false	false	true	true
+"\U00000000/\U00000000"	false	false	true	true
+"\U0000001f/\U00000000"	false	false	true	true
+"\U0000007f/\U00000000"	false	false	true	true
+":/\U00000000"	false	false	true	true
+"Z/\U00000000"	false	false	true	true
+"a\\\U00000000"	false	false	true	true
+"-\\\U00000000"	false	false	false	false
+".\\\U00000000"	false	false	true	true
+"/\\\U00000000"	false	false	true	true
+"\\\\\U00000000"	false	false	true	true
+" \\\U00000000"	false	false	true	true
+"\U00000009\\\U00000000"	false	false	true	true
+"\U0000000d\\\U00000000"	false	false	true	true
+"\U0000000a\\\U00000000"	false	false	true	true
+"\U00000000\\\U00000000"	false	false	true	true
+"\U0000001f\\\U00000000"	false	false	true	true
+"\U0000007f\\\U00000000"	false	false	true	true
+":\\\U00000000"	false	false	true	true
+"Z\\\U00000000"	false	false	true	true
+"a \U00000000"	false	false	true	true
+"- \U00000000"	false	false	false	false
+". \U00000000"	false	false	true	true
+"/ \U00000000"	false	false	true	true
+"\\ \U00000000"	false	false	true	true
+"  \U00000000"	false	false	true	true
+"\U00000009 \U00000000"	false	false	true	true
+"\U0000000d \U00000000"	false	false	true	true
+"\U0000000a \U00000000"	false	false	true	true
+"\U00000000 \U00000000"	false	false	true	true
+"\U0000001f \U00000000"	false	false	true	true
+"\U0000007f \U00000000"	false	false	true	true
+": \U00000000"	false	false	true	true
+"Z \U00000000"	false	false	true	true
+"a\U00000009\U00000000"	false	false	true	true
+"-\U00000009\U00000000"	false	false	false	false
+".\U00000009\U00000000"	false	false	true	true
+"/\U00000009\U00000000"	false	false	true	true
+"\\\U00000009\U00000000"	false	false	true	true
+" \U00000009\U00000000"	false	false	true	true
+"\U00000009\U00000009\U00000000"	false	false	true	true
+"\U0000000d\U00000009\U00000000"	false	false	true	true
+"\U0000000a\U00000009\U00000000"	false	false	true	true
+"\U00000000\U00000009\U00000000"	false	false	true	true
+"\U0000001f\U00000009\U00000000"	false	false	true	true
+"\U0000007f\U00000009\U00000000"	false	false	true	true
+":\U00000009\U00000000"	false	false	true	true
+"Z\U00000009\U00000000"	false	false	true	true
+"a\U0000000d\U00000000"	false	false	true	true
+"-\U0000000d\U00000000"	false	false	false	false
+".\U0000000d\U00000000"	false	false	true	true
+"/\U0000000d\U00000000"	false	false	true	true
+"\\\U0000000d\U00000000"	false	false	true	true
+" \U0000000d\U00000000"	false	false	true	true
+"\U00000009\U0000000d\U00000000"	false	false	true	true
+"\U0000000d\U0000000d\U00000000"	false	false	true	true
+"\U0000000a\U0000000d\U00000000"	false	false	true	true
+"\U00000000\U0000000d\U00000000"	false	false	true	true
+"\U0000001f\U0000000d\U00000000"	false	false	true	true
+"\U0000007f\U0000000d\U00000000"	false	false	true	true
+":\U0000000d\U00000000"	false	false	true	true
+"Z\U0000000d\U00000000"	false	false	true	true
+"a\U0000000a\U00000000"	false	false	true	true
+"-\U0000000a\U00000000"	false	false	false	false
+".\U0000000a\U00000000"	false	false	true	true
+"/\U0000000a\U00000000"	false	false	true	true
+"\\\U0000000a\U00000000"	false	false	true	true
+" \U0000000a\U00000000"	false	false	true	true
+"\U00000009\U0000000a\U00000000"	false	false	true	true
+"\U0000000d\U0000000a\U00000000"	false	false	true	true
+"\U0000000a\U0000000a\U00000000"	false	false	true	true
+"\U00000000\U0000000a\U00000000"	false	false	true	true
+"\U0000001f\U0000000a\U00000000"	false	false	true	true
+"\U0000007f\U0000000a\U00000000"	false	false	true	true
+":\U0000000a\U00000000"	false	false	true	true
+"Z\U0000000a\U00000000"	false	false	true	true
+"a\U00000000\U00000000"	false	false	true	true
+"-\U00000000\U00000000"	false	false	false	false
+".\U00000000\U00000000"	false	false	true	true
+"/\U00000000\U00000000"	false	false	true	true
+"\\\U00000000\U00000000"	false	false	true	true
+" \U00000000\U00000000"	false	false	true	true
+"\U00000009\U00000000\U00000000"	false	false	true	true
+"\U0000000d\U00000000\U00000000"	false	false	true	true
+"\U0000000a\U00000000\U00000000"	false	false	true	true
+"\U00000000\U00000000\U00000000"	false	false	true	true
+"\U0000001f\U00000000\U00000000"	false	false	true	true
+"\U0000007f\U00000000\U00000000"	false	false	true	true
+":\U00000000\U00000000"	false	false	true	true
+"Z\U00000000\U00000000"	false	false	true	true
+"a\U0000001f\U00000000"	false	false	true	true
+"-\U0000001f\U00000000"	false	false	false	false
+".\U0000001f\U00000000"	false	false	true	true
+"/\U0000001f\U00000000"	false	false	true	true
+"\\\U0000001f\U00000000"	false	false	true	true
+" \U0000001f\U00000000"	false	false	true	true
+"\U00000009\U0000001f\U00000000"	false	false	true	true
+"\U0000000d\U0000001f\U00000000"	false	false	true	true
+"\U0000000a\U0000001f\U00000000"	false	false	true	true
+"\U00000000\U0000001f\U00000000"	false	false	true	true
+"\U0000001f\U0000001f\U00000000"	false	false	true	true
+"\U0000007f\U0000001f\U00000000"	false	false	true	true
+":\U0000001f\U00000000"	false	false	true	true
+"Z\U0000001f\U00000000"	false	false	true	true
+"a\U0000007f\U00000000"	false	false	true	true
+"-\U0000007f\U00000000"	false	false	false	false
+".\U0000007f\U00000000"	false	false	true	true
+"/\U0000007f\U00000000"	false	false	true	true
+"\\\U0000007f\U00000000"	false	false	true	true
+" \U0000007f\U00000000"	false	false	true	true
+"\U00000009\U0000007f\U00000000"	false	false	true	true
+"\U0000000d\U0000007f\U00000000"	false	false	true	true
+"\U0000000a\U0000007f\U00000000"	false	false	true	true
+"\U00000000\U0000007f\U00000000"	false	false	true	true
+"\U0000001f\U0000007f\U00000000"	false	false	true	true
+"\U0000007f\U0000007f\U00000000"	false	false	true	true
+":\U0000007f\U00000000"	false	false	true	true
+"Z\U0000007f\U00000000"	false	false	true	true
+"a:\U00000000"	false	false	true	true
+"-:\U00000000"	false	false	false	false
+".:\U00000000"	false	false	true	true
+"/:\U00000000"	false	false	true	true
+"\\:\U00000000"	false	false	true	true
+" :\U00000000"	false	false	true	true
+"\U00000009:\U00000000"	false	false	true	true
+"\U0000000d:\U00000000"	false	false	true	true
+"\U0000000a:\U00000000"	false	false	true	true
+"\U00000000:\U00000000"	false	false	true	true
+"\U0000001f:\U00000000"	false	false	true	true
+"\U0000007f:\U00000000"	false	false	true	true
+"::\U00000000"	false	false	true	true
+"Z:\U00000000"	false	false	true	true
+"aZ\U00000000"	false	false	true	true
+"-Z\U00000000"	false	false	false	false
+".Z\U00000000"	false	false	true	true
+"/Z\U00000000"	false	false	true	true
+"\\Z\U00000000"	false	false	true	true
+" Z\U00000000"	false	false	true	true
+"\U00000009Z\U00000000"	false	false	true	true
+"\U0000000dZ\U00000000"	false	false	true	true
+"\U0000000aZ\U00000000"	false	false	true	true
+"\U00000000Z\U00000000"	false	false	true	true
+"\U0000001fZ\U00000000"	false	false	true	true
+"\U0000007fZ\U00000000"	false	false	true	true
+":Z\U00000000"	false	false	true	true
+"ZZ\U00000000"	false	false	true	true
+"aa\U0000001f"	true	false	true	true
+"-a\U0000001f"	false	false	false	false
+".a\U0000001f"	true	false	true	true
+"/a\U0000001f"	false	false	true	true
+"\\a\U0000001f"	false	false	true	true
+" a\U0000001f"	false	false	true	true
+"\U00000009a\U0000001f"	false	false	true	true
+"\U0000000da\U0000001f"	false	false	true	true
+"\U0000000aa\U0000001f"	false	false	true	true
+"\U00000000a\U0000001f"	false	false	true	true
+"\U0000001fa\U0000001f"	true	false	true	true
+"\U0000007fa\U0000001f"	true	false	true	true
+":a\U0000001f"	true	false	true	true
+"Za\U0000001f"	true	false	true	true
+"a-\U0000001f"	true	false	true	true
+"--\U0000001f"	false	false	false	false
+".-\U0000001f"	true	false	true	true
+"/-\U0000001f"	false	false	true	true
+"\\-\U0000001f"	false	false	true	true
+" -\U0000001f"	false	false	true	true
+"\U00000009-\U0000001f"	false	false	true	true
+"\U0000000d-\U0000001f"	false	false	true	true
+"\U0000000a-\U0000001f"	false	false	true	true
+"\U00000000-\U0000001f"	false	false	true	true
+"\U0000001f-\U0000001f"	true	false	true	true
+"\U0000007f-\U0000001f"	true	false	true	true
+":-\U0000001f"	true	false	true	true
+"Z-\U0000001f"	true	false	true	true
+"a.\U0000001f"	true	false	true	true
+"-.\U0000001f"	false	false	false	false
+"..\U0000001f"	true	false	true	false
+"/.\U0000001f"	false	false	true	true
+"\\.\U0000001f"	false	false	true	true
+" .\U0000001f"	false	false	true	true
+"\U00000009.\U0000001f"	false	false	true	true
+"\U0000000d.\U0000001f"	false	false	true	true
+"\U0000000a.\U0000001f"	false	false	true	true
+"\U00000000.\U0000001f"	false	false	true	true
+"\U0000001f.\U0000001f"	true	false	true	true
+"\U0000007f.\U0000001f"	true	false	true	true
+":.\U0000001f"	true	false	true	true
+"Z.\U0000001f"	true	false	true	true
+"a/\U0000001f"	false	false	true	true
+"-/\U0000001f"	false	false	false	false
+"./\U0000001f"	false	false	true	true
+"//\U0000001f"	false	false	true	true
+"\\/\U0000001f"	false	false	true	true
+" /\U0000001f"	false	false	true	true
+"\U00000009/\U0000001f"	false	false	true	true
+"\U0000000d/\U0000001f"	false	false	true	true
+"\U0000000a/\U0000001f"	false	false	true	true
+"\U00000000/\U0000001f"	false	false	true	true
+"\U0000001f/\U0000001f"	false	false	true	true
+"\U0000007f/\U0000001f"	false	false	true	true
+":/\U0000001f"	false	false	true	true
+"Z/\U0000001f"	false	false	true	true
+"a\\\U0000001f"	false	false	true	true
+"-\\\U0000001f"	false	false	false	false
+".\\\U0000001f"	false	false	true	true
+"/\\\U0000001f"	false	false	true	true
+"\\\\\U0000001f"	false	false	true	true
+" \\\U0000001f"	false	false	true	true
+"\U00000009\\\U0000001f"	false	false	true	true
+"\U0000000d\\\U0000001f"	false	false	true	true
+"\U0000000a\\\U0000001f"	false	false	true	true
+"\U00000000\\\U0000001f"	false	false	true	true
+"\U0000001f\\\U0000001f"	false	false	true	true
+"\U0000007f\\\U0000001f"	false	false	true	true
+":\\\U0000001f"	false	false	true	true
+"Z\\\U0000001f"	false	false	true	true
+"a \U0000001f"	false	false	true	true
+"- \U0000001f"	false	false	false	false
+". \U0000001f"	false	false	true	true
+"/ \U0000001f"	false	false	true	true
+"\\ \U0000001f"	false	false	true	true
+"  \U0000001f"	false	false	true	true
+"\U00000009 \U0000001f"	false	false	true	true
+"\U0000000d \U0000001f"	false	false	true	true
+"\U0000000a \U0000001f"	false	false	true	true
+"\U00000000 \U0000001f"	false	false	true	true
+"\U0000001f \U0000001f"	false	false	true	true
+"\U0000007f \U0000001f"	false	false	true	true
+": \U0000001f"	false	false	true	true
+"Z \U0000001f"	false	false	true	true
+"a\U00000009\U0000001f"	false	false	true	true
+"-\U00000009\U0000001f"	false	false	false	false
+".\U00000009\U0000001f"	false	false	true	true
+"/\U00000009\U0000001f"	false	false	true	true
+"\\\U00000009\U0000001f"	false	false	true	true
+" \U00000009\U0000001f"	false	false	true	true
+"\U00000009\U00000009\U0000001f"	false	false	true	true
+"\U0000000d\U00000009\U0000001f"	false	false	true	true
+"\U0000000a\U00000009\U0000001f"	false	false	true	true
+"\U00000000\U00000009\U0000001f"	false	false	true	true
+"\U0000001f\U00000009\U0000001f"	false	false	true	true
+"\U0000007f\U00000009\U0000001f"	false	false	true	true
+":\U00000009\U0000001f"	false	false	true	true
+"Z\U00000009\U0000001f"	false	false	true	true
+"a\U0000000d\U0000001f"	false	false	true	true
+"-\U0000000d\U0000001f"	false	false	false	false
+".\U0000000d\U0000001f"	false	false	true	true
+"/\U0000000d\U0000001f"	false	false	true	true
+"\\\U0000000d\U0000001f"	false	false	true	true
+" \U0000000d\U0000001f"	false	false	true	true
+"\U00000009\U0000000d\U0000001f"	false	false	true	true
+"\U0000000d\U0000000d\U0000001f"	false	false	true	true
+"\U0000000a\U0000000d\U0000001f"	false	false	true	true
+"\U00000000\U0000000d\U0000001f"	false	false	true	true
+"\U0000001f\U0000000d\U0000001f"	false	false	true	true
+"\U0000007f\U0000000d\U0000001f"	false	false	true	true
+":\U0000000d\U0000001f"	false	false	true	true
+"Z\U0000000d\U0000001f"	false	false	true	true
+"a\U0000000a\U0000001f"	false	false	true	true
+"-\U0000000a\U0000001f"	false	false	false	false
+".\U0000000a\U0000001f"	false	false	true	true
+"/\U0000000a\U0000001f"	false	false	true	true
+"\\\U0000000a\U0000001f"	false	false	true	true
+" \U0000000a\U0000001f"	false	false	true	true
+"\U00000009\U0000000a\U0000001f"	false	false	true	true
+"\U0000000d\U0000000a\U0000001f"	false	false	true	true
+"\U0000000a\U0000000a\U0000001f"	false	false	true	true
+"\U00000000\U0000000a\U0000001f"	false	false	true	true
+"\U0000001f\U0000000a\U0000001f"	false	false	true	true
+"\U0000007f\U0000000a\U0000001f"	false	false	true	true
+":\U0000000a\U0000001f"	false	false	true	true
+"Z\U0000000a\U0000001f"	false	false	true	true
+"a\U00000000\U0000001f"	false	false	true	true
+"-\U00000000\U0000001f"	false	false	false	false
+".\U00000000\U0000001f"	false	false	true	true
+"/\U00000000\U0000001f"	false	false	true	true
+"\\\U00000000\U0000001f"	false	false	true	true
+" \U00000000\U0000001f"	false	false	true	true
+"\U00000009\U00000000\U0000001f"	false	false	true	true
+"\U0000000d\U00000000\U0000001f"	false	false	true	true
+"\U0000000a\U00000000\U0000001f"	false	false	true	true
+"\U00000000\U00000000\U0000001f"	false	false	true	true
+"\U0000001f\U00000000\U0000001f"	false	false	true	true
+"\U0000007f\U00000000\U0000001f"	false	false	true	true
+":\U00000000\U0000001f"	false	false	true	true
+"Z\U00000000\U0000001f"	false	false	true	true
+"a\U0000001f\U0000001f"	true	false	true	true
+"-\U0000001f\U0000001f"	false	false	false	false
+".\U0000001f\U0000001f"	true	false	true	true
+"/\U0000001f\U0000001f"	false	false	true	true
+"\\\U0000001f\U0000001f"	false	false	true	true
+" \U0000001f\U0000001f"	false	false	true	true
+"\U00000009\U0000001f\U0000001f"	false	false	true	true
+"\U0000000d\U0000001f\U0000001f"	false	false	true	true
+"\U0000000a\U0000001f\U0000001f"	false	false	true	true
+"\U00000000\U0000001f\U0000001f"	false	false	true	true
+"\U0000001f\U0000001f\U0000001f"	true	false	true	true
+"\U0000007f\U0000001f\U0000001f"	true	false	true	true
+":\U0000001f\U0000001f"	true	false	true	true
+"Z\U0000001f\U0000001f"	true	false	true	true
+"a\U0000007f\U0000001f"	true	false	true	true
+"-\U0000007f\U0000001f"	false	false	false	false
+".\U0000007f\U0000001f"	true	false	true	true
+"/\U0000007f\U0000001f"	false	false	true	true
+"\\\U0000007f\U0000001f"	false	false	true	true
+" \U0000007f\U0000001f"	false	false	true	true
+"\U00000009\U0000007f\U0000001f"	false	false	true	true
+"\U0000000d\U0000007f\U0000001f"	false	false	true	true
+"\U0000000a\U0000007f\U0000001f"	false	false	true	true
+"\U00000000\U0000007f\U0000001f"	false	false	true	true
+"\U0000001f\U0000007f\U0000001f"	true	false	true	true
+"\U0000007f\U0000007f\U0000001f"	true	false	true	true
+":\U0000007f\U0000001f"	true	false	true	true
+"Z\U0000007f\U0000001f"	true	false	true	true
+"a:\U0000001f"	true	false	true	true
+"-:\U0000001f"	false	false	false	false
+".:\U0000001f"	true	false	true	true
+"/:\U0000001f"	false	false	true	true
+"\\:\U0000001f"	false	false	true	true
+" :\U0000001f"	false	false	true	true
+"\U00000009:\U0000001f"	false	false	true	true
+"\U0000000d:\U0000001f"	false	false	true	true
+"\U0000000a:\U0000001f"	false	false	true	true
+"\U00000000:\U0000001f"	false	false	true	true
+"\U0000001f:\U0000001f"	true	false	true	true
+"\U0000007f:\U0000001f"	true	false	true	true
+"::\U0000001f"	true	false	true	true
+"Z:\U0000001f"	true	false	true	true
+"aZ\U0000001f"	true	false	true	true
+"-Z\U0000001f"	false	false	false	false
+".Z\U0000001f"	true	false	true	true
+"/Z\U0000001f"	false	false	true	true
+"\\Z\U0000001f"	false	false	true	true
+" Z\U0000001f"	false	false	true	true
+"\U00000009Z\U0000001f"	false	false	true	true
+"\U0000000dZ\U0000001f"	false	false	true	true
+"\U0000000aZ\U0000001f"	false	false	true	true
+"\U00000000Z\U0000001f"	false	false	true	true
+"\U0000001fZ\U0000001f"	true	false	true	true
+"\U0000007fZ\U0000001f"	true	false	true	true
+":Z\U0000001f"	true	false	true	true
+"ZZ\U0000001f"	true	false	true	true
+"aa\U0000007f"	true	false	true	true
+"-a\U0000007f"	false	false	false	false
+".a\U0000007f"	true	false	true	true
+"/a\U0000007f"	false	false	true	true
+"\\a\U0000007f"	false	false	true	true
+" a\U0000007f"	false	false	true	true
+"\U00000009a\U0000007f"	false	false	true	true
+"\U0000000da\U0000007f"	false	false	true	true
+"\U0000000aa\U0000007f"	false	false	true	true
+"\U00000000a\U0000007f"	false	false	true	true
+"\U0000001fa\U0000007f"	true	false	true	true
+"\U0000007fa\U0000007f"	true	false	true	true
+":a\U0000007f"	true	false	true	true
+"Za\U0000007f"	true	false	true	true
+"a-\U0000007f"	true	false	true	true
+"--\U0000007f"	false	false	false	false
+".-\U0000007f"	true	false	true	true
+"/-\U0000007f"	false	false	true	true
+"\\-\U0000007f"	false	false	true	true
+" -\U0000007f"	false	false	true	true
+"\U00000009-\U0000007f"	false	false	true	true
+"\U0000000d-\U0000007f"	false	false	true	true
+"\U0000000a-\U0000007f"	false	false	true	true
+"\U00000000-\U0000007f"	false	false	true	true
+"\U0000001f-\U0000007f"	true	false	true	true
+"\U0000007f-\U0000007f"	true	false	true	true
+":-\U0000007f"	true	false	true	true
+"Z-\U0000007f"	true	false	true	true
+"a.\U0000007f"	true	false	true	true
+"-.\U0000007f"	false	false	false	false
+"..\U0000007f"	true	false	true	false
+"/.\U0000007f"	false	false	true	true
+"\\.\U0000007f"	false	false	true	true
+" .\U0000007f"	false	false	true	true
+"\U00000009.\U0000007f"	false	false	true	true
+"\U0000000d.\U0000007f"	false	false	true	true
+"\U0000000a.\U0000007f"	false	false	true	true
+"\U00000000.\U0000007f"	false	false	true	true
+"\U0000001f.\U0000007f"	true	false	true	true
+"\U0000007f.\U0000007f"	true	false	true	true
+":.\U0000007f"	true	false	true	true
+"Z.\U0000007f"	true	false	true	true
+"a/\U0000007f"	false	false	true	true
+"-/\U0000007f"	false	false	false	false
+"./\U0000007f"	false	false	true	true
+"//\U0000007f"	false	false	true	true
+"\\/\U0000007f"	false	false	true	true
+" /\U0000007f"	false	false	true	true
+"\U00000009/\U0000007f"	false	false	true	true
+"\U0000000d/\U0000007f"	false	false	true	true
+"\U0000000a/\U0000007f"	false	false	true	true
+"\U00000000/\U0000007f"	false	false	true	true
+"\U0000001f/\U0000007f"	false	false	true	true
+"\U0000007f/\U0000007f"	false	false	true	true
+":/\U0000007f"	false	false	true	true
+"Z/\U0000007f"	false	false	true	true
+"a\\\U0000007f"	false	false	true	true
+"-\\\U0000007f"	false	false	false	false
+".\\\U0000007f"	false	false	true	true
+"/\\\U0000007f"	false	false	true	true
+"\\\\\U0000007f"	false	false	true	true
+" \\\U0000007f"	false	false	true	true
+"\U00000009\\\U0000007f"	false	false	true	true
+"\U0000000d\\\U0000007f"	false	false	true	true
+"\U0000000a\\\U0000007f"	false	false	true	true
+"\U00000000\\\U0000007f"	false	false	true	true
+"\U0000001f\\\U0000007f"	false	false	true	true
+"\U0000007f\\\U0000007f"	false	false	true	true
+":\\\U0000007f"	false	false	true	true
+"Z\\\U0000007f"	false	false	true	true
+"a \U0000007f"	false	false	true	true
+"- \U0000007f"	false	false	false	false
+". \U0000007f"	false	false	true	true
+"/ \U0000007f"	false	false	true	true
+"\\ \U0000007f"	false	false	true	true
+"  \U0000007f"	false	false	true	true
+"\U00000009 \U0000007f"	false	false	true	true
+"\U0000000d \U0000007f"	false	false	true	true
+"\U0000000a \U0000007f"	false	false	true	true
+"\U00000000 \U0000007f"	false	false	true	true
+"\U0000001f \U0000007f"	false	false	true	true
+"\U0000007f \U0000007f"	false	false	true	true
+": \U0000007f"	false	false	true	true
+"Z \U0000007f"	false	false	true	true
+"a\U00000009\U0000007f"	false	false	true	true
+"-\U00000009\U0000007f"	false	false	false	false
+".\U00000009\U0000007f"	false	false	true	true
+"/\U00000009\U0000007f"	false	false	true	true
+"\\\U00000009\U0000007f"	false	false	true	true
+" \U00000009\U0000007f"	false	false	true	true
+"\U00000009\U00000009\U0000007f"	false	false	true	true
+"\U0000000d\U00000009\U0000007f"	false	false	true	true
+"\U0000000a\U00000009\U0000007f"	false	false	true	true
+"\U00000000\U00000009\U0000007f"	false	false	true	true
+"\U0000001f\U00000009\U0000007f"	false	false	true	true
+"\U0000007f\U00000009\U0000007f"	false	false	true	true
+":\U00000009\U0000007f"	false	false	true	true
+"Z\U00000009\U0000007f"	false	false	true	true
+"a\U0000000d\U0000007f"	false	false	true	true
+"-\U0000000d\U0000007f"	false	false	false	false
+".\U0000000d\U0000007f"	false	false	true	true
+"/\U0000000d\U0000007f"	false	false	true	true
+"\\\U0000000d\U0000007f"	false	false	true	true
+" \U0000000d\U0000007f"	false	false	true	true
+"\U00000009\U0000000d\U0000007f"	false	false	true	true
+"\U0000000d\U0000000d\U0000007f"	false	false	true	true
+"\U0000000a\U0000000d\U0000007f"	false	false	true	true
+"\U00000000\U0000000d\U0000007f"	false	false	true	true
+"\U0000001f\U0000000d\U0000007f"	false	false	true	true
+"\U0000007f\U0000000d\U0000007f"	false	false	true	true
+":\U0000000d\U0000007f"	false	false	true	true
+"Z\U0000000d\U0000007f"	false	false	true	true
+"a\U0000000a\U0000007f"	false	false	true	true
+"-\U0000000a\U0000007f"	false	false	false	false
+".\U0000000a\U0000007f"	false	false	true	true
+"/\U0000000a\U0000007f"	false	false	true	true
+"\\\U0000000a\U0000007f"	false	false	true	true
+" \U0000000a\U0000007f"	false	false	true	true
+"\U00000009\U0000000a\U0000007f"	false	false	true	true
+"\U0000000d\U0000000a\U0000007f"	false	false	true	true
+"\U0000000a\U0000000a\U0000007f"	false	false	true	true
+"\U00000000\U0000000a\U0000007f"	false	false	true	true
+"\U0000001f\U0000000a\U0000007f"	false	false	true	true
+"\U0000007f\U0000000a\U0000007f"	false	false	true	true
+":\U0000000a\U0000007f"	false	false	true	true
+"Z\U0000000a\U0000007f"	false	false	true	true
+"a\U00000000\U0000007f"	false	false	true	true
+"-\U00000000\U0000007f"	false	false	false	false
+".\U00000000\U0000007f"	false	false	true	true
+"/\U00000000\U0000007f"	false	false	true	true
+"\\\U00000000\U0000007f"	false	false	true	true
+" \U00000000\U0000007f"	false	false	true	true
+"\U00000009\U00000000\U0000007f"	false	false	true	true
+"\U0000000d\U00000000\U0000007f"	false	false	true	true
+"\U0000000a\U00000000\U0000007f"	false	false	true	true
+"\U00000000\U00000000\U0000007f"	false	false	true	true
+"\U0000001f\U00000000\U0000007f"	false	false	true	true
+"\U0000007f\U00000000\U0000007f"	false	false	true	true
+":\U00000000\U0000007f"	false	false	true	true
+"Z\U00000000\U0000007f"	false	false	true	true
+"a\U0000001f\U0000007f"	true	false	true	true
+"-\U0000001f\U0000007f"	false	false	false	false
+".\U0000001f\U0000007f"	true	false	true	true
+"/\U0000001f\U0000007f"	false	false	true	true
+"\\\U0000001f\U0000007f"	false	false	true	true
+" \U0000001f\U0000007f"	false	false	true	true
+"\U00000009\U0000001f\U0000007f"	false	false	true	true
+"\U0000000d\U0000001f\U0000007f"	false	false	true	true
+"\U0000000a\U0000001f\U0000007f"	false	false	true	true
+"\U00000000\U0000001f\U0000007f"	false	false	true	true
+"\U0000001f\U0000001f\U0000007f"	true	false	true	true
+"\U0000007f\U0000001f\U0000007f"	true	false	true	true
+":\U0000001f\U0000007f"	true	false	true	true
+"Z\U0000001f\U0000007f"	true	false	true	true
+"a\U0000007f\U0000007f"	true	false	true	true
+"-\U0000007f\U0000007f"	false	false	false	false
+".\U0000007f\U0000007f"	true	false	true	true
+"/\U0000007f\U0000007f"	false	false	true	true
+"\\\U0000007f\U0000007f"	false	false	true	true
+" \U0000007f\U0000007f"	false	false	true	true
+"\U00000009\U0000007f\U0000007f"	false	false	true	true
+"\U0000000d\U0000007f\U0000007f"	false	false	true	true
+"\U0000000a\U0000007f\U0000007f"	false	false	true	true
+"\U00000000\U0000007f\U0000007f"	false	false	true	true
+"\U0000001f\U0000007f\U0000007f"	true	false	true	true
+"\U0000007f\U0000007f\U0000007f"	true	false	true	true
+":\U0000007f\U0000007f"	true	false	true	true
+"Z\U0000007f\U0000007f"	true	false	true	true
+"a:\U0000007f"	true	false	true	true
+"-:\U0000007f"	false	false	false	false
+".:\U0000007f"	true	false	true	true
+"/:\U0000007f"	false	false	true	true
+"\\:\U0000007f"	false	false	true	true
+" :\U0000007f"	false	false	true	true
+"\U00000009:\U0000007f"	false	false	true	true
+"\U0000000d:\U0000007f"	false	false	true	true
+"\U0000000a:\U0000007f"	false	false	true	true
+"\U00000000:\U0000007f"	false	false	true	true
+"\U0000001f:\U0000007f"	true	false	true	true
+"\U0000007f:\U0000007f"	true	false	true	true
+"::\U0000007f"	true	false	true	true
+"Z:\U0000007f"	true	false	true	true
+"aZ\U0000007f"	true	false	true	true
+"-Z\U0000007f"	false	false	false	false
+".Z\U0000007f"	true	false	true	true
+"/Z\U0000007f"	false	false	true	true
+"\\Z\U0000007f"	false	false	true	true
+" Z\U0000007f"	false	false	true	true
+"\U00000009Z\U0000007f"	false	false	true	true
+"\U0000000dZ\U0000007f"	false	false	true	true
+"\U0000000aZ\U0000007f"	false	false	true	true
+"\U00000000Z\U0000007f"	false	false	true	true
+"\U0000001fZ\U0000007f"	true	false	true	true
+"\U0000007fZ\U0000007f"	true	false	true	true
+":Z\U0000007f"	true	false	true	true
+"ZZ\U0000007f"	true	false	true	true
+"aa:"	true	true	true	true
+"-a:"	false	false	false	false
+".a:"	true	false	true	true
+"/a:"	false	false	true	true
+"\\a:"	false	false	true	true
+" a:"	false	false	true	true
+"\U00000009a:"	false	false	true	true
+"\U0000000da:"	false	false	true	true
+"\U0000000aa:"	false	false	true	true
+"\U00000000a:"	false	false	true	true
+"\U0000001fa:"	true	false	true	true
+"\U0000007fa:"	true	false	true	true
+":a:"	true	true	true	true
+"Za:"	true	true	true	true
+"a-:"	true	true	true	true
+"--:"	false	false	false	false
+".-:"	true	false	true	true
+"/-:"	false	false	true	true
+"\\-:"	false	false	true	true
+" -:"	false	false	true	true
+"\U00000009-:"	false	false	true	true
+"\U0000000d-:"	false	false	true	true
+"\U0000000a-:"	false	false	true	true
+"\U00000000-:"	false	false	true	true
+"\U0000001f-:"	true	false	true	true
+"\U0000007f-:"	true	false	true	true
+":-:"	true	true	true	true
+"Z-:"	true	true	true	true
+"a.:"	true	false	true	true
+"-.:"	false	false	false	false
+"..:"	true	false	true	false
+"/.:"	false	false	true	true
+"\\.:"	false	false	true	true
+" .:"	false	false	true	true
+"\U00000009.:"	false	false	true	true
+"\U0000000d.:"	false	false	true	true
+"\U0000000a.:"	false	false	true	true
+"\U00000000.:"	false	false	true	true
+"\U0000001f.:"	true	false	true	true
+"\U0000007f.:"	true	false	true	true
+":.:"	true	false	true	true
+"Z.:"	true	false	true	true
+"a/:"	false	false	true	true
+"-/:"	false	false	false	false
+"./:"	false	false	true	true
+"//:"	false	false	true	true
+"\\/:"	false	false	true	true
+" /:"	false	false	true	true
+"\U00000009/:"	false	false	true	true
+"\U0000000d/:"	false	false	true	true
+"\U0000000a/:"	false	false	true	true
+"\U00000000/:"	false	false	true	true
+"\U0000001f/:"	false	false	true	true
+"\U0000007f/:"	false	false	true	true
+":/:"	false	false	true	true
+"Z/:"	false	false	true	true
+"a\\:"	false	false	true	true
+"-\\:"	false	false	false	false
+".\\:"	false	false	true	true
+"/\\:"	false	false	true	true
+"\\\\:"	false	false	true	true
+" \\:"	false	false	true	true
+"\U00000009\\:"	false	false	true	true
+"\U0000000d\\:"	false	false	true	true
+"\U0000000a\\:"	false	false	true	true
+"\U00000000\\:"	false	false	true	true
+"\U0000001f\\:"	false	false	true	true
+"\U0000007f\\:"	false	false	true	true
+":\\:"	false	false	true	true
+"Z\\:"	false	false	true	true
+"a :"	false	false	true	true
+"- :"	false	false	false	false
+". :"	false	false	true	true
+"/ :"	false	false	true	true
+"\\ :"	false	false	true	true
+"  :"	false	false	true	true
+"\U00000009 :"	false	false	true	true
+"\U0000000d :"	false	false	true	true
+"\U0000000a :"	false	false	true	true
+"\U00000000 :"	false	false	true	true
+"\U0000001f :"	false	false	true	true
+"\U0000007f :"	false	false	true	true
+": :"	false	false	true	true
+"Z :"	false	false	true	true
+"a\U00000009:"	false	false	true	true
+"-\U00000009:"	false	false	false	false
+".\U00000009:"	false	false	true	true
+"/\U00000009:"	false	false	true	true
+"\\\U00000009:"	false	false	true	true
+" \U00000009:"	false	false	true	true
+"\U00000009\U00000009:"	false	false	true	true
+"\U0000000d\U00000009:"	false	false	true	true
+"\U0000000a\U00000009:"	false	false	true	true
+"\U00000000\U00000009:"	false	false	true	true
+"\U0000001f\U00000009:"	false	false	true	true
+"\U0000007f\U00000009:"	false	false	true	true
+":\U00000009:"	false	false	true	true
+"Z\U00000009:"	false	false	true	true
+"a\U0000000d:"	false	false	true	true
+"-\U0000000d:"	false	false	false	false
+".\U0000000d:"	false	false	true	true
+"/\U0000000d:"	false	false	true	true
+"\\\U0000000d:"	false	false	true	true
+" \U0000000d:"	false	false	true	true
+"\U00000009\U0000000d:"	false	false	true	true
+"\U0000000d\U0000000d:"	false	false	true	true
+"\U0000000a\U0000000d:"	false	false	true	true
+"\U00000000\U0000000d:"	false	false	true	true
+"\U0000001f\U0000000d:"	false	false	true	true
+"\U0000007f\U0000000d:"	false	false	true	true
+":\U0000000d:"	false	false	true	true
+"Z\U0000000d:"	false	false	true	true
+"a\U0000000a:"	false	false	true	true
+"-\U0000000a:"	false	false	false	false
+".\U0000000a:"	false	false	true	true
+"/\U0000000a:"	false	false	true	true
+"\\\U0000000a:"	false	false	true	true
+" \U0000000a:"	false	false	true	true
+"\U00000009\U0000000a:"	false	false	true	true
+"\U0000000d\U0000000a:"	false	false	true	true
+"\U0000000a\U0000000a:"	false	false	true	true
+"\U00000000\U0000000a:"	false	false	true	true
+"\U0000001f\U0000000a:"	false	false	true	true
+"\U0000007f\U0000000a:"	false	false	true	true
+":\U0000000a:"	false	false	true	true
+"Z\U0000000a:"	false	false	true	true
+"a\U00000000:"	false	false	true	true
+"-\U00000000:"	false	false	false	false
+".\U00000000:"	false	false	true	true
+"/\U00000000:"	false	false	true	true
+"\\\U00000000:"	false	false	true	true
+" \U00000000:"	false	false	true	true
+"\U00000009\U00000000:"	false	false	true	true
+"\U0000000d\U00000000:"	false	false	true	true
+"\U0000000a\U00000000:"	false	false	true	true
+"\U00000000\U00000000:"	false	false	true	true
+"\U0000001f\U00000000:"	false	false	true	true
+"\U0000007f\U00000000:"	false	false	true	true
+":\U00000000:"	false	false	true	true
+"Z\U00000000:"	false	false	true	true
+"a\U0000001f:"	true	false	true	true
+"-\U0000001f:"	false	false	false	false
+".\U0000001f:"	true	false	true	true
+"/\U0000001f:"	false	false	true	true
+"\\\U0000001f:"	false	false	true	true
+" \U0000001f:"	false	false	true	true
+"\U00000009\U0000001f:"	false	false	true	true
+"\U0000000d\U0000001f:"	false	false	true	true
+"\U0000000a\U0000001f:"	false	false	true	true
+"\U00000000\U0000001f:"	false	false	true	true
+"\U0000001f\U0000001f:"	true	false	true	true
+"\U0000007f\U0000001f:"	true	false	true	true
+":\U0000001f:"	true	false	true	true
+"Z\U0000001f:"	true	false	true	true
+"a\U0000007f:"	true	false	true	true
+"-\U0000007f:"	false	false	false	false
+".\U0000007f:"	true	false	true	true
+"/\U0000007f:"	false	false	true	true
+"\\\U0000007f:"	false	false	true	true
+" \U0000007f:"	false	false	true	true
+"\U00000009\U0000007f:"	false	false	true	true
+"\U0000000d\U0000007f:"	false	false	true	true
+"\U0000000a\U0000007f:"	false	false	true	true
+"\U00000000\U0000007f:"	false	false	true	true
+"\U0000001f\U0000007f:"	true	false	true	true
+"\U0000007f\U0000007f:"	true	false	true	true
+":\U0000007f:"	true	false	true	true
+"Z\U0000007f:"	true	false	true	true
+"a::"	true	true	true	true
+"-::"	false	false	false	false
+".::"	true	false	true	true
+"/::"	false	false	true	true
+"\\::"	false	false	true	true
+" ::"	false	false	true	true
+"\U00000009::"	false	false	true	true
+"\U0000000d::"	false	false	true	true
+"\U0000000a::"	false	false	true	true
+"\U00000000::"	false	false	true	true
+"\U0000001f::"	true	false	true	true
+"\U0000007f::"	true	false	true	true
+":::"	true	true	true	true
+"Z::"	true	true	true	true
+"aZ:"	true	true	true	true
+"-Z:"	false	false	false	false
+".Z:"	true	false	true	true
+"/Z:"	false	false	true	true
+"\\Z:"	false	false	true	true
+" Z:"	false	false	true	true
+"\U00000009Z:"	false	false	true	true
+"\U0000000dZ:"	false	false	true	true
+"\U0000000aZ:"	false	false	true	true
+"\U00000000Z:"	false	false	true	true
+"\U0000001fZ:"	true	false	true	true
+"\U0000007fZ:"	true	false	true	true
+":Z:"	true	true	true	true
+"ZZ:"	true	true	true	true
+"aaZ"	true	true	true	true
+"-aZ"	false	false	false	false
+".aZ"	true	false	true	true
+"/aZ"	false	false	true	true
+"\\aZ"	false	false	true	true
+" aZ"	false	false	true	true
+"\U00000009aZ"	false	false	true	true
+"\U0000000daZ"	false	false	true	true
+"\U0000000aaZ"	false	false	true	true
+"\U00000000aZ"	false	false	true	true
+"\U0000001faZ"	true	false	true	true
+"\U0000007faZ"	true	false	true	true
+":aZ"	true	true	true	true
+"ZaZ"	true	true	true	true
+"a-Z"	true	true	true	true
+"--Z"	false	false	false	false
+".-Z"	true	false	true	true
+"/-Z"	false	false	true	true
+"\\-Z"	false	false	true	true
+" -Z"	false	false	true	true
+"\U00000009-Z"	false	false	true	true
+"\U0000000d-Z"	false	false	true	true
+"\U0000000a-Z"	false	false	true	true
+"\U00000000-Z"	false	false	true	true
+"\U0000001f-Z"	true	false	true	true
+"\U0000007f-Z"	true	false	true	true
+":-Z"	true	true	true	true
+"Z-Z"	true	true	true	true
+"a.Z"	true	false	true	true
+"-.Z"	false	false	false	false
+"..Z"	true	false	true	false
+"/.Z"	false	false	true	true
+"\\.Z"	false	false	true	true
+" .Z"	false	false	true	true
+"\U00000009.Z"	false	false	true	true
+"\U0000000d.Z"	false	false	true	true
+"\U0000000a.Z"	false	false	true	true
+"\U00000000.Z"	false	false	true	true
+"\U0000001f.Z"	true	false	true	true
+"\U0000007f.Z"	true	false	true	true
+":.Z"	true	false	true	true
+"Z.Z"	true	false	true	true
+"a/Z"	false	false	true	true
+"-/Z"	false	false	false	false
+"./Z"	false	false	true	true
+"//Z"	false	false	true	true
+"\\/Z"	false	false	true	true
+" /Z"	false	false	true	true
+"\U00000009/Z"	false	false	true	true
+"\U0000000d/Z"	false	false	true	true
+"\U0000000a/Z"	false	false	true	true
+"\U00000000/Z"	false	false	true	true
+"\U0000001f/Z"	false	false	true	true
+"\U0000007f/Z"	false	false	true	true
+":/Z"	false	false	true	true
+"Z/Z"	false	false	true	true
+"a\\Z"	false	false	true	true
+"-\\Z"	false	false	false	false
+".\\Z"	false	false	true	true
+"/\\Z"	false	false	true	true
+"\\\\Z"	false	false	true	true
+" \\Z"	false	false	true	true
+"\U00000009\\Z"	false	false	true	true
+"\U0000000d\\Z"	false	false	true	true
+"\U0000000a\\Z"	false	false	true	true
+"\U00000000\\Z"	false	false	true	true
+"\U0000001f\\Z"	false	false	true	true
+"\U0000007f\\Z"	false	false	true	true
+":\\Z"	false	false	true	true
+"Z\\Z"	false	false	true	true
+"a Z"	false	false	true	true
+"- Z"	false	false	false	false
+". Z"	false	false	true	true
+"/ Z"	false	false	true	true
+"\\ Z"	false	false	true	true
+"  Z"	false	false	true	true
+"\U00000009 Z"	false	false	true	true
+"\U0000000d Z"	false	false	true	true
+"\U0000000a Z"	false	false	true	true
+"\U00000000 Z"	false	false	true	true
+"\U0000001f Z"	false	false	true	true
+"\U0000007f Z"	false	false	true	true
+": Z"	false	false	true	true
+"Z Z"	false	false	true	true
+"a\U00000009Z"	false	false	true	true
+"-\U00000009Z"	false	false	false	false
+".\U00000009Z"	false	false	true	true
+"/\U00000009Z"	false	false	true	true
+"\\\U00000009Z"	false	false	true	true
+" \U00000009Z"	false	false	true	true
+"\U00000009\U00000009Z"	false	false	true	true
+"\U0000000d\U00000009Z"	false	false	true	true
+"\U0000000a\U00000009Z"	false	false	true	true
+"\U00000000\U00000009Z"	false	false	true	true
+"\U0000001f\U00000009Z"	false	false	true	true
+"\U0000007f\U00000009Z"	false	false	true	true
+":\U00000009Z"	false	false	true	true
+"Z\U00000009Z"	false	false	true	true
+"a\U0000000dZ"	false	false	true	true
+"-\U0000000dZ"	false	false	false	false
+".\U0000000dZ"	false	false	true	true
+"/\U0000000dZ"	false	false	true	true
+"\\\U0000000dZ"	false	false	true	true
+" \U0000000dZ"	false	false	true	true
+"\U00000009\U0000000dZ"	false	false	true	true
+"\U0000000d\U0000000dZ"	false	false	true	true
+"\U0000000a\U0000000dZ"	false	false	true	true
+"\U00000000\U0000000dZ"	false	false	true	true
+"\U0000001f\U0000000dZ"	false	false	true	true
+"\U0000007f\U0000000dZ"	false	false	true	true
+":\U0000000dZ"	false	false	true	true
+"Z\U0000000dZ"	false	false	true	true
+"a\U0000000aZ"	false	false	true	true
+"-\U0000000aZ"	false	false	false	false
+".\U0000000aZ"	false	false	true	true
+"/\U0000000aZ"	false	false	true	true
+"\\\U0000000aZ"	false	false	true	true
+" \U0000000aZ"	false	false	true	true
+"\U00000009\U0000000aZ"	false	false	true	true
+"\U0000000d\U0000000aZ"	false	false	true	true
+"\U0000000a\U0000000aZ"	false	false	true	true
+"\U00000000\U0000000aZ"	false	false	true	true
+"\U0000001f\U0000000aZ"	false	false	true	true
+"\U0000007f\U0000000aZ"	false	false	true	true
+":\U0000000aZ"	false	false	true	true
+"Z\U0000000aZ"	false	false	true	true
+"a\U00000000Z"	false	false	true	true
+"-\U00000000Z"	false	false	false	false
+".\U00000000Z"	false	false	true	true
+"/\U00000000Z"	false	false	true	true
+"\\\U00000000Z"	false	false	true	true
+" \U00000000Z"	false	false	true	true
+"\U00000009\U00000000Z"	false	false	true	true
+"\U0000000d\U00000000Z"	false	false	true	true
+"\U0000000a\U00000000Z"	false	false	true	true
+"\U00000000\U00000000Z"	false	false	true	true
+"\U0000001f\U00000000Z"	false	false	true	true
+"\U0000007f\U00000000Z"	false	false	true	true
+":\U00000000Z"	false	false	true	true
+"Z\U00000000Z"	false	false	true	true
+"a\U0000001fZ"	true	false	true	true
+"-\U0000001fZ"	false	false	false	false
+".\U0000001fZ"	true	false	true	true
+"/\U0000001fZ"	false	false	true	true
+"\\\U0000001fZ"	false	false	true	true
+" \U0000001fZ"	false	false	true	true
+"\U00000009\U0000001fZ"	false	false	true	true
+"\U0000000d\U0000001fZ"	false	false	true	true
+"\U0000000a\U0000001fZ"	false	false	true	true
+"\U00000000\U0000001fZ"	false	false	true	true
+"\U0000001f\U0000001fZ"	true	false	true	true
+"\U0000007f\U0000001fZ"	true	false	true	true
+":\U0000001fZ"	true	false	true	true
+"Z\U0000001fZ"	true	false	true	true
+"a\U0000007fZ"	true	false	true	true
+"-\U0000007fZ"	false	false	false	false
+".\U0000007fZ"	true	false	true	true
+"/\U0000007fZ"	false	false	true	true
+"\\\U0000007fZ"	false	false	true	true
+" \U0000007fZ"	false	false	true	true
+"\U00000009\U0000007fZ"	false	false	true	true
+"\U0000000d\U0000007fZ"	false	false	true	true
+"\U0000000a\U0000007fZ"	false	false	true	true
+"\U00000000\U0000007fZ"	false	false	true	true
+"\U0000001f\U0000007fZ"	true	false	true	true
+"\U0000007f\U0000007fZ"	true	false	true	true
+":\U0000007fZ"	true	false	true	true
+"Z\U0000007fZ"	true	false	true	true
+"a:Z"	true	true	true	true
+"-:Z"	false	false	false	false
+".:Z"	true	false	true	true
+"/:Z"	false	false	true	true
+"\\:Z"	false	false	true	true
+" :Z"	false	false	true	true
+"\U00000009:Z"	false	false	true	true
+"\U0000000d:Z"	false	false	true	true
+"\U0000000a:Z"	false	false	true	true
+"\U00000000:Z"	false	false	true	true
+"\U0000001f:Z"	true	false	true	true
+"\U0000007f:Z"	true	false	true	true
+"::Z"	true	true	true	true
+"Z:Z"	true	true	true	true
+"aZZ"	true	true	true	true
+"-ZZ"	false	false	false	false
+".ZZ"	true	false	true	true
+"/ZZ"	false	false	true	true
+"\\ZZ"	false	false	true	true
+" ZZ"	false	false	true	true
+"\U00000009ZZ"	false	false	true	true
+"\U0000000dZZ"	false	false	true	true
+"\U0000000aZZ"	false	false	true	true
+"\U00000000ZZ"	false	false	true	true
+"\U0000001fZZ"	true	false	true	true
+"\U0000007fZZ"	true	false	true	true
+":ZZ"	true	true	true	true
+"ZZZ"	true	true	true	true
+"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"	true	true	true	true
+"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"	false	true	true	true

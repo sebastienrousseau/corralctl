@@ -11,7 +11,8 @@
 // that all four exist, that the test uses the function and the vectors, that
 // no vectors go unread, and that no proof is assumed rather than given.
 //
-//	go run scripts/proof_check.go
+//	go run scripts/proof_check.go         # check
+//	go run scripts/proof_check.go -list   # and name every function without a model
 //
 // It needs no Lean. `make proofs` also builds the proofs and checks that the
 // committed vectors are the ones the models write.
@@ -26,6 +27,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -59,8 +61,16 @@ func main() {
 		fmt.Fprintf(os.Stderr, "proof-check: %d problem(s)\n  %s\n", len(c.problems), strings.Join(c.problems, "\n  "))
 		os.Exit(1)
 	}
+	all := functions()
+	if slices.Contains(os.Args[1:], "-list") {
+		for _, fn := range all {
+			if !c.modelled[fn] {
+				fmt.Println(fn)
+			}
+		}
+	}
 	fmt.Printf("proof-check: %d theorems; %d of %d functions replayed against a proved model, the rest rest on tests\n",
-		theorems, len(c.modelled), countFunctions())
+		theorems, len(c.modelled), len(all))
 }
 
 func (c *checker) readRows() []row {
@@ -89,10 +99,9 @@ func (c *checker) checkRow(r row) {
 	if !regexp.MustCompile(`(?m)^def ` + regexp.QuoteMeta(def) + `\b`).MatchString(lean) {
 		c.fail("proofs/Corralctl/%s.lean does not define %s", module, def)
 	}
-	test := filepath.Join(filepath.Dir(r.file), "model_test.go")
-	body := funcIn(test, r.test)
+	body := modelTest(filepath.Dir(r.file), r.test)
 	if body == nil {
-		c.fail("%s has no test %s", test, r.test)
+		c.fail("no model*_test.go in %s has the test %s", filepath.Dir(r.file), r.test)
 		return
 	}
 	calls, literals := uses(body)
@@ -167,6 +176,17 @@ func funcIn(path, name string) *ast.FuncDecl {
 	return nil
 }
 
+// modelTest returns the named test from the package's model test files.
+func modelTest(dir, name string) *ast.FuncDecl {
+	files, _ := filepath.Glob(filepath.Join(dir, "model*_test.go"))
+	for _, f := range files {
+		if fn := funcIn(f, name); fn != nil {
+			return fn
+		}
+	}
+	return nil
+}
+
 // uses returns the functions a declaration calls and its string literals.
 func uses(fn *ast.FuncDecl) (calls, literals map[string]bool) {
 	calls, literals = map[string]bool{}, map[string]bool{}
@@ -187,9 +207,9 @@ func uses(fn *ast.FuncDecl) (calls, literals map[string]bool) {
 	return calls, literals
 }
 
-// countFunctions counts the functions that ship, for the summary.
-func countFunctions() int {
-	total := 0
+// functions names every function that ships, as MODELS.tsv does.
+func functions() []string {
+	var all []string
 	for _, dir := range []string{"cmd", "internal"} {
 		_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
@@ -200,12 +220,12 @@ func countFunctions() int {
 				return err
 			}
 			for _, decl := range file.Decls {
-				if _, ok := decl.(*ast.FuncDecl); ok {
-					total++
+				if fn, ok := decl.(*ast.FuncDecl); ok {
+					all = append(all, filepath.ToSlash(path)+" "+fn.Name.Name)
 				}
 			}
 			return nil
 		})
 	}
-	return total
+	return all
 }

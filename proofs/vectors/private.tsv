@@ -1,0 +1,10 @@
+false	""	false
+false	"public"	false
+false	"private"	true
+false	"internal"	true
+false	"other"	false
+true	""	true
+true	"public"	true
+true	"private"	true
+true	"internal"	true
+true	"other"	true
