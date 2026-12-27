@@ -2785,3 +2785,22 @@
 "https:  "	false
 "ext-  "	false
 " git  "	false
+"ext::sh@host:path"	false
+"EXT::sh@host:path"	false
+"a::sh@host:path"	false
+"z::sh@host:path"	false
+"A::sh@host:path"	false
+"Z::sh@host:path"	false
+"@::sh@host:path"	false
+"[::sh@host:path"	true
+"`::sh@host:path"	true
+"{::sh@host:path"	true
+"a0::sh@host:path"	false
+"a9::sh@host:path"	false
+"a/::sh@host:path"	true
+"a:::sh@host:path"	false
+"a+::sh@host:path"	false
+"a.::sh@host:path"	false
+"a-::sh@host:path"	false
+"0a::sh@host:path"	true
+"-a::sh@host:path"	false

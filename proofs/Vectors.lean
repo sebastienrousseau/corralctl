@@ -71,6 +71,12 @@ def filePaths : List (List String) :=
   fileNames.map ([·]) ++ ["src", ".git", ".GIT", ".ssh", ".Kube", "..", "."].flatMap fun d =>
     fileNames.map ([d, ·])
 
+/-- Helper names at the ends of each range `isTransport` accepts and just past
+them, in a form that would be allowed if the helper were not noticed. -/
+def helperUrls : List String :=
+  ["ext", "EXT", "a", "z", "A", "Z", "@", "[", "`", "{", "a0", "a9", "a/", "a:", "a+", "a.", "a-", "0a", "-a"].map
+    (· ++ "::sh@host:path")
+
 def urlPieces : List String :=
   ["ext", "https", "SSH", "file", "::", "://", "@", ":", "/", "-", "git", " "]
 
@@ -201,10 +207,11 @@ def main : IO Unit := do
   write "files" <| filePaths.map fun p =>
     [q ("/".intercalate p), toString (Policy.blocked tables p),
      toString (Policy.allowed tables [".xyz"] ((Paths.clean ("" :: p)).2.getLast?.getD ""))]
-  write "urls" <| (upTo urlPieces 3 ++ (tuples urlPieces 4).zipIdx.filterMap fun p =>
+  write "urls" <| ((upTo urlPieces 3 ++ (tuples urlPieces 4).zipIdx.filterMap fun p =>
       if p.2 % 23 = 0 then some p.1 else none).map fun t =>
     let s := String.join t
-    [q s, toString (Policy.cloneAllowed s.toList)]
+    [q s, toString (Policy.cloneAllowed s.toList)])
+    ++ helperUrls.map fun s => [q s, toString (Policy.cloneAllowed s.toList)]
   write "order" <| graphs.map fun g =>
     let o := Order.order (fun n => g.getD n []) [0, 1, 2]
     [";".intercalate (g.map nats), nats o.1, nats o.2]
