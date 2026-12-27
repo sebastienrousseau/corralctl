@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
 
       - name: Build the proofs
-        uses: leanprover/lean-action@f061402b660e0c34644504b324e830f2991d4865 # v1.6.1
+        uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
         with:
           lake-package-directory: proofs
 
