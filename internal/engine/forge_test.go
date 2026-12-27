@@ -159,6 +159,9 @@ func TestFindOrphansIsForgeAware(t *testing.T) {
 
 	orphan := mk("Public/other/deleted-upstream", "https://codeberg.org/acme/deleted-upstream.git")
 	mk("Public/other/kept", "https://codeberg.org/acme/kept.git")
+	// Renamed upstream: the origin still has the old name, and the directory
+	// has the new one, which is listed. It is not an orphan.
+	mk("Public/other/new-name", "https://codeberg.org/acme/old-name.git")
 	// The same owner name on a different host. Matching it is the bug the
 	// hardcoded prefix was originally added to prevent, so it must stay
 	// prevented.
@@ -166,6 +169,7 @@ func TestFindOrphansIsForgeAware(t *testing.T) {
 
 	upstream := []github.Repo{
 		{Name: "kept", FullName: "acme/kept", CloneURL: "https://codeberg.org/acme/kept.git"},
+		{Name: "new-name", FullName: "acme/new-name", CloneURL: "https://codeberg.org/acme/new-name.git"},
 	}
 
 	got := findOrphansOn("acme", base, upstream, "codeberg", "")
