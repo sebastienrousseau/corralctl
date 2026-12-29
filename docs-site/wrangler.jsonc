@@ -7,7 +7,7 @@
 // doc.corrallib.com has no route: the zone's Single Redirect sends it to the
 // same path on docs.corrallib.com before any Worker runs.
 {
-  "name": "corralctl-docs-preview",
+  "name": "corrallib-docs-preview",
   "compatibility_date": "2026-11-30",
   "main": "worker/not-found.js",
   "assets": {
@@ -22,7 +22,7 @@
   "preview_urls": false,
   "env": {
     "production": {
-      "name": "corralctl-docs",
+      "name": "corrallib-docs",
       "workers_dev": false,
       "routes": [
         { "pattern": "docs.corrallib.com/*", "zone_name": "corrallib.com" }
